@@ -15,6 +15,11 @@
   - `7a5b065` (`feat!`) wires it in: model `encoding`/`transform`, one Mol*
     theme (`color/proteinColorTheme.ts`) for every field, the six Mol* fields
     included, entry points, readers, writers, tests.
+  - `ceebeb8` fixes what an independent review found (each with a test that
+    fails on the commit before), declares `legend.missingLabel`, and removes
+    duplicates and most docblocks. `c12e605` runs whole colours through the
+    host's resolution in the equality test and adds `pnpm sync-host-color` and
+    `sync-host-color:check`.
 - Phase 1 does not cover: docs (`docs/*.md` still show the flat spelling;
   test-docs checks examples), several lookup steps feeding one view or a column
   read by the structure `filter`, the `structure` field, log/symlog, ordinal
@@ -83,11 +88,23 @@
   - `invalid` paints only a mapped residue with no value; residues the field
     says nothing about (another chain under a placed value, a ligand under
     hydrophobicity or secondary structure) keep a fixed grey.
-  - Highlighter idiom: values naming only the residues to mark, an ordinal
-    `domain`/`range`, and `invalid` for the rest (pinned by
-    `applyColorTheme.test.ts`). The 1.36 code-threshold highlighters still lift
-    and paint as before (`color/inHouseSessions.test.ts` pins every shape our
-    own sessions ship).
+  - Highlighter idiom: values naming only the residues to mark (a values column
+    holding names takes an ordinal preset, so no `scale.type` is needed), an
+    ordinal `domain`/`range`, `invalid` for the rest and `legend.missingLabel`
+    naming that row, e.g. kras_g12c as
+    `values: { "12": "Residue 12", "60": "Switch II" }` with
+    `legend: { title, missingLabel: "KRAS" }` (pinned by `color/resolve.test.ts`
+    and `applyColorTheme.test.ts`). The 1.36 code-threshold highlighters still
+    lift and paint as before (`color/inHouseSessions.test.ts` pins every shape
+    our own sessions ship); the lift sets no `missingLabel`, since they give
+    every residue a code and draw no no-value row.
+  - `legend.missingLabel` is a local extension of the vendored `ColorSlots`, as
+    the host's mark display declares it.
+  - A lookup column may not take a protein field's name (refused). An ordinal
+    key lists every level of a closed vocabulary, else only the values met;
+    values `unknown` paints share one Other row. pLDDT reads only structures the
+    view registers as carrying confidence, and a pLDDT ramp with no ends runs 0
+    to 100. A lookup column off its preset's scale keeps its title.
   - Exons are dealt in exon order over the transcript's exon numbers; chains
     first seen first across structures; session names first seen first.
   - A saved colour the lift cannot make paintable loads as none; launch and
@@ -112,9 +129,7 @@
   cutting a beta.
 - Later host proposals: `lookup` step on the mark display; numeric
   `FieldPreset.domain`; even sampling from a threshold range longer than its
-  intervals; categorical scheme names; a `legend` member naming the no-value row
-  (the view keys it "No value", and a highlighter's background row has no
-  spelling for its own name).
+  intervals; categorical scheme names.
 
 ## Next
 
@@ -124,12 +139,19 @@
   breaking changes (the `feat!` commit's BREAKING CHANGE footer lists every
   colour a 1.36 session sees change); git-cliff groups by type, so move them to
   the top by hand when the version commit writes CHANGELOG.md.
-- Before the release: Opus + Fable reviews of the branch; phase 2 (docs in the
-  new spelling, the highlighter idiom documented, test-docs green; several
-  lookups and columns read by the structure `filter`); then phase 3 (the
-  `structure` field keyed by a stable id, a revision prop).
+- Phase 2, before the release:
+  - several lookups in one view, refusing a column name two steps both give;
+  - lookup columns read by the structure `filter` (a registry key per use);
+  - docs in the new spelling (`per-residue-values.md`, `secret-sauce.md`,
+    `launching.md`, `demos.md`), the highlighter idiom with `missingLabel`
+    documented, test-docs green;
+  - the no-value row for residues a field places nothing on because they are
+    unplaced, such as `X`;
+  - `legend.missingLabel` from the vendored grammar once the host promotes it to
+    its shared `ColorSlots`, dropping the local extension.
+- Phase 3: the `structure` field keyed by a stable id, with a revision prop.
 - Host: carry ramp `names`/`invalid` equality cases at the next devDependency
-  bump; propose the no-value legend member.
+  bump.
 - After 2.0: respell our own specs (jbrowse-components website specs and
   tutorials, apollo-reviewers `spec_fixed3.json`) to the new idiom; reshoot
   apollo-reviewers panel d.
