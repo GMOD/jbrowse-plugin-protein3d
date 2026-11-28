@@ -46,15 +46,21 @@
     kind), and the color autorun calls `drawOnlyColumnResidues` to narrow them
     once `filterColumnResidues` is known, then refreshes `drawnResidueIds`.
     Session highlights and alignment sites take `columns` too. Lookup columns
-    ride no Mol* registry: the filter is a selection over concrete ids.
+    ride no Mol* registry: the filter is a selection over concrete ids. A column
+    that cannot load fails closed (nothing is drawn) and the structure's status
+    line names the column and the reason. A saved setting the view refuses loads
+    with no color but keeps its lookups when they read alone, and the snapshot's
+    filter columns come from the written transform; the palette menu and the
+    genome-track dialog go through `chooseColor`, which reports a refusal to the
+    session's `notifyError`.
   - A structure asks each genome-track source its color or filter reads, one
     slot per field or column name (`variantEffectAsks`, `variantEffects` by
     slot, one `makeVariantEffectLoader` per slot, so the loader is unchanged); a
     source feeds the color and the filter from one slot. `setColor` and the
     snapshot refuse a filter on a column the setting lacks.
 - Phase 2 does not cover: log/symlog painting, ordinal `scheme`, user-written
-  `domainQuantile`, and a filter column's behaviour while a values column's
-  alignment never arrives (the structure keeps drawing every residue).
+  `domainQuantile`, and a filter on a session-values column whose alignment
+  never arrives (the structure keeps drawing every residue).
 - The prototype branch `color-any-field-scale` is superseded; its structure
   field readers now live in `proteinColorTheme.ts`.
 - apollo-reviewers' panel d was shot on the prototype and needs respelling and a

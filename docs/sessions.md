@@ -299,7 +299,10 @@ view.applyFigure({
     as `{ "field": "af", "gte": 0.01 }` (see
     [per-residue values](per-residue-values.md#filter-a-structure-by-a-column)).
     A column filters the mapped chain's residues once its values arrive, and a
-    residue it has no value for is not drawn.
+    residue it has no value for is not drawn. A column that cannot load, because
+    its track fails or places nothing, fails closed: the structure draws
+    nothing, since showing what the filter asks to hide is the worse error, and
+    the structure's row in the view header names the column and the reason.
   - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
     ends included) and `oneOf`. `chain` is a string, so it takes `equal` and
     `oneOf` alone.

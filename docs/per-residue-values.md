@@ -26,28 +26,36 @@ color the names, and let every other residue fall into one row of the key:
 
 ```jsonc
 {
-  "type": "ProteinView",
-  "gene": "KRAS",
-  "transform": [
+  "views": [
     {
-      "type": "lookup",
-      "from": {
-        "values": { "12": "Residue 12", "60": "Switch II", "61": "Switch II" },
+      "type": "ProteinView",
+      "gene": "KRAS",
+      "transform": [
+        {
+          "type": "lookup",
+          "from": {
+            "values": {
+              "12": "Residue 12",
+              "60": "Switch II",
+              "61": "Switch II",
+            },
+          },
+          "fields": ["value"],
+        },
+      ],
+      "encoding": {
+        "color": {
+          "field": "value",
+          "scale": {
+            "domain": ["Residue 12", "Switch II"],
+            "range": ["#d1007a", "#3f8fa6"],
+            "invalid": "#d9dde3",
+          },
+          "legend": { "title": "KRAS G12C", "missingLabel": "KRAS" },
+        },
       },
-      "fields": ["value"],
     },
   ],
-  "encoding": {
-    "color": {
-      "field": "value",
-      "scale": {
-        "domain": ["Residue 12", "Switch II"],
-        "range": ["#d1007a", "#3f8fa6"],
-        "invalid": "#d9dde3",
-      },
-      "legend": { "title": "KRAS G12C", "missingLabel": "KRAS" },
-    },
-  },
 }
 ```
 
@@ -63,43 +71,64 @@ color the names, and let every other residue fall into one row of the key:
 
 ## One track under each codon
 
-Join the genome track with a `lookup`, then color by the column it makes:
+Join the genome track with a `lookup`, then color by the column it makes. This
+launch is complete: it adds the BRCA1 saturation genome editing track
+(`BRCA1.sge.residue_mean.bw`, each residue's mean missense score on all three of
+its codon bases, loss of function negative), opens 1T15 against NM_007294.4 and
+colors it by the published cuts:
 
 ```jsonc
 {
-  "type": "ProteinView",
-  "structures": [
+  "views": [
     {
-      "pdbId": "1t15",
-      "feature": {/* transcript */},
-      "connectedViewId": "lgv-1",
-    },
-  ],
-  "transform": [
-    {
-      "type": "lookup",
-      "from": { "trackId": "brca1-sge-residue-mean" },
-      "ops": [{ "op": "mean", "field": "score", "as": "sge" }],
-    },
-  ],
-  "encoding": {
-    "color": {
-      "field": "sge",
-      "scale": {
-        "type": "threshold",
-        "domain": ["-1.328", "-0.748"],
-        "range": ["#d7191c", "#fdae61", "#abd9e9"],
-        "names": ["abnormal", "intermediate", "normal"],
+      "type": "ProteinView",
+      "pdbId": "1T15",
+      "transcriptId": "NM_007294.4",
+      "connectedView": {
+        "assembly": "hg38",
+        "loc": "chr17:43,044,295-43,125,483",
+        "tracks": ["hg38-ncbiRefSeqCurated"],
       },
-      "legend": { "title": "BRCA1 SGE residue mean" },
+      "transform": [
+        {
+          "type": "lookup",
+          "from": { "trackId": "brca1-sge-residue-mean" },
+          "ops": [{ "op": "mean", "field": "score", "as": "sge" }],
+        },
+      ],
+      "encoding": {
+        "color": {
+          "field": "sge",
+          "scale": {
+            "type": "threshold",
+            "domain": ["-1.328", "-0.748"],
+            "range": ["#d7191c", "#fdae61", "#abd9e9"],
+            "names": ["abnormal", "intermediate", "normal"],
+          },
+          "legend": { "title": "BRCA1 SGE residue mean" },
+        },
+      },
     },
-  },
+  ],
+  "sessionTracks": [
+    {
+      "type": "QuantitativeTrack",
+      "trackId": "brca1-sge-residue-mean",
+      "name": "BRCA1 SGE residue mean",
+      "assemblyNames": ["hg38"],
+      "adapter": {
+        "type": "BigWigAdapter",
+        "uri": "https://jbrowse.org/demos/brca1/BRCA1.sge.residue_mean.bw",
+      },
+    },
+  ],
 }
 ```
 
-On a launch, `encoding` and `transform` sit beside `structures`. The view saves
-them in a session as written. The menu entry **Genome track...** in the header's
-palette menu writes the same two members.
+On a launch, `encoding` and `transform` sit on the ProteinView beside the
+structure and its transcript, and `sessionTracks` sit on the session beside
+`views`. The view saves them in a session as written. The menu entry **Genome
+track...** in the header's palette menu writes the same two members.
 
 ## Reference
 
@@ -253,29 +282,56 @@ color or a structure's `filter` reads:
 }
 ```
 
-- Two steps may not give the same column name. The view refuses it and names
-  both steps; give one of them another name with `as` or `fields`.
+- Two steps may not give the same column name. A launch and `setColor` refuse it
+  and name both steps; give one of them another name with `as` or `fields`.
 - A column may not take the name of one of the view's own fields (`plddt`,
-  `chain`, `structure`, ...).
+  `chain`, `structure`, ...) or `residue`, which a structure's `filter` reads as
+  the author residue number.
+- A saved session whose setting the view refuses loads with no color, rather
+  than not at all. It keeps its lookups when they read on their own, so a filter
+  on their columns still works.
 - Only the columns the color and the filters read are fetched.
 
 ### Filter a structure by a column
 
-A structure's `filter` reads a lookup column as it reads `residue` or `chain`:
+A structure's `filter` reads a lookup column as it reads `residue` or `chain`.
+This launch draws only the residues of 1TUP's p53 whose ClinVar records carry an
+ExAC allele frequency of 0.01 or more:
 
 ```jsonc
 {
-  "structures": [
+  "views": [
     {
-      "pdbId": "1tup",
-      "filter": [{ "field": "af", "gte": 0.01 }],
+      "type": "ProteinView",
+      "structures": [
+        { "pdbId": "1TUP", "filter": [{ "field": "af", "gte": 0.01 }] },
+      ],
+      "transcriptId": "NM_000546.6",
+      "connectedView": {
+        "assembly": "hg38",
+        "loc": "chr17:7,668,421-7,687,550",
+        "tracks": ["hg38-ncbiRefSeqCurated"],
+      },
+      "transform": [
+        {
+          "type": "lookup",
+          "from": { "trackId": "clinvar-vcf" },
+          "ops": [{ "op": "max", "field": "INFO.AF_EXAC", "as": "af" }],
+        },
+      ],
+      "encoding": { "color": { "field": "af" } },
     },
   ],
-  "transform": [
+  "sessionTracks": [
     {
-      "type": "lookup",
-      "from": { "trackId": "clinvar-vcf" },
-      "ops": [{ "op": "max", "field": "INFO.AF", "as": "af" }],
+      "type": "VariantTrack",
+      "trackId": "clinvar-vcf",
+      "name": "ClinVar VCF",
+      "assemblyNames": ["hg38"],
+      "adapter": {
+        "type": "VcfTabixAdapter",
+        "uri": "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz",
+      },
     },
   ],
 }
@@ -289,8 +345,15 @@ A structure's `filter` reads a lookup column as it reads `residue` or `chain`:
 - The structure draws every residue its other predicates admit until the
   column's values arrive, then narrows. Session highlights and alignment sites
   follow the same residues. The view's ready marker waits for the values.
+- A column that cannot load fails closed: the structure draws nothing, since
+  showing what the filter asks to hide is the worse error. Its row in the view
+  header names the column and the reason, such as
+  `The filter on af draws nothing: Could not fetch Genome track scores for ClinVar VCF: HTTP 500`,
+  or `no residue has a value` when the track gave nothing under the transcript.
 - A filter on a column the view has no lookup for is refused with the reason,
-  and so is a `setColor` that drops a column a structure's filter reads.
+  and so is a `setColor` that drops a column a structure's filter reads. The
+  palette menu and the genome-track dialog report that refusal as a notification
+  and leave the color as it was.
 
 ### Color by structure
 
@@ -299,31 +362,28 @@ that holds several in a color of its own, named by the structure's label in the
 key. The color follows the structure, not its place in the view: adding or
 removing another structure leaves it alone.
 
-## Worked example: BRCA1 saturation genome editing
-
-`BRCA1.sge.residue_mean.bw` carries each residue's mean missense score on all
-three of its codon bases, loss of function negative. Add it as a session track
-and color 1T15 by the published cuts:
-
 ```jsonc
 {
-  "sessionTracks": [
+  "views": [
     {
-      "type": "QuantitativeTrack",
-      "trackId": "brca1-sge-residue-mean",
-      "name": "BRCA1 SGE residue mean",
-      "assemblyNames": ["hg38"],
-      "adapter": {
-        "type": "BigWigAdapter",
-        "uri": "https://jbrowse.org/demos/brca1/BRCA1.sge.residue_mean.bw",
+      "type": "ProteinView",
+      "structures": [{ "uniprotId": "P04637" }, { "pdbId": "1TUP" }],
+      "transcriptId": "NM_000546.6",
+      "connectedView": {
+        "assembly": "hg38",
+        "loc": "chr17:7,668,421-7,687,550",
+        "tracks": ["hg38-ncbiRefSeqCurated"],
       },
+      "encoding": { "color": { "field": "structure" } },
     },
   ],
 }
 ```
 
-With the `transform` and `encoding` of [one track](#one-track-under-each-codon)
-against NM_007294.4 the track places 325 residues, 210 of them on 1T15 chain A.
+## Worked example: BRCA1 saturation genome editing
+
+The launch under [one track](#one-track-under-each-codon) is this example.
+Against NM_007294.4 the track places 325 residues, 210 of them on 1T15 chain A.
 R1699 (-1.77), A1708 (-1.43) and S1655 (-1.53) fall below -1.328 and draw red;
 M1775 (-0.82) draws orange.
 
