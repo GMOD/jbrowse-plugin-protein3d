@@ -72,4 +72,50 @@ describe('trackColorSetting', () => {
       ],
     })
   })
+
+  it('- leaves the view’s other lookups and replaces the one the color read', () => {
+    const dms = {
+      type: 'lookup',
+      from: { values: { 248: -2.1 } },
+      fields: ['dms'],
+    } as const
+    const af = {
+      type: 'lookup',
+      from: { trackId: 'af' },
+      ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
+    } as const
+    const setting = checkedColorSetting({
+      encoding: { color: { field: 'mean_score' } },
+      transform: [dms, sge.transform[0], af],
+    })
+    expect(
+      trackColorSetting(setting, {
+        trackId: 'phyloP',
+        stat: 'max',
+      }).transform,
+    ).toEqual([
+      dms,
+      af,
+      {
+        type: 'lookup',
+        from: { trackId: 'phyloP' },
+        ops: [{ op: 'max', field: 'score' }],
+      },
+    ])
+  })
+
+  it('- drops another lookup that gives the column it writes', () => {
+    const other = {
+      type: 'lookup',
+      from: { trackId: 'other' },
+      ops: [{ op: 'max', as: 'max_score' }],
+    } as const
+    const setting = checkedColorSetting({
+      encoding: { color: { field: 'mean_score' } },
+      transform: [...sge.transform, other],
+    })
+    expect(
+      trackColorSetting(setting, { trackId: 'sge', stat: 'max' }).transform,
+    ).toHaveLength(1)
+  })
 })
