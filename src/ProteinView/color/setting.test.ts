@@ -157,6 +157,18 @@ describe('lookup columns and the view’s fields', () => {
     ])
   })
 
+  it('- refuses a column named residue, the filter’s author residue number', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['residue'] },
+        ],
+      }),
+    ).toEqual([
+      "transform[0] names a column residue, which a structure's filter reads as the author residue number; give it another name with `as` or `fields`",
+    ])
+  })
+
   it('- refuses a column two steps both give', () => {
     expect(
       settingRefusals({

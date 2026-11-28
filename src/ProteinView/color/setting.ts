@@ -338,6 +338,12 @@ function stepProblems(step: unknown, i: number) {
       : valuesProblems(step.from, step.fields, where)
 }
 
+export function columnNamesOf(transform: unknown) {
+  return Array.isArray(transform)
+    ? transform.flatMap(stepColumns).filter(name => name !== '')
+    : []
+}
+
 function stepColumns(step: unknown) {
   const ops = isRecord(step) && Array.isArray(step.ops) ? step.ops : []
   const fields = isRecord(step) && Array.isArray(step.fields) ? step.fields : []
@@ -355,14 +361,21 @@ function stepColumns(step: unknown) {
   ]
 }
 
+const FILTER_FIELDS = ['residue']
+
 function shadowProblems(steps: readonly unknown[]) {
   return steps.flatMap((step, i) =>
-    stepColumns(step)
-      .filter(isProteinField)
-      .map(
-        name =>
-          `transform[${i}] names a column ${name}, the view's own field; give it another name with \`as\` or \`fields\``,
-      ),
+    stepColumns(step).flatMap(name =>
+      isProteinField(name)
+        ? [
+            `transform[${i}] names a column ${name}, the view's own field; give it another name with \`as\` or \`fields\``,
+          ]
+        : FILTER_FIELDS.includes(name)
+          ? [
+              `transform[${i}] names a column ${name}, which a structure's filter reads as the author residue number; give it another name with \`as\` or \`fields\``,
+            ]
+          : [],
+    ),
   )
 }
 
