@@ -125,7 +125,7 @@ interface SessionView {
     structures: ProteinViewStructure['report'][]
   }
   superposedCount?: number
-  setColor?: (color: { field?: string; [member: string]: unknown }) => void
+  setColor?: (color: unknown) => void
   applyFigure?: (figure: { camera?: SavedCamera; marks?: object[] }) => void
   currentCamera?: () => SavedCamera
   marks?: object[]

@@ -38,15 +38,22 @@ export interface TrackLookup {
   ops: readonly LookupAggregate[]
 }
 
+/** A value a session gives a residue: a number for a ramp or a threshold, a name for an ordinal scale. */
+export type ResidueValue = number | string
+
 /**
- * Joins numbers a session gives by 1-based transcript position: one column
- * as an object keyed by position, or several as rows with a `position`.
+ * Joins values a session gives by 1-based transcript position: one column
+ * as an object keyed by position, or several as rows with a `position`. A
+ * residue left out has no value, which the color's `invalid` paints.
  */
 export interface ValuesLookup {
   type: 'lookup'
   from:
-    | { values: Readonly<Record<string, number>> }
-    | { values: readonly Readonly<Record<string, number>>[]; key: 'position' }
+    | { values: Readonly<Record<string, ResidueValue>> }
+    | {
+        values: readonly Readonly<Record<string, ResidueValue>>[]
+        key: 'position'
+      }
   fields: readonly string[]
 }
 
@@ -108,13 +115,13 @@ export function colorColumn({ encoding, transform }: ColorSetting) {
 
 /** A values lookup's `column` by 0-based transcript position. */
 export function valuesByPosition(step: ValuesLookup, column: string) {
-  const byPosition = new Map<number, number>()
+  const byPosition = new Map<number, ResidueValue>()
   const { from } = step
   if ('key' in from) {
     for (const row of from.values) {
       const position = row[from.key]
       const value = row[column]
-      if (position !== undefined && value !== undefined) {
+      if (typeof position === 'number' && value !== undefined) {
         byPosition.set(position - 1, value)
       }
     }
@@ -128,6 +135,10 @@ export function valuesByPosition(step: ValuesLookup, column: string) {
 
 function isFiniteNumber(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isResidueValue(value: unknown) {
+  return isFiniteNumber(value) || (typeof value === 'string' && value !== '')
 }
 
 function isPosition(key: string) {
@@ -283,11 +294,11 @@ function valuesProblems(
               isRecord(row) &&
               Number.isInteger(row.position) &&
               Number(row.position) >= 1 &&
-              Object.values(row).every(isFiniteNumber),
+              Object.values(row).every(isResidueValue),
           )
             ? []
             : [
-                `${where}.from.values is a list of rows of numbers, each with a 1-based position`,
+                `${where}.from.values is a list of rows of numbers or names, each with a 1-based position`,
               ]),
         ]
       : isRecord(values)
@@ -298,14 +309,14 @@ function valuesProblems(
                   `${where}.fields names one column for values keyed by position; give rows for several`,
                 ]),
             ...(Object.entries(values).every(
-              ([key, v]) => isPosition(key) && isFiniteNumber(v),
+              ([key, v]) => isPosition(key) && isResidueValue(v),
             )
               ? []
               : [
-                  `${where}.from.values is numbers keyed by 1-based transcript position`,
+                  `${where}.from.values is numbers or names keyed by 1-based transcript position`,
                 ]),
           ]
-        : [`${where}.from.values is numbers keyed by position, or rows`]),
+        : [`${where}.from.values is values keyed by position, or rows`]),
   ]
 }
 

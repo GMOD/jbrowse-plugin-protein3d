@@ -668,7 +668,7 @@ describe('Protein3d Plugin E2E', () => {
   // An NMR entry loads as one Mol* structure per model, and the coloring used
   // to reach only the first: on 1D3Z's ten models the other nine kept their
   // per-model colors, as if it had not applied. The spec names the coloring by
-  // its old `colorScheme` name, which the launch lifts to `color`.
+  // its old `colorScheme` name, which the launch lifts to `encoding.color`.
   it('colors every model of an NMR ensemble', async () => {
     await openSessionSpec(page, {
       views: [
@@ -701,7 +701,7 @@ describe('Protein3d Plugin E2E', () => {
       .poll(themes, { timeout: 30_000 })
       .toSatisfy(
         (names: (string | undefined)[]) =>
-          names.length >= 10 && names.every(n => n === 'kyte-doolittle'),
+          names.length >= 10 && names.every(n => n === 'protein-color'),
       )
     await captureScreenshot(page, screenshot('09-nmr-ensemble'))
     expect(pageComplaintsSince()).toEqual([])
@@ -724,7 +724,7 @@ describe('Protein3d Plugin E2E', () => {
             loc: 'chr7:140,719,327-140,924,929',
             tracks: [TRACK_ID],
           },
-          color: { field: 'alphaMissense' },
+          encoding: { color: { field: 'alphaMissense' } },
         },
       ],
     })
@@ -772,14 +772,14 @@ describe('Protein3d Plugin E2E', () => {
       .poll(themes, { timeout: 30_000 })
       .toSatisfy(
         (names: (string | undefined)[]) =>
-          names.length > 0 && names.every(n => n === 'alphamissense'),
+          names.length > 0 && names.every(n => n === 'protein-color'),
       )
     await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('13-alphamissense'))
 
     await page.evaluate(() => {
       window.JBrowseSession!.views!.find(v => v.type === 'ProteinView')!
-        .setColor!({ field: 'clinvarPathogenicCount' })
+        .setColor!({ encoding: { color: { field: 'clinvarPathogenicCount' } } })
     })
     await expect
       .poll(async () => (await placed()).pending, { timeout: 90_000 })
@@ -793,7 +793,7 @@ describe('Protein3d Plugin E2E', () => {
       .poll(themes, { timeout: 30_000 })
       .toSatisfy(
         (names: (string | undefined)[]) =>
-          names.length > 0 && names.every(n => n === 'clinvar'),
+          names.length > 0 && names.every(n => n === 'protein-color'),
       )
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
@@ -828,11 +828,20 @@ describe('Protein3d Plugin E2E', () => {
         },
       })
     })
-    const setColor = (color: Record<string, unknown>) =>
-      page.evaluate(c => {
+    const setColor = (aggregate: Record<string, unknown>) =>
+      page.evaluate(a => {
         window.JBrowseSession!.views!.find(v => v.type === 'ProteinView')!
-          .setColor!({ field: 'track', trackId: 'clinvar-vcf', ...c })
-      }, color)
+          .setColor!({
+          encoding: { color: { field: 'reads' } },
+          transform: [
+            {
+              type: 'lookup',
+              from: { trackId: 'clinvar-vcf' },
+              ops: [{ ...a, as: 'reads' }],
+            },
+          ],
+        })
+      }, aggregate)
     const placed = () =>
       page.evaluate(() => {
         const s = window.JBrowseSession!.views!.find(
@@ -855,21 +864,21 @@ describe('Protein3d Plugin E2E', () => {
       return placed()
     }
 
-    await setColor({ stat: 'mean' })
+    await setColor({ op: 'mean' })
     const unscored = await settled()
     expect(unscored.status).toMatch(
       /^Track "clinvar-vcf"'s \d+ features under this transcript carry no number in score; name the field to read with scoreField/,
     )
     expect(unscored.count).toBe(0)
 
-    await setColor({ stat: 'count' })
+    await setColor({ op: 'count' })
     const counted = await settled()
     expect(counted.status).toBeUndefined()
     expect(counted.count).toBeGreaterThanOrEqual(760)
     expect(counted.zero).toBeGreaterThan(0)
     expect(counted.v600).toBeGreaterThanOrEqual(1)
 
-    await setColor({ stat: 'max', scoreField: 'INFO.AF_EXAC' })
+    await setColor({ op: 'max', field: 'INFO.AF_EXAC' })
     const frequency = await settled()
     expect(frequency.status).toBeUndefined()
     expect(frequency.count).toBeGreaterThan(0)
@@ -879,8 +888,8 @@ describe('Protein3d Plugin E2E', () => {
 
   // TP53's canonical transcript has eleven exons, the first all 5' UTR, so
   // the initiator methionine sits in exon 2 and R248 in exon 7, the numbers
-  // GENCODE gives them. Eleven exons over a nine-color palette also puts two
-  // exons on the first two legend rows.
+  // GENCODE gives them. The key lists all eleven, past the row palette's
+  // nine on its re-lit lap, so no two share a color.
   it('colors an AlphaFold model by exon', async () => {
     await openSessionSpec(page, {
       views: [
@@ -893,7 +902,7 @@ describe('Protein3d Plugin E2E', () => {
             loc: 'chr17:7,668,421-7,687,550',
             tracks: [TRACK_ID],
           },
-          color: { field: 'exon' },
+          encoding: { color: { field: 'exon' } },
         },
       ],
     })
@@ -919,7 +928,7 @@ describe('Protein3d Plugin E2E', () => {
       .poll(themes, { timeout: 30_000 })
       .toSatisfy(
         (names: (string | undefined)[]) =>
-          names.length > 0 && names.every(n => n === 'exon'),
+          names.length > 0 && names.every(n => n === 'protein-color'),
       )
     const placed = await page.evaluate(() => {
       const s = window.JBrowseSession!.views!.find(
@@ -948,16 +957,7 @@ describe('Protein3d Plugin E2E', () => {
     )
     expect(legend).toEqual([
       'Exon:',
-      'Exons 1, 10',
-      'Exons 2, 11',
-      'Exon 3',
-      'Exon 4',
-      'Exon 5',
-      'Exon 6',
-      'Exon 7',
-      'Exon 8',
-      'Exon 9',
-      'Not mapped',
+      ...Array.from({ length: 11 }, (_, i) => `Exon ${i + 1}`),
     ])
     await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('15-exon'))

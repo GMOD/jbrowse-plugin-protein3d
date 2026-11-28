@@ -1,5 +1,10 @@
 import { isRecord } from '../../LaunchProteinView/utils/isRecord'
-import { aggregateColumn } from './setting'
+import {
+  DEFAULT_COLOR_SETTING,
+  aggregateColumn,
+  checkedColorSetting,
+  settingRefusals,
+} from './setting'
 
 import type { LookupAggregate, LookupOp } from './setting'
 
@@ -87,8 +92,8 @@ function valuesLookup(values: unknown) {
   }
 }
 
-function liftFlat(color: unknown) {
-  const flat = isRecord(color) ? color : {}
+function liftFlat(input: unknown) {
+  const flat = isRecord(input) ? input : {}
   const joined =
     flat.field === 'track'
       ? trackLookup(flat)
@@ -97,15 +102,13 @@ function liftFlat(color: unknown) {
         : undefined
   const field =
     joined?.column ?? (flat.field === 'domain' ? 'alignmentDomain' : flat.field)
+  const color = nonEmpty({
+    field,
+    scale: flatScale(flat),
+    legend: typeof flat.title === 'string' ? { title: flat.title } : undefined,
+  })
   return {
-    encoding: {
-      color: nonEmpty({
-        field,
-        scale: flatScale(flat),
-        legend:
-          typeof flat.title === 'string' ? { title: flat.title } : undefined,
-      }),
-    },
+    encoding: color ? { color } : {},
     transform: joined ? [joined.step] : [],
   }
 }
@@ -122,7 +125,7 @@ export function liftColor(input: unknown): {
   transform?: unknown
 } {
   const settings =
-    isRecord(input) && SETTING_KEYS.some(key => input[key] !== undefined)
+    isRecord(input) && SETTING_KEYS.some(key => Object.hasOwn(input, key))
       ? input
       : { color: input }
   const { color, colorScheme, encoding, transform } = settings
@@ -133,4 +136,15 @@ export function liftColor(input: unknown): {
       : typeof colorScheme === 'string'
         ? liftFlat({ field: COLOR_SCHEME_FIELDS[colorScheme] })
         : {}
+}
+
+/**
+ * A saved view's color, lifted and checked, or none where it is refused:
+ * a session that saved a color this release cannot paint still opens.
+ */
+export function storedColorSetting(snapshot: unknown) {
+  const lifted = liftColor(snapshot)
+  return settingRefusals(lifted).length > 0
+    ? DEFAULT_COLOR_SETTING
+    : checkedColorSetting(lifted)
 }

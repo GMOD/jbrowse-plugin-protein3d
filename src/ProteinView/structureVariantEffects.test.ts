@@ -1,10 +1,10 @@
 import { types } from '@jbrowse/mobx-state-tree'
 import { beforeEach, expect, test, vi } from 'vitest'
 
+import { colorParentOf } from '../test_data/colorSetting'
 import { parseStructure } from '../test_data/molstarStructure'
 import Structure from './structureModel'
 
-import type { ProteinColor } from './proteinColor'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type { AlignmentAlgorithm, PairwiseAlignment } from 'p2s_mapper'
@@ -88,9 +88,7 @@ beforeEach(() => {
 
 const TestParent = types
   .model({ structures: types.array(Structure) })
-  .volatile((): { color: ProteinColor } => ({
-    color: {},
-  }))
+  .volatile(() => colorParentOf({}))
   .views(() => ({
     get alignmentAlgorithm(): AlignmentAlgorithm {
       return 'needleman_wunsch'
@@ -100,8 +98,8 @@ const TestParent = types
     },
   }))
   .actions(self => ({
-    setColor(color: ProteinColor) {
-      self.color = color
+    setColor(color: unknown) {
+      Object.assign(self, colorParentOf(color))
     },
     addNotice(e: unknown) {
       throw e
@@ -121,7 +119,7 @@ function loaded(
     feature?: SimpleFeatureSerialized
     pairwiseAlignment?: PairwiseAlignment
   },
-  color: ProteinColor,
+  color: unknown,
   entity: { entityId: string; seq: string },
 ) {
   const parent = TestParent.create({ structures: [snapshot] })

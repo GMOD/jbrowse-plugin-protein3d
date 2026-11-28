@@ -38,6 +38,7 @@ export { Script } from 'molstar/lib/mol-script/script'
 export { Color } from 'molstar/lib/mol-util/color'
 export { registerColorThemes } from './colorThemes'
 export { registerPlacedValues } from './placedValueRegistry'
+export { structureFieldValues } from './color/proteinColorTheme'
 // Molstar's stylesheet rides in this chunk rather than the main bundle, which
 // every host evaluates on boot whether or not a protein view is ever opened.
 export { default as css } from './css/molstar'

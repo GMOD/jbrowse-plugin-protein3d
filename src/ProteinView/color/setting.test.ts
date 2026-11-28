@@ -47,7 +47,7 @@ describe('settingRefusals', () => {
       'transform[0].from.trackId is a track id',
       'transform[0].ops[0].op is one of mean, max, min, count',
       'transform[1].fields names one column for values keyed by position; give rows for several',
-      'transform[1].from.values is numbers keyed by 1-based transcript position',
+      'transform[1].from.values is numbers or names keyed by 1-based transcript position',
       "transform[2] is a lookup step, { type: 'lookup', from, ops or fields }",
     ])
   })

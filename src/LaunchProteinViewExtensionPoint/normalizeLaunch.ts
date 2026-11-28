@@ -183,10 +183,12 @@ function figureLayerReader(
 /** The view's own settings, untrusted where a url wrote them. */
 export interface LaunchViewSettings extends Omit<
   ProteinViewSpec,
-  'structures' | 'color' | 'alignmentAlgorithm'
+  'structures' | 'encoding' | 'transform' | 'alignmentAlgorithm'
 > {
   id?: string
   alignmentAlgorithm?: string
+  encoding?: unknown
+  transform?: unknown
   color?: unknown
   colorScheme?: string
 }
@@ -319,6 +321,8 @@ function readViewSettings(
     zoomToBaseLevel: flag('zoomToBaseLevel'),
     autoScrollAlignment: flag('autoScrollAlignment'),
     alignmentAlgorithm: read('alignmentAlgorithm', isString, 'a string'),
+    encoding: fields.get('encoding'),
+    transform: fields.get('transform'),
     color: fields.get('color'),
     colorScheme: read('colorScheme', isString, 'a string'),
     camera: readLayer('camera', isSavedCamera, cameraProblems),

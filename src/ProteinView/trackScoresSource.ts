@@ -12,8 +12,8 @@ import {
 import { countByResidue, scoreByBase, scoreByResidue } from './trackScores'
 import { VariantEffectRefusal } from './variantEffects'
 
+import type { LookupOp as TrackStat } from './color/setting'
 import type { FeatureFilter } from './featureFields'
-import type { TrackStat } from './proteinColor'
 import type { AbstractSessionModel, Feature } from '@jbrowse/core/util'
 
 export const DEFAULT_SCORE_FIELD = 'score'

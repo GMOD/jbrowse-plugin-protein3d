@@ -43,6 +43,7 @@ import {
   connectedAlignmentDomains,
   domainRows,
 } from './alignmentDomains'
+import { colorColumn, valuesByPosition } from './color/setting'
 import { connectedHoverTranscriptPos } from './connectedHover'
 import {
   CHAR_WIDTH,
@@ -65,11 +66,7 @@ import {
   navigateToProteinPosition,
   structureRangesToGenomeRegions,
 } from './proteinToGenomeMapping'
-import {
-  confidenceCells,
-  hydrophobicityCells,
-  hydrophobicityScale,
-} from './residueTracks'
+import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import { residueValuesStatus } from './residueValuesStatus'
 import {
   sessionHighlightResidues,
@@ -90,11 +87,13 @@ import {
 } from './variantEffectSource'
 import { variantEffectStatus } from './variantEffectStatus'
 
+import type { FieldPresets } from '../vendor/jbrowse-color/colorScale'
 import type {
   AlignmentDomainStatus,
   ConnectedDomains,
   DomainRow,
 } from './alignmentDomains'
+import type { ColorSetting } from './color/setting'
 import type { ResidueIdsByEntity } from './drawnResidueIds'
 import type { ExonStatus, ResidueExon, TranscriptExons } from './exons'
 import type {
@@ -102,7 +101,6 @@ import type {
   StructureAssembly,
   StructureData,
 } from './loadStructureData'
-import type { ProteinColor } from './proteinColor'
 import type { ProteinStructureSpec } from './proteinViewSpec'
 import type { StructureFilter } from './residueFilter'
 import type { SelectionTarget } from './residueRanges'
@@ -166,7 +164,8 @@ export interface ParentProteinView {
   trackHeight: number | undefined
   showAllFeatureTracks: boolean
   alignmentAlgorithm: AlignmentAlgorithm
-  color: ProteinColor
+  colorSetting: ColorSetting
+  colorPresets: FieldPresets
   molstarPluginContext: PluginContext | undefined
   settled: boolean
   addNotice: (notice: unknown) => void
@@ -1307,10 +1306,19 @@ const Structure = types
     },
     /**
      * #getter
-     * The hydrophobicity row's color; see hydrophobicityScale
+     * The hydrophobicity row's color; see rowScale
      */
     get hydrophobicityScale() {
-      return hydrophobicityScale(self.parentView.color)
+      const { colorSetting, colorPresets } = self.parentView
+      return rowScale(colorSetting, colorPresets, 'hydrophobicity')
+    },
+    /**
+     * #getter
+     * The pLDDT row's color; see rowScale
+     */
+    get plddtScale() {
+      const { colorSetting, colorPresets } = self.parentView
+      return rowScale(colorSetting, colorPresets, 'plddt')
     },
     /**
      * #getter
@@ -1319,17 +1327,15 @@ const Structure = types
      * the connected view's assembly.
      */
     get variantEffectAsk(): VariantEffectAsk | undefined {
-      const { field } = self.parentView.color
+      const { colorSetting } = self.parentView
+      const field = colorSetting.encoding.color?.field
+      const column = colorColumn(colorSetting)
       if (field === 'alphaMissense') {
         return alphaMissenseAsk(self.uniProtEntry)
       }
-      if (field === 'track') {
-        const {
-          trackId,
-          stat = 'mean',
-          scoreField,
-          filter,
-        } = self.parentView.color
+      if (column?.kind === 'track') {
+        const { trackId, filter } = column.step.from
+        const { op: stat, field: scoreField } = column.aggregate
         const session = getSession(self)
         const conf = trackId ? session.getTrackById(trackId) : undefined
         return genomeTrackAsk({
@@ -1439,7 +1445,8 @@ const Structure = types
      * alignmentDomainStatus
      */
     get alignmentDomainStatus(): AlignmentDomainStatus | undefined {
-      return self.parentView.color.field === 'domain'
+      return self.parentView.colorSetting.encoding.color?.field ===
+        'alignmentDomain'
         ? alignmentDomainStatus({
             views: getSession(self).views,
             connectedViewId: self.connectedViewId,
@@ -1458,7 +1465,7 @@ const Structure = types
      * the method and keeps no confidence for one
      */
     get plddtMissing() {
-      return self.parentView.color.field === 'plddt' &&
+      return self.parentView.colorSetting.encoding.color?.field === 'plddt' &&
         self.entities &&
         !self.structureConfidence
         ? 'This structure is experimental and has no pLDDT, so the pLDDT color shows no confidence on it'
@@ -1470,10 +1477,10 @@ const Structure = types
      * mapped entity; undefined while the view colors by something else
      */
     get residueValuesStatus() {
-      const { field, values } = self.parentView.color
-      return field === 'values'
+      const column = colorColumn(self.parentView.colorSetting)
+      return column?.kind === 'values'
         ? residueValuesStatus({
-            values,
+            values: valuesByPosition(column.step, column.name),
             entity: self.mappedEntity,
             transcriptToStructure: self.coordinateMapper?.transcriptToStructure,
           })
@@ -1485,7 +1492,7 @@ const Structure = types
      * they paint through, undefined while the view colors by something else
      */
     get exonStatus(): ExonStatus | undefined {
-      return self.parentView.color.field === 'exon'
+      return self.parentView.colorSetting.encoding.color?.field === 'exon'
         ? exonStatus({
             exons: self.transcriptExons,
             byPosition: self.residueExons,
@@ -1508,7 +1515,7 @@ const Structure = types
           : self.coordinateMapper?.structureToTranscript(structurePos(pos))
       const exons = self.transcriptExons
       const exon =
-        self.parentView.color.field === 'exon' &&
+        self.parentView.colorSetting.encoding.color?.field === 'exon' &&
         transcriptPosition !== undefined
           ? self.residueExons.get(transcriptPosition)
           : undefined
@@ -1612,7 +1619,7 @@ const Structure = types
      * cartoon. One getter switching on the field for all four statuses came
      * out 14 lines longer, with a projection per status still read by name.
      */
-    get placedValues(): PlacedValues | undefined {
+    get placedValues(): PlacedValues<number | string> | undefined {
       return (
         self.alignmentDomainStatus?.placed ??
         self.residueValuesStatus?.placed ??
