@@ -1,12 +1,36 @@
-import { aggregateColumn, colorColumn, lookupColumns } from './setting'
+import { aggregateColumn, colorColumn, isTrackLookup } from './setting'
 
-import type { ColorSetting, LookupAggregate, LookupOp } from './setting'
+import type {
+  ColorSetting,
+  LookupAggregate,
+  LookupOp,
+  LookupStep,
+} from './setting'
+
+function withoutColumns(
+  step: LookupStep,
+  names: readonly (string | undefined)[],
+): LookupStep[] {
+  const ops = isTrackLookup(step)
+    ? step.ops.filter(op => !names.includes(aggregateColumn(op)))
+    : []
+  const fields = isTrackLookup(step)
+    ? []
+    : step.fields.filter(field => !names.includes(field))
+  return isTrackLookup(step)
+    ? ops.length > 0
+      ? [{ ...step, ops }]
+      : []
+    : fields.length > 0
+      ? [{ ...step, fields }]
+      : []
+}
 
 /**
  * The setting the genome-track dialog writes: a lookup of the track, its
- * reduction the color's field. It takes the place of the track lookup the
- * color read and leaves the view's other lookups, bar one that gives the
- * same column. The same track keeps the filter written on it and the score
+ * reduction the color's field. It takes the place of the one column the
+ * color read from a track and leaves the view's other lookups and columns,
+ * bar one that gives the same column. The same track keeps the filter written on it and the score
  * field it read, unless the dialog asked for one, and on the same scale the
  * color's members, a threshold its colors and names only while the cuts make
  * as many intervals.
@@ -43,7 +67,7 @@ export function trackColorSetting(
   const sameBands =
     cuts !== undefined && sameScale?.scale?.range?.length === cuts.length + 1
   const filter = sameTrack?.step.from.filter
-  const replaced = column?.kind === 'track' ? column.step : undefined
+  const replaced = column?.kind === 'track' ? column.name : undefined
   const name = aggregateColumn(aggregate)
   return {
     encoding: {
@@ -64,10 +88,8 @@ export function trackColorSetting(
       },
     },
     transform: [
-      ...setting.transform.filter(
-        step =>
-          step !== replaced &&
-          !lookupColumns([step]).some(other => other.name === name),
+      ...setting.transform.flatMap(step =>
+        withoutColumns(step, [replaced, name]),
       ),
       {
         type: 'lookup',

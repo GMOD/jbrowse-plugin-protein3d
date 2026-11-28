@@ -118,4 +118,34 @@ describe('trackColorSetting', () => {
       trackColorSetting(setting, { trackId: 'sge', stat: 'max' }).transform,
     ).toHaveLength(1)
   })
+
+  it('- replaces only the column the color read from a step that gives several', () => {
+    const setting = checkedColorSetting({
+      encoding: { color: { field: 'af' } },
+      transform: [
+        {
+          type: 'lookup',
+          from: { trackId: 'cv', filter: [{ field: 'FILTER', equal: 'PASS' }] },
+          ops: [
+            { op: 'max', field: 'INFO.AF', as: 'af' },
+            { op: 'count', as: 'variants' },
+          ],
+        },
+      ],
+    })
+    expect(
+      trackColorSetting(setting, { trackId: 'cv', stat: 'min' }).transform,
+    ).toEqual([
+      {
+        type: 'lookup',
+        from: { trackId: 'cv', filter: [{ field: 'FILTER', equal: 'PASS' }] },
+        ops: [{ op: 'count', as: 'variants' }],
+      },
+      {
+        type: 'lookup',
+        from: { trackId: 'cv', filter: [{ field: 'FILTER', equal: 'PASS' }] },
+        ops: [{ op: 'min', field: 'INFO.AF' }],
+      },
+    ])
+  })
 })
