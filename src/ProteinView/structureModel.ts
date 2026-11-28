@@ -1330,39 +1330,37 @@ const Structure = types
       const { colorSetting } = self.parentView
       const field = colorSetting.encoding.color?.field
       const column = colorColumn(colorSetting)
-      if (field === 'alphaMissense') {
-        return alphaMissenseAsk(self.uniProtEntry)
-      }
-      if (column?.kind === 'track') {
-        const { trackId, filter } = column.step.from
-        const { op: stat, field: scoreField } = column.aggregate
-        const session = getSession(self)
-        const conf = trackId ? session.getTrackById(trackId) : undefined
-        return genomeTrackAsk({
-          trackId,
-          trackName: conf ? getTrackName(conf, session) : undefined,
-          stat,
-          scoreField,
-          filter,
-          feature: self.feature,
-          assemblyName: self.connectedView?.assemblyNames[0],
-        })
-      }
-      if (field === 'clinvarPathogenicCount') {
-        const assemblyName = self.connectedView?.assemblyNames[0]
-        const assembly = assemblyName
-          ? getSession(self).assemblyManager.get(assemblyName)
+      const session = getSession(self)
+      const assemblyName = self.connectedView?.assemblyNames[0]
+      const assembly = assemblyName
+        ? session.assemblyManager.get(assemblyName)
+        : undefined
+      const conf =
+        column?.kind === 'track'
+          ? session.getTrackById(column.step.from.trackId)
           : undefined
-        return clinVarAsk({
-          feature: self.feature,
-          assemblyName,
-          assemblyNames: [
-            ...(assemblyName ? [assemblyName] : []),
-            ...(assembly ? [assembly.name, ...assembly.aliases] : []),
-          ],
-        })
-      }
-      return undefined
+      return field === 'alphaMissense'
+        ? alphaMissenseAsk(self.uniProtEntry)
+        : column?.kind === 'track'
+          ? genomeTrackAsk({
+              trackId: column.step.from.trackId,
+              trackName: conf ? getTrackName(conf, session) : undefined,
+              stat: column.aggregate.op,
+              scoreField: column.aggregate.field,
+              filter: column.step.from.filter,
+              feature: self.feature,
+              assemblyName,
+            })
+          : field === 'clinvarPathogenicCount'
+            ? clinVarAsk({
+                feature: self.feature,
+                assemblyName,
+                assemblyNames: [
+                  ...(assemblyName ? [assemblyName] : []),
+                  ...(assembly ? [assembly.name, ...assembly.aliases] : []),
+                ],
+              })
+            : undefined
     },
   }))
   .views(self => ({

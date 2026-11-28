@@ -23,10 +23,10 @@ import { Color } from 'molstar/lib/mol-util/color'
 import { ParamDefinition as PD } from 'molstar/lib/mol-util/param-definition'
 
 import { CRYSTALLIZATION_ADDITIVES } from '../crystallizationAdditives'
-import { placedValuesOf } from '../placedValueRegistry'
+import { carriesConfidence, placedValuesOf } from '../placedValueRegistry'
 import { kyteDoolittle } from '../residueTracks'
 import { atomicLocationReader } from '../themeLocation'
-import { NO_VALUE_CSS, cssPainterOf } from './paint'
+import { NO_VALUE_CSS, constantPaint, cssPainterOf } from './paint'
 import { PROTEIN_COLOR_THEME } from './themeNames'
 
 import type { DomainMark } from '../alignmentDomains'
@@ -40,13 +40,8 @@ const OFF_FIELD = Symbol('off field')
 
 type Reader = (l: StructureElement.Location) => unknown
 
-/**
- * The grey of a location the field is not defined for, such as a ligand
- * under hydrophobicity or another chain under a value placed on the mapped
- * one; `invalid` leaves it alone.
- */
-export const OFF_FIELD_COLOR = Color.fromHexStyle(NO_VALUE_CSS)
-
+// also the fixed grey of a location the field says nothing about, which
+// `invalid` leaves alone
 const NO_VALUE_COLOR = Color.fromHexStyle(NO_VALUE_CSS)
 
 const MOLECULE_TYPES: Record<MoleculeType, string | undefined> = {
@@ -106,6 +101,8 @@ const bFactorOf: Reader = ({ unit, element }) => {
   return column.isDefined ? column.value(element) : undefined
 }
 
+// An experimental structure's B-factors are no confidence, so a model the
+// view has not registered as carrying pLDDT reads nothing.
 function plddtReader(): Reader {
   let model: Model | undefined
   let plddt: ReadonlyMap<number, number> | undefined
@@ -118,7 +115,11 @@ function plddtReader(): Reader {
       l.unit.model.atomicHierarchy.residueAtomSegments.index[l.element]
     const score =
       (residue === undefined ? undefined : plddt?.get(residue)) ?? bFactorOf(l)
-    return typeof score !== 'number' || score < 0 ? undefined : score
+    return !carriesConfidence(l.unit.model)
+      ? OFF_FIELD
+      : typeof score !== 'number' || score < 0
+        ? undefined
+        : score
   }
 }
 
@@ -243,13 +244,6 @@ function readerOf(
                         : placedReader('color')
 }
 
-const EMPTY_PAINT: ScalePaint = {
-  type: 'ordinal',
-  order: [],
-  colors: {},
-  names: {},
-}
-
 // The resolved scale is a few members, so it rides in the params; values
 // placed on residues come from the registry. `revision` only changes, so a
 // recolor after the values arrive is not deduplicated by Mol* as an update
@@ -257,7 +251,7 @@ const EMPTY_PAINT: ScalePaint = {
 const Params = {
   revision: PD.Numeric(0, {}, { isHidden: true }),
   field: PD.Text('', { isHidden: true }),
-  paint: PD.Value<ScalePaint>(EMPTY_PAINT, { isHidden: true }),
+  paint: PD.Value<ScalePaint>(constantPaint(), { isHidden: true }),
   entityId: PD.Text('', { isHidden: true }),
   levels: PD.Value<readonly string[]>([], { isHidden: true }),
   mark: PD.Select<DomainMark>(
@@ -304,7 +298,7 @@ function ProteinColorTheme(
     color: location => {
       const l = atomicLocation(location)
       const value = l ? read(l) : OFF_FIELD
-      return value === OFF_FIELD ? OFF_FIELD_COLOR : paint(value)
+      return value === OFF_FIELD ? NO_VALUE_COLOR : paint(value)
     },
     props,
     contextHash: secondary ? hash2(secondary.id, secondary.version) : -1,

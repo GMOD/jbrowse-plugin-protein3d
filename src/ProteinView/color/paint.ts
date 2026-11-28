@@ -25,7 +25,6 @@ export interface Ramp {
   reverse?: boolean
 }
 
-/** A linear scale with both ends settled, as every painter reads one. */
 export interface RampPaint extends Ramp {
   type: 'linear'
   domainMin: number
@@ -35,7 +34,6 @@ export interface RampPaint extends Ramp {
   invalid?: string
 }
 
-/** A threshold scale: ascending cuts and one color and name per interval. */
 export interface ThresholdPaint {
   type: 'threshold'
   cuts: readonly number[]
@@ -46,13 +44,12 @@ export interface ThresholdPaint {
 }
 
 /**
- * An ordinal scale with every value it paints dealt: `order` lists them,
- * `domain`'s first, `missing` is the level a residue with no value files
- * under, and `unknown` paints a value met after the deal.
+ * `keyed` lists the values the key names, each in a color of its own;
+ * `missing` is the level a residue with no value files under.
  */
 export interface OrdinalPaint {
   type: 'ordinal'
-  order: readonly string[]
+  keyed: readonly string[]
   colors: Readonly<Record<string, string>>
   names: Readonly<Record<string, string>>
   unknown?: string
@@ -62,14 +59,11 @@ export interface OrdinalPaint {
 
 export type ScalePaint = RampPaint | ThresholdPaint | OrdinalPaint
 
-/** The grey a residue the field holds no value for paints, while `invalid` is unset. */
 export const NO_VALUE_CSS = '#cccccc'
 
-export type Rgb = readonly [number, number, number]
-
-export function rgbOf(css: string): Rgb {
-  const { r, g, b } = colord(css).toRgb()
-  return [r, g, b]
+/** Paints every residue `color`, as a field no residue holds a value of. */
+export function constantPaint(color?: string): OrdinalPaint {
+  return { type: 'ordinal', keyed: [], colors: {}, names: {}, invalid: color }
 }
 
 export function hexOf(css: string) {
@@ -98,7 +92,6 @@ function lutColor(stops: readonly ColorRampStop[], t: number) {
   return hexOfStop(sampleColorRamp(stops, Math.round(t * last) / last))
 }
 
-/** `n` colors evenly spaced along a ramp, from its low end. */
 export function sampledRamp(ramp: Ramp, n: number) {
   const stops = rampStops(ramp)
   return Array.from({ length: n }, (_, i) =>
@@ -114,11 +107,7 @@ function clampedFraction(min: number, max: number) {
   }
 }
 
-/**
- * The color a ramp paints a number: its fraction of the domain read through
- * the middle stop at `domainMid`, from a 256-entry table, as the host's GPU
- * and canvas painters read it.
- */
+// through a 256-entry table, as the host's GPU and canvas painters read one
 export function rampColorOf(scale: RampPaint) {
   const stops = rampStops(scale)
   const fraction = clampedFraction(scale.domainMin, scale.domainMax)
@@ -133,10 +122,6 @@ export function rampColorOf(scale: RampPaint) {
     )
 }
 
-/**
- * A ramp's domain: each end `domainMin` or `domainMax` pins, else the
- * extent of `values` at `quantile`, 1 their extremes.
- */
 export function rampEnds(
   {
     domainMin,
@@ -152,10 +137,6 @@ export function rampEnds(
   )
 }
 
-/**
- * Each interval's color: `range`'s, else `scheme` sampled once per interval,
- * and any left over sampled from the default ramp.
- */
 export function thresholdColors(intervals: number, ramp: Ramp) {
   const listed =
     ramp.range && ramp.range.length > 0
@@ -163,11 +144,7 @@ export function thresholdColors(intervals: number, ramp: Ramp) {
       : ramp.scheme
         ? sampledRamp(ramp, intervals)
         : []
-  const fill = listed.length < intervals ? sampledRamp({}, intervals) : []
-  return Array.from(
-    { length: intervals },
-    (_, i) => listed[i] ?? fill[i] ?? NO_VALUE_CSS,
-  )
+  return sampledRamp({}, intervals).map((fill, i) => listed[i] ?? fill)
 }
 
 export function thresholdPaint({
@@ -196,13 +173,8 @@ export function thresholdPaint({
   }
 }
 
-/**
- * A color for every value in `order`, as the host's ordinal scale deals
- * them: a value `domain` lists takes its `range` entry, and every other
- * value, first seen first, the next of the `range` entries past the domain
- * and then the row palette. A set `unknown` takes every other value instead,
- * or none where it is `''`.
- */
+// as the host's dealRowColors: listed values their range entry, the rest
+// first seen first the spare range and then the row palette, or `unknown`
 export function dealColors(
   order: Iterable<string>,
   {
@@ -238,8 +210,12 @@ export function dealColors(
   return colors
 }
 
+/**
+ * The key names every value a closed vocabulary lists, else only the values
+ * met; a value `unknown` paints joins its one row.
+ */
 export function ordinalPaint(
-  observed: Iterable<string>,
+  observed: readonly string[],
   {
     domain = [],
     range = [],
@@ -247,6 +223,7 @@ export function ordinalPaint(
     unknown,
     missing,
     invalid,
+    closed = false,
   }: {
     domain?: readonly string[]
     range?: readonly string[]
@@ -254,13 +231,21 @@ export function ordinalPaint(
     unknown?: string
     missing?: string
     invalid?: string
+    closed?: boolean
   },
 ): OrdinalPaint {
   const order = [...new Set([...domain, ...observed])]
   const colors = dealColors(order, { domain, range, unknown })
+  const own = new Set(
+    unknown === undefined
+      ? colors.keys()
+      : domain.filter((_, i) => range[i] !== undefined),
+  )
   return {
     type: 'ordinal',
-    order: order.filter(value => colors.has(value)),
+    keyed: (closed ? order : [...new Set(observed)]).filter(value =>
+      own.has(value),
+    ),
     colors: Object.fromEntries(
       [...colors].map(([value, color]) => [value, hexOf(color)]),
     ),
@@ -276,7 +261,7 @@ export function ordinalPaint(
   }
 }
 
-function numberOf(value: unknown) {
+export function numberOf(value: unknown) {
   return typeof value === 'number' && !Number.isNaN(value) ? value : undefined
 }
 
@@ -308,11 +293,7 @@ function rampPainter(scale: RampPaint) {
   }
 }
 
-/**
- * The CSS color a scale paints a residue's value: `invalid` for a residue
- * with no value, which is undefined where `invalid` is unset and the painter
- * keeps its own grey.
- */
+/** Undefined for a residue with no value while `invalid` is unset. */
 export function cssPainterOf(
   scale: ScalePaint,
 ): (value: unknown) => string | undefined {

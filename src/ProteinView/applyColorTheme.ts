@@ -1,4 +1,5 @@
 import { domainMarkOf } from './alignmentDomains'
+import { constantPaint } from './color/paint'
 import { resolvedColor } from './color/resolve'
 import { proteinColorThemeOf } from './color/themeNames'
 import loadMolstar from './loadMolstar'
@@ -16,10 +17,10 @@ import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 export interface ColoredStructure {
   molstarStructure: Structure
   entityId?: string
-  /** the values the color's field places on the mapped entity */
   placedValues?: PlacedValues<number | string>
-  /** the alignment sites, which an atom mark draws over the domains */
   placedSites?: PlacedValues
+  /** whether its B-factors are model confidence */
+  confidence?: boolean
 }
 
 function placedValues(structures: readonly ColoredStructure[]) {
@@ -42,16 +43,9 @@ async function fieldValues(
       )
     : field === 'exon'
       ? { observed: exons }
-      : {
-          numbers,
-          observed: [...new Set(values.filter(v => typeof v === 'string'))],
-        }
+      : { numbers, observed: [...new Set(values.map(String))] }
 }
 
-/**
- * The theme params a resolved color paints through on one structure: a
- * constant as a field with no value that paints `invalid`.
- */
 export function proteinColorThemeParams(
   resolved: ResolvedColor,
   {
@@ -73,34 +67,14 @@ export function proteinColorThemeParams(
     mark: domainMarkOf(representationType),
     ...(resolved.kind === 'field'
       ? { field: resolved.field, paint: resolved.paint }
-      : {
-          field: '',
-          paint: {
-            type: 'ordinal' as const,
-            order: [],
-            colors: {},
-            names: {},
-            invalid: resolved.color,
-          },
-        }),
+      : { field: '', paint: constantPaint(resolved.color) }),
   }
 }
 
 let revision = 0
 
-/**
- * Recolor every representation of every structure in one Mol* state update,
- * through the one theme every field paints by, and answer what it painted.
- * The representations are found in the live state tree rather than through
- * `updateRepresentationsTheme`, whose components come from the hierarchy
- * snapshot (see structureRootCell). The non-ghost ones are what that call
- * reached: each component's, the focus representation's included. The
- * alignment sites' sticks keep their own params (see alignmentSites).
- *
- * The values a field places on residues reach the theme through the
- * registry it reads (see placedValueRegistry), registered for each structure
- * before the update.
- */
+// The representations come from the live state tree, not the hierarchy
+// snapshot `updateRepresentationsTheme` reads (see structureRootCell).
 async function recolor({
   plugin,
   setting,
@@ -119,7 +93,11 @@ async function recolor({
   structures: readonly ColoredStructure[]
 }) {
   const molstar = await loadMolstar()
-  const { createStructureColorThemeParams, registerPlacedValues } = molstar
+  const {
+    createStructureColorThemeParams,
+    registerConfidence,
+    registerPlacedValues,
+  } = molstar
   const field = setting.encoding.color?.field
   const resolved = resolvedColor(
     setting,
@@ -134,7 +112,9 @@ async function recolor({
     entityId,
     placedValues,
     placedSites,
+    confidence = false,
   } of structures) {
+    registerConfidence(molstarStructure, confidence)
     registerPlacedValues('color', molstarStructure, placedValues)
     if (field === 'alignmentDomain') {
       registerPlacedValues('alignment-sites', molstarStructure, placedSites)
@@ -186,10 +166,6 @@ function hasUnvaluedResidue({
   )
 }
 
-/**
- * Whether a shown structure draws a residue of the mapped entity the
- * field places no value on, so the key needs its no-value row.
- */
 export function drawsUnvaluedResidue(
   structures: readonly Parameters<typeof hasUnvaluedResidue>[0][],
 ) {

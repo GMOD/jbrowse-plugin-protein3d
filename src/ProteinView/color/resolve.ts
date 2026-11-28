@@ -14,21 +14,26 @@ import {
   thresholdPaint,
 } from './paint'
 import {
+  FIELD_ENDS,
   PROTEIN_FIELDS,
   PROTEIN_FIELD_PRESETS,
   isProteinField,
 } from './presets'
-import { lookupColumns } from './setting'
+import { lookupColumns, valuesByPosition } from './setting'
 
 import type {
-  ColorSlots,
   FieldPreset,
   FieldPresets,
 } from '../../vendor/jbrowse-color/colorScale'
 import type { ScalePaint } from './paint'
-import type { ColorSetting, LookupAggregate, TrackLookup } from './setting'
+import type {
+  ColorChannel,
+  ColorSetting,
+  LookupAggregate,
+  LookupColumn,
+  TrackLookup,
+} from './setting'
 
-/** The connected alignment's domains as its color names them. */
 export interface AlignmentDomainLevels {
   domain: readonly string[]
   range: readonly string[]
@@ -48,12 +53,36 @@ function lookupTitle(
   return `${trackName} (${reads}${where})`
 }
 
-/**
- * The presets the view's color reads under: each protein field's, the
- * connected alignment's domains, the exon numbering's title, and one per
- * lookup column, a linear ramp titled by what it reads. A column's preset
- * wins over a host preset of the same name.
- */
+function columnPreset(
+  column: LookupColumn,
+  trackName: (trackId: string) => string,
+): FieldPreset {
+  return column.kind === 'track'
+    ? {
+        scale: { type: 'linear' },
+        legend: {
+          title: lookupTitle(
+            column.step,
+            column.aggregate,
+            trackName(column.step.from.trackId),
+          ),
+        },
+      }
+    : {
+        scale: {
+          type: [...valuesByPosition(column.step, column.name).values()].some(
+            value => typeof value === 'string',
+          )
+            ? 'ordinal'
+            : 'linear',
+        },
+        legend: {
+          title: column.name === 'value' ? 'Residue values' : column.name,
+        },
+      }
+}
+
+/** A lookup column's preset wins over a host preset of the same name. */
 export function viewPresets(
   setting: ColorSetting,
   {
@@ -66,26 +95,10 @@ export function viewPresets(
     trackName?: (trackId: string) => string
   } = {},
 ): FieldPresets {
-  const columns = lookupColumns(setting.transform).map(
-    (column): [string, FieldPreset] => [
-      column.name,
-      {
-        scale: { type: 'linear' },
-        legend: {
-          title:
-            column.kind === 'track'
-              ? lookupTitle(
-                  column.step,
-                  column.aggregate,
-                  trackName(column.step.from.trackId),
-                )
-              : column.name === 'value'
-                ? 'Residue values'
-                : column.name,
-        },
-      },
-    ],
-  )
+  const columns = lookupColumns(setting.transform).map(column => [
+    column.name,
+    columnPreset(column, trackName),
+  ])
   return {
     ...PROTEIN_FIELD_PRESETS,
     alignmentDomain: {
@@ -100,11 +113,6 @@ export function viewPresets(
   }
 }
 
-/**
- * What the view knows of a field's values across its structures: the
- * values an ordinal scale deals, first seen first, and the numbers a ramp's
- * open ends follow.
- */
 export interface FieldValues {
   observed?: readonly string[]
   numbers?: readonly number[]
@@ -112,7 +120,13 @@ export interface FieldValues {
 
 export type ResolvedColor =
   | { kind: 'value'; color: string }
-  | { kind: 'field'; field: string; paint: ScalePaint; title: string }
+  | {
+      kind: 'field'
+      field: string
+      paint: ScalePaint
+      title: string
+      missingLabel?: string
+    }
 
 function strings(list: readonly unknown[] | undefined) {
   return (list ?? []).filter(entry => typeof entry === 'string')
@@ -123,10 +137,11 @@ function schemeOf(scheme: string | undefined) {
 }
 
 function scalePaint(
-  color: ColorSlots,
+  color: ColorChannel,
   type: string,
   preset: FieldPreset<string>,
   { observed = [], numbers = [] }: FieldValues,
+  ends: readonly [number, number] | undefined,
 ): ScalePaint {
   const scale = color.scale ?? {}
   const ramp = {
@@ -138,7 +153,10 @@ function scalePaint(
   const invalid = scale.invalid ? hexOf(scale.invalid) : undefined
   const domain = (scale.domain ?? []).map(String)
   const [domainMin, domainMax] = rampEnds(
-    { domainMin: scale.domainMin, domainMax: scale.domainMax },
+    {
+      domainMin: scale.domainMin ?? ends?.[0],
+      domainMax: scale.domainMax ?? ends?.[1],
+    },
     numbers,
   )
   return type === 'ordinal'
@@ -149,6 +167,7 @@ function scalePaint(
         unknown: scale.unknown,
         missing: preset.missing,
         invalid,
+        closed: preset.closed,
       })
     : type === 'threshold'
       ? thresholdPaint({
@@ -169,11 +188,7 @@ function scalePaint(
         }
 }
 
-/**
- * The color a setting paints: a constant, or its field through the scale
- * its preset and members settle, over the values the view holds. Undefined
- * while it names neither, which leaves Mol*'s own coloring.
- */
+/** Undefined while the color names no field and no value: Mol*'s own. */
 export function resolvedColor(
   setting: ColorSetting,
   presets: FieldPresets,
@@ -183,6 +198,7 @@ export function resolvedColor(
   const field = written?.field
   const color = written && field ? withPreset(written, presets) : written
   const type = color?.scale?.type ?? fieldScaleOf(presets, field ?? '')
+  const preset = presetOf(presets, field ?? '')
   return field && color
     ? {
         kind: 'field',
@@ -190,12 +206,15 @@ export function resolvedColor(
         paint: scalePaint(
           color,
           type === 'log' || type === 'symlog' ? 'linear' : type,
-          presetOf(presets, field),
+          preset,
           values,
+          isProteinField(field) ? FIELD_ENDS[field] : undefined,
         ),
         title:
           color.legend?.title ??
+          preset.legend?.title ??
           (isProteinField(field) ? PROTEIN_FIELDS[field] : field),
+        missingLabel: color.legend?.missingLabel,
       }
     : color?.value
       ? { kind: 'value', color: hexOf(color.value) }
@@ -274,7 +293,7 @@ function tableKey(
     paint.type === 'threshold'
       ? paint.names.map((label, i) => ({ label, color: paint.colors[i]! }))
       : groupedEntries(
-          paint.order,
+          paint.keyed,
           value => paint.colors[value],
           groupLabel ??
             (values => values.map(v => paint.names[v] ?? v).join(', ')),
@@ -294,14 +313,8 @@ function tableKey(
   }
 }
 
-/**
- * A resolved color's key: a ramp's ends and stops, or one row per threshold
- * interval or per ordinal color, the values one color paints named
- * together. `noValue` adds the row of residues the field holds no value
- * for, in `invalid` where it is set.
- */
 export function colorKeyOf(
-  { paint, title }: Extract<ResolvedColor, { kind: 'field' }>,
+  { paint, title, missingLabel }: Extract<ResolvedColor, { kind: 'field' }>,
   {
     noValue = false,
     groupLabel,
@@ -312,7 +325,10 @@ export function colorKeyOf(
 ): ColorKey {
   const noValueEntry =
     noValue || paint.invalid
-      ? { label: 'No value', color: paint.invalid ?? NO_VALUE_CSS }
+      ? {
+          label: missingLabel ?? 'No value',
+          color: paint.invalid ?? NO_VALUE_CSS,
+        }
       : undefined
   return paint.type === 'linear'
     ? rampKey(paint, title, noValueEntry)

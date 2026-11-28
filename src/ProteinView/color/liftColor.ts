@@ -1,12 +1,14 @@
 import { isRecord } from '../../LaunchProteinView/utils/isRecord'
+import { numberOf } from './paint'
 import {
   DEFAULT_COLOR_SETTING,
+  LOOKUP_OPS,
   aggregateColumn,
   checkedColorSetting,
   settingRefusals,
 } from './setting'
 
-import type { LookupAggregate, LookupOp } from './setting'
+import type { LookupAggregate } from './setting'
 
 /** The `colorScheme` names 1.35 and earlier wrote, by the field each colors. */
 const COLOR_SCHEME_FIELDS: Record<string, string | undefined> = {
@@ -25,8 +27,6 @@ const COLOR_SCHEME_FIELDS: Record<string, string | undefined> = {
 
 const SETTING_KEYS = ['color', 'colorScheme', 'encoding', 'transform']
 
-const STATS: readonly LookupOp[] = ['mean', 'max', 'min', 'count']
-
 function definedEntries(record: Record<string, unknown>) {
   return Object.fromEntries(
     Object.entries(record).filter(([, value]) => value !== undefined),
@@ -36,10 +36,6 @@ function definedEntries(record: Record<string, unknown>) {
 function nonEmpty(record: Record<string, unknown>) {
   const defined = definedEntries(record)
   return Object.keys(defined).length > 0 ? defined : undefined
-}
-
-function numberOf(value: unknown) {
-  return typeof value === 'number' ? value : undefined
 }
 
 function flatScale(color: Record<string, unknown>) {
@@ -59,7 +55,7 @@ function flatScale(color: Record<string, unknown>) {
 }
 
 function trackLookup(color: Record<string, unknown>) {
-  const op = STATS.find(stat => stat === color.stat) ?? 'mean'
+  const op = LOOKUP_OPS.find(stat => stat === color.stat) ?? 'mean'
   const aggregate: LookupAggregate =
     op === 'count'
       ? { op }
@@ -114,11 +110,9 @@ function liftFlat(input: unknown) {
 }
 
 /**
- * A view's color in the channel grammar, from the settings it is given: their
- * own `encoding` and `transform`, else a 1.36 flat `color` object or an older
- * `colorScheme` name lifted to them. A flat color object given alone, as
- * `setColor` takes one, lifts too. The one place an older spelling is read;
- * what it returns is checked as any setting is.
+ * The one reader of the 1.36 spelling. Takes the settings, `{ encoding,
+ * transform }` or a flat `color` or `colorScheme`, or a color alone: a bare
+ * channel, which holds a `value` or a `scale` object, or a flat color.
  */
 export function liftColor(input: unknown): {
   encoding?: unknown
@@ -131,17 +125,20 @@ export function liftColor(input: unknown): {
   const { color, colorScheme, encoding, transform } = settings
   return encoding !== undefined || transform !== undefined
     ? { encoding, transform }
-    : color !== undefined
-      ? liftFlat(color)
-      : typeof colorScheme === 'string'
-        ? liftFlat({ field: COLOR_SCHEME_FIELDS[colorScheme] })
-        : {}
+    : isRecord(color) && (color.value !== undefined || isRecord(color.scale))
+      ? { encoding: { color }, transform: [] }
+      : color !== undefined
+        ? liftFlat(color)
+        : typeof colorScheme === 'string'
+          ? liftFlat({
+              field: Object.hasOwn(COLOR_SCHEME_FIELDS, colorScheme)
+                ? COLOR_SCHEME_FIELDS[colorScheme]
+                : undefined,
+            })
+          : {}
 }
 
-/**
- * A saved view's color, lifted and checked, or none where it is refused:
- * a session that saved a color this release cannot paint still opens.
- */
+/** None where refused, so a session saved with an unpaintable color opens. */
 export function storedColorSetting(snapshot: unknown) {
   const lifted = liftColor(snapshot)
   return settingRefusals(lifted).length > 0

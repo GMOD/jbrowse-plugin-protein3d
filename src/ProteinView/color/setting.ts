@@ -10,6 +10,7 @@ import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
 import { PROTEIN_FIELDS, isProteinField } from './presets'
 
 import type {
+  ColorLegendSlots,
   ColorSlots,
   FieldPresets,
 } from '../../vendor/jbrowse-color/colorScale'
@@ -19,33 +20,22 @@ export const LOOKUP_OPS = ['mean', 'max', 'min', 'count'] as const
 
 export type LookupOp = (typeof LOOKUP_OPS)[number]
 
-/**
- * One reduction of the features under a residue's codon: `count` counts
- * them, the others reduce their `field`, `score` unless named, a list-valued
- * field read as its highest entry. The column is `as`, else the op and the
- * field joined by `_`, the field's dots made `_`, or `count`.
- */
+/** A list-valued `field` reads as its highest entry. */
 export interface LookupAggregate {
   op: LookupOp
   field?: string
   as?: string
 }
 
-/** Joins a genome track's features under each residue's codon. */
 export interface TrackLookup {
   type: 'lookup'
   from: { trackId: string; filter?: FeatureFilter }
   ops: readonly LookupAggregate[]
 }
 
-/** A value a session gives a residue: a number for a ramp or a threshold, a name for an ordinal scale. */
 export type ResidueValue = number | string
 
-/**
- * Joins values a session gives by 1-based transcript position: one column
- * as an object keyed by position, or several as rows with a `position`. A
- * residue left out has no value, which the color's `invalid` paints.
- */
+/** Keyed by 1-based transcript position: one column compact, several as rows. */
 export interface ValuesLookup {
   type: 'lookup'
   from:
@@ -59,9 +49,13 @@ export interface ValuesLookup {
 
 export type LookupStep = TrackLookup | ValuesLookup
 
-/** The view's color: its `encoding.color` channel and the lookups it reads. */
+/** The host's channel, with the key's name for the no-value row. */
+export interface ColorChannel extends ColorSlots {
+  legend?: ColorLegendSlots & { missingLabel?: string }
+}
+
 export interface ColorSetting {
-  encoding: { color?: ColorSlots }
+  encoding: { color?: ColorChannel }
   transform: readonly LookupStep[]
 }
 
@@ -80,7 +74,6 @@ export function aggregateColumn({ op, field = 'score', as }: LookupAggregate) {
   )
 }
 
-/** The residue columns a lookup adds, each with the step and reduction behind it. */
 export type LookupColumn =
   | {
       kind: 'track'
@@ -105,7 +98,6 @@ export function lookupColumns(
   )
 }
 
-/** The lookup column the color reads, if its field names one. */
 export function colorColumn({ encoding, transform }: ColorSetting) {
   const field = encoding.color?.field
   return field === undefined
@@ -113,7 +105,6 @@ export function colorColumn({ encoding, transform }: ColorSetting) {
     : lookupColumns(transform).findLast(column => column.name === field)
 }
 
-/** A values lookup's `column` by 0-based transcript position. */
 export function valuesByPosition(step: ValuesLookup, column: string) {
   const byPosition = new Map<number, ResidueValue>()
   const { from } = step
@@ -229,6 +220,10 @@ function legendProblems(legend: unknown) {
           typeof legend.descending === 'boolean'
             ? []
             : ['encoding.color.legend.descending is true or false']),
+          ...(legend.missingLabel === undefined ||
+          typeof legend.missingLabel === 'string'
+            ? []
+            : ['encoding.color.legend.missingLabel is a string']),
         ]
 }
 
@@ -343,11 +338,35 @@ function stepProblems(step: unknown, i: number) {
       : valuesProblems(step.from, step.fields, where)
 }
 
-/**
- * What makes a setting unpaintable, one line each: a member of the wrong
- * type, a color that is no CSS color, a lookup missing its source. Empty
- * when nothing is.
- */
+function stepColumns(step: unknown) {
+  const ops = isRecord(step) && Array.isArray(step.ops) ? step.ops : []
+  const fields = isRecord(step) && Array.isArray(step.fields) ? step.fields : []
+  return [
+    ...ops.map(op =>
+      isRecord(op)
+        ? typeof op.as === 'string'
+          ? op.as
+          : op.op === 'count'
+            ? 'count'
+            : `${String(op.op)}_${(typeof op.field === 'string' ? op.field : 'score').replaceAll('.', '_')}`
+        : '',
+    ),
+    ...fields.filter(field => typeof field === 'string'),
+  ]
+}
+
+function shadowProblems(steps: readonly unknown[]) {
+  return steps.flatMap((step, i) =>
+    stepColumns(step)
+      .filter(isProteinField)
+      .map(
+        name =>
+          `transform[${i}] names a column ${name}, the view's own field; give it another name with \`as\` or \`fields\``,
+      ),
+  )
+}
+
+/** Malformed input, one line each; empty when the view can paint it. */
 export function settingRefusals(setting: {
   encoding?: unknown
   transform?: unknown
@@ -362,7 +381,7 @@ export function settingRefusals(setting: {
     ...(transform === undefined
       ? []
       : Array.isArray(transform)
-        ? transform.flatMap(stepProblems)
+        ? [...transform.flatMap(stepProblems), ...shadowProblems(transform)]
         : ['transform is a list of lookup steps']),
   ]
 }
@@ -374,18 +393,17 @@ function isColorSetting(setting: {
   return settingRefusals(setting).length === 0
 }
 
-/** `setting` as the view keeps it; throws every refusal it finds. */
+function refused(setting: object): never {
+  throw new Error(settingRefusals(setting).join('; '))
+}
+
 export function checkedColorSetting(setting: {
   encoding?: unknown
   transform?: unknown
 }): ColorSetting {
-  if (!isColorSetting(setting)) {
-    throw new Error(settingRefusals(setting).join('; '))
-  }
-  return {
-    encoding: setting.encoding ?? {},
-    transform: setting.transform ?? [],
-  }
+  return isColorSetting(setting)
+    ? { encoding: setting.encoding ?? {}, transform: setting.transform ?? [] }
+    : refused(setting)
 }
 
 const DEFERRED: [(color: ColorSlots) => boolean, string][] = [
@@ -406,11 +424,6 @@ const DEFERRED: [(color: ColorSlots) => boolean, string][] = [
   ],
 ]
 
-/**
- * What the view tells a reader about a setting it paints: the host's notices
- * over the view's presets, a field naming neither a protein field nor a
- * lookup column, and members the view does not read yet.
- */
 export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
   const color = setting.encoding.color
   const field = color?.field

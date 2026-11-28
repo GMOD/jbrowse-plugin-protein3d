@@ -33,3 +33,20 @@ export function registerPlacedValues(
 export function placedValuesOf(key: PlacedValueKey, model: Model) {
   return registry[key].get(model)
 }
+
+const confident = new WeakSet<Model>()
+
+/** Whether a structure's B-factors are model confidence, which pLDDT reads. */
+export function registerConfidence(structure: Structure, carries: boolean) {
+  for (const model of structure.models) {
+    if (carries) {
+      confident.add(model)
+    } else {
+      confident.delete(model)
+    }
+  }
+}
+
+export function carriesConfidence(model: Model) {
+  return confident.has(model)
+}

@@ -137,3 +137,31 @@ describe('lookup columns', () => {
     expect([...valuesByPosition(rows, 'abundance')]).toEqual([[1, 3]])
   })
 })
+
+describe('lookup columns and the view’s fields', () => {
+  it('- refuses a column named as one of the view’s own fields', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { trackId: 't' },
+            ops: [{ op: 'max', as: 'plddt' }],
+          },
+          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['exon'] },
+        ],
+      }),
+    ).toEqual([
+      "transform[0] names a column plddt, the view's own field; give it another name with `as` or `fields`",
+      "transform[1] names a column exon, the view's own field; give it another name with `as` or `fields`",
+    ])
+  })
+
+  it('- refuses a missingLabel that is no string', () => {
+    expect(
+      settingRefusals({
+        encoding: { color: { field: 'chain', legend: { missingLabel: 3 } } },
+      }),
+    ).toEqual(['encoding.color.legend.missingLabel is a string'])
+  })
+})

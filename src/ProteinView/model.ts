@@ -537,6 +537,9 @@ function stateModelFactory() {
         self.distances =
           self.distances && withoutStructure(self.distances, removed)
         self.structures.remove(structure)
+        if (self.structures.length === 0) {
+          self.paintedColor = undefined
+        }
         self.setSuperposedKeys([])
         if (plugin) {
           removeMolstarStructure({ plugin, molstarStructure }).catch(
@@ -677,6 +680,7 @@ function stateModelFactory() {
                 entityId: s.mappedEntity?.entityId,
                 placedValues: s.placedValues,
                 placedSites: s.alignmentDomainStatus?.placedSites,
+                confidence: !!s.structureConfidence,
               })),
             )
             if (molstarPluginContext && structures.length > 0) {

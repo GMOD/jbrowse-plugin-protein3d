@@ -12,7 +12,7 @@ import {
   PLDDT_COLORS,
 } from './presets'
 import { colorKeyOf, resolvedColor, viewPresets } from './resolve'
-import { checkedColorSetting } from './setting'
+import { checkedColorSetting, colorNotices } from './setting'
 
 import type { ColorSetting } from './setting'
 
@@ -161,5 +161,105 @@ describe('resolvedColor', () => {
       resolvedColor(setting({ value: 'tomato' }), viewPresets(setting({}))),
     ).toEqual({ kind: 'value', color: '#ff6347' })
     expect(resolvedColor(setting({}), viewPresets(setting({})))).toBeUndefined()
+  })
+})
+
+describe('review fixes', () => {
+  it('- a values column holding names paints through an ordinal scale with no type written', () => {
+    const s = setting({ field: 'value' }, [
+      {
+        type: 'lookup',
+        from: { values: { 1: 'core', 2: 'surface' } },
+        fields: ['value'],
+      },
+    ])
+    const r = resolved(s, { observed: ['core', 'surface'] })!
+    expect(r.paint.type).toBe('ordinal')
+    expect(['core', 'surface'].map(cssPainterOf(r.paint))).toEqual([
+      '#4e79a7',
+      '#f28e2c',
+    ])
+  })
+
+  it('- a lookup column on a scale other than its preset’s keeps the title of what it reads', () => {
+    const s = setting(
+      { field: 'max_INFO_AF', scale: { type: 'threshold', domain: ['0.1'] } },
+      [
+        {
+          type: 'lookup',
+          from: { trackId: 't' },
+          ops: [{ op: 'max', field: 'INFO.AF' }],
+        },
+      ],
+    )
+    const r = resolvedColor(s, viewPresets(s, { trackName: () => 'gnomAD' }))
+    expect(r?.kind === 'field' ? r.title : undefined).toBe(
+      'gnomAD (max INFO.AF per codon)',
+    )
+  })
+
+  it('- a pLDDT ramp with no ends runs 0 to 100', () => {
+    const r = resolved(setting({ field: 'plddt', scale: { type: 'linear' } }))!
+    expect(r.paint).toMatchObject({ domainMin: 0, domainMax: 100 })
+    expect(cssPainterOf(r.paint)(30)).not.toBe(cssPainterOf(r.paint)(95))
+  })
+
+  it("- residueName keys only the residues met, those Mol*'s table lacks under one Other row", () => {
+    const r = resolved(setting({ field: 'residueName' }), {
+      observed: ['ALA', 'HOH', 'ZN'],
+    })!
+    expect(colorKeyOf(r)).toEqual({
+      kind: 'table',
+      title: 'Residue type',
+      entries: [
+        { label: 'ALA', color: '#8cff8c' },
+        { label: 'Other', color: '#ff00ff' },
+      ],
+    })
+  })
+
+  it('- a closed vocabulary keys every level, met or not', () => {
+    const r = resolved(setting({ field: 'mappedChain' }))!
+    expect(colorKeyOf(r)).toMatchObject({
+      entries: [
+        { label: 'Mapped chain' },
+        { label: 'Ligand' },
+        { label: 'Other' },
+      ],
+    })
+  })
+
+  it('- the highlighter idiom: named residues, the rest in invalid, keyed by missingLabel', () => {
+    const s = setting(
+      {
+        field: 'value',
+        scale: {
+          domain: ['Residue 12', 'Switch II'],
+          range: ['#d1007a', '#3f8fa6'],
+          invalid: '#d9dde3',
+        },
+        legend: { title: 'KRAS G12C', missingLabel: 'KRAS' },
+      },
+      [
+        {
+          type: 'lookup',
+          from: {
+            values: { 12: 'Residue 12', 60: 'Switch II', 61: 'Switch II' },
+          },
+          fields: ['value'],
+        },
+      ],
+    )
+    const r = resolved(s, { observed: ['Residue 12', 'Switch II'] })!
+    expect(colorKeyOf(r)).toEqual({
+      kind: 'table',
+      title: 'KRAS G12C',
+      entries: [
+        { label: 'Residue 12', color: '#d1007a' },
+        { label: 'Switch II', color: '#3f8fa6' },
+        { label: 'KRAS', color: '#d9dde3' },
+      ],
+    })
+    expect(colorNotices(s, viewPresets(s))).toEqual([])
   })
 })

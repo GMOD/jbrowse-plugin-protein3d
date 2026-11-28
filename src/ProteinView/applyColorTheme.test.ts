@@ -16,7 +16,7 @@ import { cssPainterOf } from './color/paint'
 import { PROTEIN_COLOR_THEME_PROVIDERS } from './color/proteinColorTheme'
 import { resolvedColor, viewPresets } from './color/resolve'
 import { registerColorThemes } from './colorThemes'
-import { registerPlacedValues } from './placedValueRegistry'
+import { registerConfidence, registerPlacedValues } from './placedValueRegistry'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
 import type { ResolvedColor } from './color/resolve'
@@ -162,7 +162,7 @@ test('answers what it painted, the chains dealt over every structure first seen 
     expect(painted).toMatchObject({
       kind: 'field',
       field: 'chain',
-      paint: { order: ['B', 'A'], colors: { B: '#4e79a7', A: '#f28e2c' } },
+      paint: { keyed: ['B', 'A'], colors: { B: '#4e79a7', A: '#f28e2c' } },
     })
   })
 })
@@ -289,4 +289,52 @@ test('a ramp of placed values keys its grey while a drawn residue of the mapped 
       { placedValues, drawn: drawn({ '1': [1, 2, 3], '2': [1] }) },
     ]),
   ).toBe(false)
+})
+
+test('numbers a field places paint through an ordinal scale, each its own color', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const { structures } = await loadCaOnly(plugin, [chain])
+    const painted = await recolor(
+      plugin,
+      {
+        encoding: { color: { field: 'cluster', scale: { type: 'ordinal' } } },
+        transform: [
+          {
+            type: 'lookup',
+            from: { values: { 1: 1, 2: 2 } },
+            fields: ['cluster'],
+          },
+        ],
+      },
+      structures.map(molstarStructure => ({
+        molstarStructure,
+        placedValues: {
+          entityId: '1',
+          byLabelSeqId: new Map([
+            [1, 1],
+            [2, 2],
+          ]),
+        },
+      })),
+    )
+    expect(painted).toMatchObject({
+      paint: { keyed: ['1', '2'], colors: { 1: '#4e79a7', 2: '#f28e2c' } },
+    })
+  })
+})
+
+test('pLDDT reads nothing on a structure whose B-factors are no confidence', async () => {
+  const structure = await parseStructure(chains)
+  const resolved = resolvedOf({
+    encoding: { color: { field: 'plddt', scale: { invalid: '#000000' } } },
+  })!
+  registerConfidence(structure, false)
+  expect(new Set(Object.values(colorByResidue(structure, resolved)))).toEqual(
+    new Set(['#cccccc']),
+  )
+  registerConfidence(structure, true)
+  expect(new Set(Object.values(colorByResidue(structure, resolved)))).toEqual(
+    new Set(['#000000']),
+  )
 })

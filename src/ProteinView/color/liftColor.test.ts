@@ -159,3 +159,23 @@ describe('liftColor', () => {
     }
   })
 })
+
+describe('liftColor, a color given alone', () => {
+  it('- takes a bare channel, a constant or one with a scale object, as written', () => {
+    expect(liftColor({ value: 'red' })).toEqual({
+      encoding: { color: { value: 'red' } },
+      transform: [],
+    })
+    expect(liftColor({ field: 'plddt', scale: { type: 'linear' } })).toEqual({
+      encoding: { color: { field: 'plddt', scale: { type: 'linear' } } },
+      transform: [],
+    })
+  })
+
+  it('- reads a colorScheme named as an Object member as none', () => {
+    expect(liftColor({ colorScheme: 'constructor' })).toEqual({
+      encoding: {},
+      transform: [],
+    })
+  })
+})

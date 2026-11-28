@@ -901,3 +901,12 @@ test('the key is of what the structures were last painted by', () => {
     ],
   })
 })
+
+test('removing the last structure clears what the key shows', () => {
+  const view = makeView()
+  view.setPaintedColor({ kind: 'value', color: '#ff0000' })
+  for (const structure of [...view.structures]) {
+    view.removeStructure(structure)
+  }
+  expect(view.paintedColor).toBeUndefined()
+})

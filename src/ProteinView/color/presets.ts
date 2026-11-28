@@ -101,6 +101,11 @@ export const PROTEIN_FIELDS = {
 
 export type ProteinField = keyof typeof PROTEIN_FIELDS
 
+/** The ends a ramp over a bounded field takes while the color leaves them unset. */
+export const FIELD_ENDS: Partial<
+  Record<ProteinField, readonly [number, number]>
+> = { plddt: [0, 100] }
+
 export function isProteinField(field: unknown): field is ProteinField {
   return typeof field === 'string' && Object.hasOwn(PROTEIN_FIELDS, field)
 }
