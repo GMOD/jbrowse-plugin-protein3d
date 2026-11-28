@@ -60,7 +60,7 @@ import { errorMessage } from './util'
 import { attachViewInteractions } from './viewInteractions'
 
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
-import type { ResolvedColor } from './color/resolve'
+import type { PaintedColor } from './applyColorTheme'
 import type { ColorSetting, LookupStep } from './color/setting'
 import type { DistanceMeasurement } from './measurements'
 import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
@@ -361,7 +361,7 @@ function stateModelFactory() {
        * #volatile
        * what the last recolor painted, which the key shows
        */
-      paintedColor: undefined as ResolvedColor | undefined,
+      paintedColor: undefined as PaintedColor | undefined,
       /**
        * #volatile
        * the marks and distances that draw nothing on their loaded structure,
@@ -456,7 +456,7 @@ function stateModelFactory() {
       /**
        * #action
        */
-      setPaintedColor(color: ResolvedColor | undefined) {
+      setPaintedColor(color: PaintedColor | undefined) {
         self.paintedColor = color
       },
 
@@ -1079,16 +1079,21 @@ function stateModelFactory() {
         const exons = self.structures.find(
           s => s.transcriptExons,
         )?.transcriptExons
+        const shown = self.structures.filter(
+          s => s.loadedToMolstar && !s.hidden,
+        )
         return painted?.kind === 'field'
           ? colorKeyOf(painted, {
-              noValue: drawsUnvaluedResidue(
-                self.structures
-                  .filter(s => s.loadedToMolstar && !s.hidden)
-                  .map(s => ({
+              noValue:
+                shown.some(s =>
+                  s.molstarStructures.some(m => painted.unvalued?.has(m)),
+                ) ||
+                drawsUnvaluedResidue(
+                  shown.map(s => ({
                     placedValues: s.placedValues,
                     drawn: s.drawnResidueIds,
                   })),
-              ),
+                ),
               groupLabel:
                 painted.field === 'exon'
                   ? exonGroupLabel(exonTitle(exons?.numbering ?? 'transcript'))

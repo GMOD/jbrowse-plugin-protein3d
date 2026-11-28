@@ -167,6 +167,49 @@ test('answers what it painted, the chains dealt over every structure first seen 
   })
 })
 
+test('names the structures that draw a residue the field defines but gives no value', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const known = await loadCaOnly(plugin, [chain])
+    const unknown = await loadCaOnly(plugin, [
+      { asym: 'A', entity: '1', residues: ['MET', 'UNK'] },
+    ])
+    const loaded = [...known.structures, ...unknown.structures].map(
+      molstarStructure => ({ molstarStructure }),
+    )
+    const hydrophobicity = await recolor(
+      plugin,
+      { field: 'hydrophobicity' },
+      loaded,
+    )
+    expect(hydrophobicity?.unvalued).toEqual(new Set(unknown.structures))
+    const chained = await recolor(plugin, { field: 'chain' }, loaded)
+    expect(chained?.unvalued).toEqual(new Set())
+  })
+})
+
+test('leaves it to the key of a field with a color of its own for a residue with no value', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const { structures } = await loadCaOnly(plugin, [
+      { asym: 'A', entity: '1', residues: ['MET', 'UNK'] },
+    ])
+    const painted = await recolor(
+      plugin,
+      {
+        encoding: {
+          color: {
+            field: 'hydrophobicity',
+            scale: { invalid: '#d9dde3' },
+          },
+        },
+      },
+      structures.map(molstarStructure => ({ molstarStructure })),
+    )
+    expect(painted?.unvalued).toEqual(new Set())
+  })
+})
+
 const chains = [
   { asym: 'A', entity: '1', residues: ['MET', 'LYS', 'VAL', 'ALA'] },
   { asym: 'B', entity: '2', residues: ['GLY', 'GLY'] },

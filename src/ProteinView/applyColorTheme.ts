@@ -46,6 +46,12 @@ async function fieldValues(
       : { numbers, observed: [...new Set(values.map(String))] }
 }
 
+/** What a recolor painted, and the structures that draw a residue the field
+ * defines but gives no value. */
+export type PaintedColor = ResolvedColor & {
+  unvalued?: ReadonlySet<Structure>
+}
+
 export function proteinColorThemeParams(
   resolved: ResolvedColor,
   {
@@ -95,6 +101,7 @@ async function recolor({
   const molstar = await loadMolstar()
   const {
     createStructureColorThemeParams,
+    drawsNoValue,
     registerConfidence,
     registerPlacedValues,
   } = molstar
@@ -107,6 +114,7 @@ async function recolor({
   revision++
   const update = plugin.state.data.build()
   let recolored = 0
+  const unvalued = new Set<Structure>()
   for (const {
     molstarStructure,
     entityId,
@@ -123,6 +131,17 @@ async function recolor({
     const representations = cell
       ? structureRepresentations(plugin, molstar, cell)
       : []
+    if (
+      resolved?.kind === 'field' &&
+      drawsNoValue(
+        resolved.field,
+        resolved.paint,
+        representations.flatMap(r => (r.obj ? [r.obj.data.sourceData] : [])),
+        entityId,
+      )
+    ) {
+      unvalued.add(molstarStructure)
+    }
     for (const representation of representations) {
       update.to(representation).update(prev => {
         prev.colorTheme = createStructureColorThemeParams(
@@ -145,7 +164,7 @@ async function recolor({
   if (recolored > 0) {
     await update.commit()
   }
-  return resolved
+  return resolved && { ...resolved, unvalued }
 }
 
 export function applyColorTheme(args: Parameters<typeof recolor>[0]) {

@@ -344,6 +344,53 @@ export function structureFieldValues(
   return { observed: [...observed], numbers }
 }
 
+const READ_OFF_STRUCTURE = [
+  'plddt',
+  'bFactor',
+  'chain',
+  'residueName',
+  'moleculeType',
+  'secondaryStructure',
+  'hydrophobicity',
+  'mappedChain',
+]
+
+/**
+ * Whether a drawn residue of a field read off the structure itself, one
+ * the field is defined for, has no value to paint, such as `X` under
+ * hydrophobicity. A residue the field says nothing about has no say.
+ */
+export function drawsNoValue(
+  field: string,
+  paint: ScalePaint,
+  drawn: readonly Structure[],
+  entityId = '',
+) {
+  const css = cssPainterOf(paint)
+  return (
+    READ_OFF_STRUCTURE.includes(field) &&
+    drawn.some(structure => {
+      const read = readerOf(field, structure, {
+        ...PD.getDefaultValues(Params),
+        entityId,
+      })
+      const l = StructureElement.Location.create(structure)
+      return structure.units.filter(Unit.isAtomic).some(unit => {
+        l.unit = unit
+        let previous: number | undefined
+        return Array.from(unit.elements).some(element => {
+          const residue = unit.residueIndex[element]
+          const first = residue !== previous
+          previous = residue
+          l.element = element
+          const value = first ? read(l) : OFF_FIELD
+          return value !== OFF_FIELD && css(value) === undefined
+        })
+      })
+    })
+  )
+}
+
 function pLDDTModels(structure: Structure | undefined) {
   return (structure?.models ?? []).filter(model =>
     QualityAssessment.isApplicable(model, 'pLDDT'),
