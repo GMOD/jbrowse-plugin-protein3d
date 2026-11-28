@@ -160,6 +160,23 @@ interface ColumnStatus {
   pending: boolean
   placed?: PlacedValues<number | string>
   message?: string
+  severity?: StatusSeverity
+}
+
+function filterColumnStatus(
+  name: string,
+  read: ColumnStatus,
+  entityMapped: boolean,
+): ColumnStatus {
+  const waiting =
+    read.pending || (!read.placed && !read.message && !entityMapped)
+  return waiting || (read.placed && read.placed.byLabelSeqId.size > 0)
+    ? { ...read, pending: waiting }
+    : {
+        ...read,
+        pending: false,
+        message: `The filter on ${name} draws nothing: ${read.message ?? 'no residue has a value'}`,
+      }
 }
 
 export interface ParentProteinView {
@@ -185,6 +202,8 @@ export interface ParentProteinView {
 const NO_REGIONS: IRegion[] = []
 
 const NO_RESIDUES: ResidueIdsByEntity = new Map()
+
+const NO_VARIANT_EFFECTS: Readonly<Record<string, VariantEffectState>> = {}
 
 let structuresMade = 0
 
@@ -473,7 +492,7 @@ const Structure = types
      * and the values once they arrive, by the name of the field or lookup
      * column that reads the source
      */
-    variantEffects: {} as Readonly<Record<string, VariantEffectState>>,
+    variantEffects: NO_VARIANT_EFFECTS,
     /**
      * #volatile
      * Why this structure could not be shown: a failed download, an unparseable
@@ -1720,15 +1739,19 @@ const Structure = types
             const status: ColumnStatus = !column
               ? {
                   pending: false,
-                  message: `The filter tests ${name}, which no lookup gives`,
+                  message: `The filter tests ${name}, which no lookup gives, so it draws nothing`,
                 }
-              : values
-                ? {
-                    pending: !values.placed && !values.message,
-                    placed: values.placed,
-                    message: values.message,
-                  }
-                : (self.variantEffectStatuses[name] ?? { pending: false })
+              : filterColumnStatus(
+                  name,
+                  values
+                    ? {
+                        pending: !values.placed && !values.message,
+                        placed: values.placed,
+                        message: values.message,
+                      }
+                    : (self.variantEffectStatuses[name] ?? { pending: false }),
+                  self.mappedEntity !== undefined,
+                )
             return [name, status]
           },
         ),
@@ -1744,14 +1767,11 @@ const Structure = types
      */
     get filterColumnResidues() {
       const statuses = Object.values(self.filterColumnStatuses)
-      const entityId = self.mappedEntity?.entityId
-      return statuses.length === 0 ||
-        entityId === undefined ||
-        statuses.some(status => status.pending)
+      return statuses.length === 0 || statuses.some(status => status.pending)
         ? undefined
         : residuesPassingColumns(
             self.filter,
-            entityId,
+            self.mappedEntity?.entityId ?? '',
             Object.fromEntries(
               Object.entries(self.filterColumnStatuses).map(
                 ([name, status]) => [name, status.placed],
@@ -1782,6 +1802,9 @@ const Structure = types
     get status(): StructureStatus | undefined {
       const { error } = self
       const variantEffects = self.variantEffectStatus
+      const filtered = Object.values(self.filterColumnStatuses).find(
+        c => c.message !== undefined,
+      )
       return error === undefined
         ? (note(self.alignmentSkipped) ??
             note(self.plddtMissing) ??
@@ -1789,11 +1812,7 @@ const Structure = types
             note(self.residueValuesStatus?.message) ??
             note(self.exonStatus?.message) ??
             note(self.alignmentDomainStatus?.message) ??
-            note(
-              Object.values(self.filterColumnStatuses)
-                .map(c => c.message)
-                .find(m => m !== undefined),
-            ))
+            note(filtered?.message, filtered?.severity))
         : { message: errorMessage(error), severity: 'error' }
     },
   }))

@@ -47,12 +47,15 @@ vi.mock('./clinVarSource', () => ({
   ),
 }))
 
-// transcript residue -> what each genome track's features give there
 vi.mock('./trackScoresSource', () => ({
-  fetchTrackScores: vi.fn(
-    async ({ trackId }: { trackId: string }) =>
-      new Map(
-        trackId === 'af'
+  fetchTrackScores: vi.fn(async ({ trackId }: { trackId: string }) => {
+    if (trackId === 'broken') {
+      throw new Error('HTTP 500')
+    }
+    return new Map(
+      trackId === 'empty'
+        ? []
+        : trackId === 'af'
           ? [
               [0, 0.5],
               [1, 0.001],
@@ -64,8 +67,8 @@ vi.mock('./trackScoresSource', () => ({
               [2, 7],
               [3, 4],
             ],
-      ),
-  ),
+    )
+  }),
 }))
 
 const responses: Record<string, string> = {
@@ -368,7 +371,6 @@ const GENOME = [
   { id: 'lgv', type: 'LinearGenomeView', assemblyNames: ['hg38'] },
 ]
 
-// the crystal lacks the transcript's third residue and adds a tag
 const ALIGNED: PairwiseAlignment = {
   consensus: ' || ||',
   alns: [
@@ -497,10 +499,48 @@ test('a filter that tests a column no lookup gives says so and draws none of the
     [],
   )
   expect(structure.statusMessage).toBe(
-    'The filter tests af, which no lookup gives',
+    'The filter tests af, which no lookup gives, so it draws nothing',
   )
   expect(structure.filterColumnResidues).toEqual({
     entityId: '2',
     labelSeqIds: new Set(),
   })
 })
+
+test.each([
+  [
+    'a track that fails',
+    'broken',
+    'The filter on bad draws nothing: Could not fetch Genome track scores for broken: HTTP 500',
+    'error',
+  ],
+  [
+    'a track that places nothing',
+    'empty',
+    'The filter on bad draws nothing: no residue has a value',
+    'info',
+  ],
+])(
+  'a filter on %s draws nothing and names the column and the reason',
+  async (_, trackId, message, severity) => {
+    const structure = filtered(
+      [{ field: 'bad', gte: 0 }],
+      { encoding: { color: { field: 'chain' } } },
+      [
+        {
+          type: 'lookup',
+          from: { trackId },
+          ops: [{ op: 'max', as: 'bad' }],
+        },
+      ],
+    )
+    await vi.waitFor(() => {
+      expect(structure.variantEffectsPending).toBe(false)
+    })
+    expect(structure.filterColumnResidues).toEqual({
+      entityId: '2',
+      labelSeqIds: new Set(),
+    })
+    expect(structure.status).toEqual({ message, severity })
+  },
+)
