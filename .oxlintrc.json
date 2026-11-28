@@ -103,6 +103,7 @@
     "**/dist",
     "esbuild.mjs",
     "test-screenshots",
-    "harness/dist"
+    "harness/dist",
+    "src/vendor"
   ]
 }

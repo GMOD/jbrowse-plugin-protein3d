@@ -7,7 +7,7 @@ import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
-  { ignores: ['eslint.config.mjs', 'dist/*', 'esbuild.mjs'] },
+  { ignores: ['eslint.config.mjs', 'dist/*', 'esbuild.mjs', 'src/vendor/*'] },
   { languageOptions: { parser: tseslint.parser } },
   {
     files: ['src/**/*.{ts,tsx}'],

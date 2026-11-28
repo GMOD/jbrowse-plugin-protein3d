@@ -6,21 +6,37 @@
   "proseWrap": "always",
   "printWidth": 80,
   "sortPackageJson": false,
-  "ignorePatterns": ["**/dist", "CHANGELOG.md", "pnpm-lock.yaml"],
+  "ignorePatterns": [
+    "**/dist",
+    "CHANGELOG.md",
+    "pnpm-lock.yaml",
+    "src/vendor"
+  ],
   "sortImports": {
     "customGroups": [
       {
         "groupName": "react",
-        "elementNamePattern": ["react"],
-        "modifiers": ["value"]
+        "elementNamePattern": [
+          "react"
+        ],
+        "modifiers": [
+          "value"
+        ]
       }
     ],
     "groups": [
-      ["side_effect", "side_effect_style"],
+      [
+        "side_effect",
+        "side_effect_style"
+      ],
       "react",
       "value-builtin",
       "value-external",
-      ["value-parent", "value-sibling", "value-index"],
+      [
+        "value-parent",
+        "value-sibling",
+        "value-index"
+      ],
       "type",
       "unknown"
     ],
