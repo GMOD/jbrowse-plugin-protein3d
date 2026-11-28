@@ -43,7 +43,7 @@ import {
   connectedAlignmentDomains,
   domainRows,
 } from './alignmentDomains'
-import { colorColumn, valuesByPosition } from './color/setting'
+import { colorColumn, lookupColumns, valuesByPosition } from './color/setting'
 import { connectedHoverTranscriptPos } from './connectedHover'
 import {
   CHAR_WIDTH,
@@ -66,6 +66,7 @@ import {
   navigateToProteinPosition,
   structureRangesToGenomeRegions,
 } from './proteinToGenomeMapping'
+import { columnPredicates, residuesPassingColumns } from './residueFilter'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import { residueValuesStatus } from './residueValuesStatus'
 import {
@@ -110,7 +111,7 @@ import type {
   VariantEffectAsk,
   VariantEffectState,
 } from './variantEffectLoader'
-import type { StatusSeverity } from './variantEffectStatus'
+import type { StatusSeverity, VariantEffectStatus } from './variantEffectStatus'
 import type { PlacedValues } from './variantEffects'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type { Region as IRegion } from '@jbrowse/core/util/types'
@@ -153,6 +154,12 @@ function note(
   severity: StatusSeverity = 'info',
 ): StructureStatus | undefined {
   return message === undefined ? undefined : { message, severity }
+}
+
+interface ColumnStatus {
+  pending: boolean
+  placed?: PlacedValues<number | string>
+  message?: string
 }
 
 export interface ParentProteinView {
@@ -462,10 +469,11 @@ const Structure = types
     uniProtMappingsError: undefined as unknown,
     /**
      * #volatile
-     * The key of what the view's variant-effect color field asked for this
-     * structure, and the values once they arrive
+     * The key of what each source the view reads asked for this structure,
+     * and the values once they arrive, by the name of the field or lookup
+     * column that reads the source
      */
-    variantEffects: undefined as VariantEffectState | undefined,
+    variantEffects: {} as Readonly<Record<string, VariantEffectState>>,
     /**
      * #volatile
      * Why this structure could not be shown: a failed download, an unparseable
@@ -535,8 +543,15 @@ const Structure = types
       self.uniProtMappings = mappings
       self.uniProtMappingsError = error
     },
-    setVariantEffects(state: VariantEffectState | undefined) {
+    setVariantEffects(slot: string, state: VariantEffectState | undefined) {
       self.variantEffects = state
+        ? { ...self.variantEffects, [slot]: state }
+        : Object.fromEntries(
+            Object.entries(self.variantEffects).filter(([key]) => key !== slot),
+          )
+    },
+    setDrawnResidueIds(ids: ResidueIdsByEntity) {
+      self.drawnResidueIds = ids
     },
     setStructureData(data: StructureData) {
       self.entities = data.entities
@@ -1335,45 +1350,67 @@ const Structure = types
     },
     /**
      * #getter
-     * What this structure can ask the view's variant-effect source for,
-     * undefined while the view colors by none. ClinVar reads the genome on
+     * The lookup columns the view reads of this structure's residues: the
+     * color's, and each one this structure's filter tests
+     */
+    get readColumns() {
+      const { colorSetting } = self.parentView
+      const tested = columnPredicates(self.filter).map(p => p.field)
+      return [
+        ...new Set([colorColumn(colorSetting)?.name, ...tested].filter(n => n)),
+      ].flatMap(name =>
+        lookupColumns(colorSetting.transform).filter(c => c.name === name),
+      )
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
+     * What this structure can ask each source the view reads for, by the
+     * name of the field or lookup column that reads it, empty while the view
+     * colors by none and its filter tests none. ClinVar reads the genome on
      * the connected view's assembly.
      */
-    get variantEffectAsk(): VariantEffectAsk | undefined {
+    get variantEffectAsks() {
       const { colorSetting } = self.parentView
       const field = colorSetting.encoding.color?.field
-      const column = colorColumn(colorSetting)
       const session = getSession(self)
       const assemblyName = self.connectedView?.assemblyNames[0]
       const assembly = assemblyName
         ? session.assemblyManager.get(assemblyName)
         : undefined
-      const conf =
-        column?.kind === 'track'
-          ? session.getTrackById(column.step.from.trackId)
-          : undefined
-      return field === 'alphaMissense'
-        ? alphaMissenseAsk(self.uniProtEntry)
-        : column?.kind === 'track'
-          ? genomeTrackAsk({
-              trackId: column.step.from.trackId,
-              trackName: conf ? getTrackName(conf, session) : undefined,
-              stat: column.aggregate.op,
-              scoreField: column.aggregate.field,
-              filter: column.step.from.filter,
-              feature: self.feature,
-              assemblyName,
-            })
-          : field === 'clinvarPathogenicCount'
-            ? clinVarAsk({
+      const asks: Record<string, VariantEffectAsk> = {
+        ...(field === 'alphaMissense'
+          ? { alphaMissense: alphaMissenseAsk(self.uniProtEntry) }
+          : {}),
+        ...(field === 'clinvarPathogenicCount'
+          ? {
+              clinvarPathogenicCount: clinVarAsk({
                 feature: self.feature,
                 assemblyName,
                 assemblyNames: [
                   ...(assemblyName ? [assemblyName] : []),
                   ...(assembly ? [assembly.name, ...assembly.aliases] : []),
                 ],
-              })
-            : undefined
+              }),
+            }
+          : {}),
+      }
+      for (const column of self.readColumns) {
+        if (column.kind === 'track') {
+          const conf = session.getTrackById(column.step.from.trackId)
+          asks[column.name] = genomeTrackAsk({
+            trackId: column.step.from.trackId,
+            trackName: conf ? getTrackName(conf, session) : undefined,
+            stat: column.aggregate.op,
+            scoreField: column.aggregate.field,
+            filter: column.step.from.filter,
+            feature: self.feature,
+            assemblyName,
+          })
+        }
+      }
+      return asks
     },
   }))
   .views(self => ({
@@ -1400,18 +1437,37 @@ const Structure = types
     },
     /**
      * #getter
-     * The variant-effect request's standing and its values placed on the
-     * mapped entity; see variantEffectStatus
+     * Each request's standing and its values placed on the mapped entity,
+     * by the name of what reads it; see variantEffectStatus
      */
-    get variantEffectStatus() {
-      return variantEffectStatus({
-        ask: self.variantEffectAsk,
-        state: self.variantEffects,
-        entity: self.mappedEntity,
-        pdbId: self.pdbId,
-        mapUniProtPosition: self.uniProtEntry.mapUniProtPosition,
-        transcriptToStructure: self.coordinateMapper?.transcriptToStructure,
-      })
+    get variantEffectStatuses() {
+      return Object.fromEntries(
+        Object.entries(self.variantEffectAsks).map(([slot, ask]) => [
+          slot,
+          variantEffectStatus({
+            ask,
+            state: self.variantEffects[slot],
+            entity: self.mappedEntity,
+            pdbId: self.pdbId,
+            mapUniProtPosition: self.uniProtEntry.mapUniProtPosition,
+            transcriptToStructure: self.coordinateMapper?.transcriptToStructure,
+          }),
+        ]),
+      )
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
+     * The standing of the request the view's color reads, and its values
+     * placed on the mapped entity
+     */
+    get variantEffectStatus(): VariantEffectStatus {
+      return (
+        self.variantEffectStatuses[
+          self.parentView.colorSetting.encoding.color?.field ?? ''
+        ] ?? { pending: false }
+      )
     },
     /**
      * #getter
@@ -1640,12 +1696,80 @@ const Structure = types
     },
     /**
      * #getter
-     * Whether the field's values are still on their way: the view's ready
-     * marker waits for them (showLoading.ts), a structure's `loading` does not
+     * Where each lookup column this structure's filter tests stands, with
+     * its values placed on the mapped entity; a session's values wait for
+     * the alignment
+     */
+    get filterColumnStatuses() {
+      const { colorSetting } = self.parentView
+      return Object.fromEntries(
+        [...new Set(columnPredicates(self.filter).map(p => p.field))].map(
+          name => {
+            const column = lookupColumns(colorSetting.transform).find(
+              c => c.name === name,
+            )
+            const values =
+              column?.kind === 'values'
+                ? residueValuesStatus({
+                    values: valuesByPosition(column.step, name),
+                    entity: self.mappedEntity,
+                    transcriptToStructure:
+                      self.coordinateMapper?.transcriptToStructure,
+                  })
+                : undefined
+            const status: ColumnStatus = !column
+              ? {
+                  pending: false,
+                  message: `The filter tests ${name}, which no lookup gives`,
+                }
+              : values
+                ? {
+                    pending: !values.placed && !values.message,
+                    placed: values.placed,
+                    message: values.message,
+                  }
+                : (self.variantEffectStatuses[name] ?? { pending: false })
+            return [name, status]
+          },
+        ),
+      )
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
+     * The residues of the mapped entity this structure's filter passes over
+     * its lookup columns, undefined while it tests none or a column's values
+     * are on their way
+     */
+    get filterColumnResidues() {
+      const statuses = Object.values(self.filterColumnStatuses)
+      const entityId = self.mappedEntity?.entityId
+      return statuses.length === 0 ||
+        entityId === undefined ||
+        statuses.some(status => status.pending)
+        ? undefined
+        : residuesPassingColumns(
+            self.filter,
+            entityId,
+            Object.fromEntries(
+              Object.entries(self.filterColumnStatuses).map(
+                ([name, status]) => [name, status.placed],
+              ),
+            ),
+          )
+    },
+    /**
+     * #getter
+     * Whether the values the view's color or this structure's filter read
+     * are still on their way: the view's ready marker waits for them
+     * (showLoading.ts), a structure's `loading` does not
      */
     get variantEffectsPending() {
-      return self.variantEffectStatus.pending
+      return Object.values(self.variantEffectStatuses).some(s => s.pending)
     },
+  }))
+  .views(self => ({
     /**
      * #getter
      * What went wrong with this structure, for the line beside its label in
@@ -1664,7 +1788,12 @@ const Structure = types
             note(variantEffects.message, variantEffects.severity) ??
             note(self.residueValuesStatus?.message) ??
             note(self.exonStatus?.message) ??
-            note(self.alignmentDomainStatus?.message))
+            note(self.alignmentDomainStatus?.message) ??
+            note(
+              Object.values(self.filterColumnStatuses)
+                .map(c => c.message)
+                .find(m => m !== undefined),
+            ))
         : { message: errorMessage(error), severity: 'error' }
     },
   }))
@@ -2005,14 +2134,44 @@ const Structure = types
   .actions(self => ({
     afterAttach() {
       const { pdbId } = self
-      const loadVariantEffects = makeVariantEffectLoader(
+      const loaders = new Map<string, ReturnType<typeof loaderOf>>()
+      function loaderOf(slot: string) {
+        return makeVariantEffectLoader(
+          {
+            get variantEffectAsk() {
+              return self.variantEffectAsks[slot]
+            },
+            get variantEffects() {
+              return self.variantEffects[slot]
+            },
+            setVariantEffects(state) {
+              self.setVariantEffects(slot, state)
+            },
+          },
+          () => isAlive(self),
+          (request, signal) =>
+            fetchVariantEffects(request, getSession(self), signal),
+        )
+      }
+      addDisposer(
         self,
-        () => isAlive(self),
-        (request, signal) =>
-          fetchVariantEffects(request, getSession(self), signal),
+        autorun(() => {
+          const slots = new Set([
+            ...Object.keys(self.variantEffectAsks),
+            ...Object.keys(self.variantEffects),
+          ])
+          for (const slot of slots) {
+            const loader = loaders.get(slot) ?? loaderOf(slot)
+            loaders.set(slot, loader)
+            loader()
+          }
+        }),
       )
-      addDisposer(self, autorun(loadVariantEffects))
-      addDisposer(self, loadVariantEffects.cancel)
+      addDisposer(self, () => {
+        for (const loader of loaders.values()) {
+          loader.cancel()
+        }
+      })
       if (pdbId) {
         fetchUniProtStructureMappings(pdbId).then(
           mappings => {

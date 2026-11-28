@@ -5,6 +5,7 @@ import { colorParentOf } from '../test_data/colorSetting'
 import { parseStructure } from '../test_data/molstarStructure'
 import Structure from './structureModel'
 
+import type { StructureFilter } from './residueFilter'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type { AlignmentAlgorithm, PairwiseAlignment } from 'p2s_mapper'
@@ -27,6 +28,7 @@ vi.mock('@jbrowse/core/util', async importActual => {
         get: (name: string) =>
           name === 'hg38' ? { name, aliases: ['GRCh38'] } : undefined,
       },
+      getTrackById: () => undefined,
     }),
   }
 })
@@ -42,6 +44,27 @@ vi.mock('./clinVarSource', () => ({
         [3, 2],
         [4, 0],
       ]),
+  ),
+}))
+
+// transcript residue -> what each genome track's features give there
+vi.mock('./trackScoresSource', () => ({
+  fetchTrackScores: vi.fn(
+    async ({ trackId }: { trackId: string }) =>
+      new Map(
+        trackId === 'af'
+          ? [
+              [0, 0.5],
+              [1, 0.001],
+              [2, 0.2],
+              [4, 0.9],
+            ]
+          : [
+              [0, 1],
+              [2, 7],
+              [3, 4],
+            ],
+      ),
   ),
 }))
 
@@ -339,4 +362,145 @@ test('ClinVar on a structure with no transcript says why', () => {
     'No transcript to place ClinVar variants on',
   )
   expect(fetch).not.toHaveBeenCalled()
+})
+
+const GENOME = [
+  { id: 'lgv', type: 'LinearGenomeView', assemblyNames: ['hg38'] },
+]
+
+// the crystal lacks the transcript's third residue and adds a tag
+const ALIGNED: PairwiseAlignment = {
+  consensus: ' || ||',
+  alns: [
+    { id: 'transcript', seq: '-MKVAL' },
+    { id: 'structure', seq: 'GMK-AL' },
+  ],
+}
+
+const lookups = [
+  {
+    type: 'lookup',
+    from: { trackId: 'af' },
+    ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
+  },
+  {
+    type: 'lookup',
+    from: { trackId: 'phyloP' },
+    ops: [{ op: 'max', as: 'conservation' }],
+  },
+]
+
+function filtered(
+  filter: StructureFilter,
+  color: object,
+  transform: readonly object[] = lookups,
+) {
+  testSession.views = GENOME
+  const parent = TestParent.create({
+    structures: [
+      {
+        pdbId: '9XYZ',
+        connectedViewId: 'lgv',
+        feature: transcript,
+        pairwiseAlignment: ALIGNED,
+        filter,
+      },
+    ],
+  })
+  parent.setColor({ ...color, transform })
+  const structure = parent.structures[0]!
+  structure.setStructureData({
+    entities: [
+      { entityId: '2', seq: 'GMKAL', seqIds: [1, 2, 3, 4, 5], chains: ['A'] },
+    ],
+    molstarStructures: LOADED_STRUCTURES,
+  })
+  return structure
+}
+
+test('a filter on a lookup column asks for that column, whatever the color reads, and draws the residues that pass once it answers', async () => {
+  const structure = filtered([{ field: 'af', gte: 0.1 }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(Object.keys(structure.variantEffectAsks)).toEqual(['af'])
+  expect(structure.filterColumnResidues).toBeUndefined()
+  expect(structure.variantEffectsPending).toBe(true)
+  await vi.waitFor(() => {
+    expect(structure.variantEffectsPending).toBe(false)
+  })
+  expect(structure.filterColumnResidues).toEqual({
+    entityId: '2',
+    labelSeqIds: new Set([2, 5]),
+  })
+  expect(structure.statusMessage).toBeUndefined()
+})
+
+test('several lookups in one view each give a column, and one structure reads the ones its color and filter name', async () => {
+  const structure = filtered([{ field: 'af', gte: 0.1 }], {
+    encoding: { color: { field: 'conservation' } },
+  })
+  expect(Object.keys(structure.variantEffectAsks)).toEqual([
+    'conservation',
+    'af',
+  ])
+  await vi.waitFor(() => {
+    expect(structure.variantEffectsPending).toBe(false)
+  })
+  expect(structure.placedVariantEffects).toEqual({
+    entityId: '2',
+    byLabelSeqId: new Map([
+      [2, 1],
+      [4, 4],
+    ]),
+  })
+  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set([2, 5]))
+})
+
+test('a filter over two columns keeps the residues both pass', async () => {
+  const structure = filtered(
+    [
+      { field: 'af', gte: 0.1 },
+      { field: 'conservation', gt: 0.5 },
+    ],
+    { encoding: { color: { field: 'af' } } },
+  )
+  await vi.waitFor(() => {
+    expect(structure.variantEffectsPending).toBe(false)
+  })
+  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set([2]))
+})
+
+test('a filter on a session’s values waits for the alignment and passes the residues whose value does', () => {
+  const structure = filtered(
+    [{ field: 'dms', lt: 0 }],
+    { encoding: { color: { field: 'chain' } } },
+    [
+      {
+        type: 'lookup',
+        from: { values: { 1: -1, 2: 0.4, 4: -2.5 } },
+        fields: ['dms'],
+      },
+    ],
+  )
+  expect(structure.filterColumnResidues).toEqual({
+    entityId: '2',
+    labelSeqIds: new Set([2, 4]),
+  })
+})
+
+test('a filter that tests a column no lookup gives says so and draws none of the residues', () => {
+  const structure = filtered(
+    [{ field: 'af', gte: 0.1 }],
+    {
+      encoding: { color: { field: 'chain' } },
+    },
+    [],
+  )
+  expect(structure.statusMessage).toBe(
+    'The filter tests af, which no lookup gives',
+  )
+  expect(structure.filterColumnResidues).toEqual({
+    entityId: '2',
+    labelSeqIds: new Set(),
+  })
 })

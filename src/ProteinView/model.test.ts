@@ -17,7 +17,14 @@ const mockRemove = vi.mocked(removeMolstarStructure)
 
 vi.mock('@jbrowse/core/util', async importActual => {
   const actual = await importActual<typeof JBrowseCoreUtil>()
-  return { ...actual, getSession: () => ({ hovered: undefined, views: [] }) }
+  return {
+    ...actual,
+    getSession: () => ({
+      hovered: undefined,
+      views: [],
+      getTrackById: () => undefined,
+    }),
+  }
 })
 
 const ProteinView = stateModelFactory()
@@ -680,6 +687,44 @@ test('a structure keeps the filter its snapshot names', () => {
     ],
   })
   expect(view.structures[0]!.filter).toEqual([{ field: 'residue', lte: 184 }])
+})
+
+const AF_LOOKUP = {
+  type: 'lookup',
+  from: { trackId: 'af' },
+  ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
+} as const
+
+test('a structure filters on a lookup column of the view’s color setting', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
+    encoding: { color: { field: 'chain' } },
+    transform: [AF_LOOKUP],
+  })
+  expect(view.structures[0]!.filter).toEqual([{ field: 'af', gte: 0.01 }])
+  expect(() =>
+    ProteinView.create({
+      type: 'ProteinView',
+      structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
+    }),
+  ).toThrow('structures[0].filter[0].field is residue or chain, not "af"')
+})
+
+test('a color that drops a column a structure’s filter tests is refused', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
+    transform: [AF_LOOKUP],
+  })
+  expect(() => {
+    view.setColor({ encoding: { color: { field: 'chain' } } })
+  }).toThrow('structures[0].filter[0].field is residue or chain, not "af"')
+  view.setColor({
+    transform: [AF_LOOKUP],
+    encoding: { color: { field: 'af' } },
+  })
+  expect(view.encoding.color?.field).toBe('af')
 })
 
 test('a snapshot whose filter does not read is refused with the reason', () => {

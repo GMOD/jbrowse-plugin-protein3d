@@ -15,13 +15,18 @@ import { syncSiteSticks } from './alignmentSites'
 import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
 import { liftColor, storedColorSetting } from './color/liftColor'
 import { colorKeyOf, viewPresets } from './color/resolve'
-import { checkedColorSetting, colorNotices } from './color/setting'
+import {
+  checkedColorSetting,
+  colorNotices,
+  lookupColumns,
+} from './color/setting'
 import {
   MAX_TRACK_HEIGHT,
   MIN_TRACK_HEIGHT,
   NORMAL_TRACK_HEIGHT,
   trackHeightOf,
 } from './constants'
+import { drawnResidueIds } from './drawnResidueIds'
 import { exonGroupLabel, exonTitle } from './exons'
 import { applyFigureStyle } from './figureStyle'
 import { makeSelectionFramer, structuresSettled } from './frameSelection'
@@ -36,7 +41,7 @@ import {
   reportFigureNotices,
   reportPluginFailure,
 } from './reportPluginFailure'
-import { checkedStructureFilters } from './residueFilter'
+import { checkedStructureFilters, filterProblems } from './residueFilter'
 import { syncResidueMarks, unmatchedMarkNotices } from './residueMarks'
 import { applySavedCamera, keepSavedCamera, liveCamera } from './savedCamera'
 import {
@@ -53,6 +58,7 @@ import {
 } from './storedSettings'
 import { makeStructureLoader } from './structureLoader'
 import Structure from './structureModel'
+import { drawOnlyColumnResidues } from './structurePipeline'
 import { makeStructureSuperposer } from './structureSuperposer'
 import { setStructuresHidden } from './structureVisibility'
 import { syncSurfaces } from './surface'
@@ -334,7 +340,17 @@ function stateModelFactory() {
           {
             ...checkedStoredFigure(
               snapshot,
-              checkedStructureFilters(snapshot.structures),
+              checkedStructureFilters(
+                snapshot.structures,
+                lookupColumns(
+                  storedColorSetting({
+                    color,
+                    colorScheme,
+                    encoding,
+                    transform,
+                  }).transform,
+                ).map(column => column.name),
+              ),
             ),
             displayName:
               snapshot.displayName ??
@@ -483,6 +499,13 @@ function stateModelFactory() {
        */
       setColor(color: unknown) {
         const { encoding, transform } = checkedColorSetting(liftColor(color))
+        const columns = lookupColumns(transform).map(column => column.name)
+        const problems = self.structures.flatMap((structure, i) =>
+          filterProblems(structure.filter, `structures[${i}].filter`, columns),
+        )
+        if (problems.length > 0) {
+          throw new Error(problems.join('; '))
+        }
         self.encoding = encoding
         self.transform = transform
       },
@@ -716,11 +739,39 @@ function stateModelFactory() {
                 confidence: !!s.structureConfidence,
               })),
             )
+            const narrowing = self.structures.flatMap(structure =>
+              structure.filterColumnResidues
+                ? [{ structure, columns: structure.filterColumnResidues }]
+                : [],
+            )
             if (molstarPluginContext && structures.length > 0) {
               const run = ++colorRun
               self.countPaint(1)
               colorQueue = colorQueue
                 .then(async () => {
+                  await drawOnlyColumnResidues({
+                    plugin: molstarPluginContext,
+                    structures: narrowing.flatMap(({ structure, columns }) =>
+                      structure.molstarStructures.map(molstarStructure => ({
+                        molstarStructure,
+                        chains: structure.chains,
+                        filter: structure.filter,
+                        columns,
+                      })),
+                    ),
+                  })
+                  const molstar = await loadMolstar()
+                  for (const { structure } of narrowing) {
+                    if (isAlive(structure)) {
+                      structure.setDrawnResidueIds(
+                        drawnResidueIds(
+                          molstarPluginContext,
+                          molstar,
+                          structure.molstarStructures,
+                        ),
+                      )
+                    }
+                  }
                   await syncSurfaces({
                     plugin: molstarPluginContext,
                     structures: structures.map(s => s.molstarStructure),
@@ -769,6 +820,7 @@ function stateModelFactory() {
                 levels: s.alignmentDomainStatus?.domains?.color.domain,
                 chains: s.chains,
                 filter: s.filter,
+                columns: s.filterColumnResidues,
               })),
             )
             if (plugin && structures.length > 0) {
@@ -793,6 +845,7 @@ function stateModelFactory() {
                 marks: s.sessionHighlightMarks,
                 chains: s.chains,
                 filter: s.filter,
+                columns: s.filterColumnResidues,
               })),
             )
             const seeded = self.structures.some(s => s.seededSelection)
