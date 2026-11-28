@@ -902,7 +902,7 @@ test('the key is of what the structures were last painted by', () => {
   })
 })
 
-test("a structure that draws a residue its field gives no value puts the No value row in the key", async () => {
+test('a structure that draws a residue its field gives no value puts the No value row in the key', async () => {
   const view = makeView()
   const molstarStructure = await parseStructure([
     { asym: 'A', entity: '1', residues: ['MET', 'UNK'] },
@@ -922,6 +922,25 @@ test("a structure that draws a residue its field gives no value puts the No valu
   expect(view.colorKey).toMatchObject({
     kind: 'ramp',
     noValue: { label: 'No value', color: '#cccccc' },
+  })
+})
+
+test('each structure has an id of its own, and the structure color deals them first seen first, keeping one that leaves', () => {
+  const view = makeView()
+  const ids = view.structures.map(s => s.structureId)
+  expect(new Set(ids)).toHaveProperty('size', 2)
+  view.dealStructureIds([ids[1]!])
+  view.dealStructureIds(ids)
+  expect(view.dealtStructureIds).toEqual([ids[1], ids[0]])
+  expect(view.colorPresets.structure?.scale).toMatchObject({
+    type: 'ordinal',
+    domain: [ids[1], ids[0]],
+    names: ['b.cif', 'a.cif'],
+  })
+  view.removeStructure(view.structures[1]!)
+  expect(view.colorPresets.structure?.scale).toMatchObject({
+    domain: [ids[1], ids[0]],
+    names: ['', 'a.cif'],
   })
 })
 

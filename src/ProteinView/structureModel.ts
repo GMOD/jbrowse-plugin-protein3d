@@ -179,6 +179,13 @@ const NO_REGIONS: IRegion[] = []
 
 const NO_RESIDUES: ResidueIdsByEntity = new Map()
 
+let structuresMade = 0
+
+function nextStructureId() {
+  structuresMade++
+  return `structure-${structuresMade}`
+}
+
 const Structure = types
   .model({
     /**
@@ -307,6 +314,12 @@ const Structure = types
     filter: types.frozen<StructureFilter | undefined>(),
   })
   .volatile(() => ({
+    /**
+     * #volatile
+     * The id the `structure` color keys this structure by, which neither a
+     * reorder nor another structure's removal changes
+     */
+    structureId: nextStructureId(),
     /**
      * #volatile
      * The persistent selection as sorted, disjoint 0-based half-open

@@ -16,7 +16,11 @@ import { cssPainterOf } from './color/paint'
 import { PROTEIN_COLOR_THEME_PROVIDERS } from './color/proteinColorTheme'
 import { resolvedColor, viewPresets } from './color/resolve'
 import { registerColorThemes } from './colorThemes'
-import { registerConfidence, registerPlacedValues } from './placedValueRegistry'
+import {
+  registerConfidence,
+  registerPlacedValues,
+  registerStructureId,
+} from './placedValueRegistry'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
 import type { ResolvedColor } from './color/resolve'
@@ -208,6 +212,65 @@ test('leaves it to the key of a field with a color of its own for a residue with
     )
     expect(painted?.unvalued).toEqual(new Set())
   })
+})
+
+// the structures' ids are the view's own, so the order they are met in is not
+// what colors them
+test('the structure field gives each structure the color of its id, whatever the order', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const a = await loadCaOnly(plugin, [chain])
+    const b = await loadCaOnly(plugin, [chain])
+    const setting = colorSettingOf({ field: 'structure' })
+    const presets = viewPresets(setting, {
+      structures: [
+        { id: 'one', label: '1TUP' },
+        { id: 'two', label: 'AF-P04637' },
+      ],
+    })
+    const loaded = [
+      { molstarStructure: a.structures[0]!, structureId: 'one' },
+      { molstarStructure: b.structures[0]!, structureId: 'two' },
+    ]
+    const paint = async (structures: typeof loaded) => {
+      const painted = await applyColorTheme({
+        plugin,
+        setting,
+        presets,
+        structures,
+      })
+      return painted?.kind === 'field' && painted.paint.type === 'ordinal'
+        ? painted.paint
+        : undefined
+    }
+    const inOrder = await paint(loaded)
+    const reordered = await paint(loaded.toReversed())
+    expect(inOrder?.keyed).toEqual(['one', 'two'])
+    expect(inOrder?.names).toEqual({ one: '1TUP', two: 'AF-P04637' })
+    expect(inOrder?.colors.one).not.toBe(inOrder?.colors.two)
+    expect(reordered?.colors).toEqual(inOrder?.colors)
+    const removed = await paint(loaded.slice(1))
+    expect(removed?.keyed).toEqual(['two'])
+    expect(removed?.colors.two).toBe(inOrder?.colors.two)
+  })
+})
+
+test('paints each residue the color of the structure it belongs to', async () => {
+  const first = await parseStructure(chains)
+  const second = await parseStructure(chains)
+  const unregistered = await parseStructure(chains)
+  registerStructureId(first, 'one')
+  registerStructureId(second, 'two')
+  const resolved = resolvedOf(
+    { field: 'structure' },
+    { observed: ['one', 'two'] },
+  )!
+  const colors = (structure: Structure) =>
+    new Set(Object.values(colorByResidue(structure, resolved)))
+  expect(colors(first)).toHaveProperty('size', 1)
+  expect(colors(second)).toHaveProperty('size', 1)
+  expect(colors(first)).not.toEqual(colors(second))
+  expect(colors(unregistered)).toEqual(new Set(['#cccccc']))
 })
 
 const chains = [

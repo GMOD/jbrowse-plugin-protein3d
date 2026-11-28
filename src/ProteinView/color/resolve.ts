@@ -88,10 +88,12 @@ export function viewPresets(
   {
     alignmentDomains,
     exonTitle,
+    structures = [],
     trackName = trackId => trackId,
   }: {
     alignmentDomains?: AlignmentDomainLevels
     exonTitle?: string
+    structures?: readonly { id: string; label: string }[]
     trackName?: (trackId: string) => string
   } = {},
 ): FieldPresets {
@@ -108,6 +110,14 @@ export function viewPresets(
     exon: {
       scale: { type: 'ordinal' },
       legend: { title: exonTitle ?? 'Exon' },
+    },
+    structure: {
+      scale: {
+        type: 'ordinal',
+        domain: structures.map(s => s.id),
+        names: structures.map(s => s.label),
+      },
+      legend: { title: 'Structure' },
     },
     ...Object.fromEntries(columns),
   }

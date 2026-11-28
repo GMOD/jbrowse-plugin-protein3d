@@ -17,6 +17,8 @@ import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 export interface ColoredStructure {
   molstarStructure: Structure
   entityId?: string
+  /** the view's own id for the structure, which `structure` colors by */
+  structureId?: string
   placedValues?: PlacedValues<number | string>
   placedSites?: PlacedValues
   /** whether its B-factors are model confidence */
@@ -43,7 +45,13 @@ async function fieldValues(
       )
     : field === 'exon'
       ? { observed: exons }
-      : { numbers, observed: [...new Set(values.map(String))] }
+      : field === 'structure'
+        ? {
+            observed: [
+              ...new Set(structures.flatMap(s => s.structureId ?? [])),
+            ],
+          }
+        : { numbers, observed: [...new Set(values.map(String))] }
 }
 
 /** What a recolor painted, and the structures that draw a residue the field
@@ -104,6 +112,7 @@ async function recolor({
     drawsNoValue,
     registerConfidence,
     registerPlacedValues,
+    registerStructureId,
   } = molstar
   const field = setting.encoding.color?.field
   const resolved = resolvedColor(
@@ -118,12 +127,14 @@ async function recolor({
   for (const {
     molstarStructure,
     entityId,
+    structureId,
     placedValues,
     placedSites,
     confidence = false,
   } of structures) {
     registerConfidence(molstarStructure, confidence)
     registerPlacedValues('color', molstarStructure, placedValues)
+    registerStructureId(molstarStructure, structureId)
     if (field === 'alignmentDomain') {
       registerPlacedValues('alignment-sites', molstarStructure, placedSites)
     }

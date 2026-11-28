@@ -50,3 +50,23 @@ export function registerConfidence(structure: Structure, carries: boolean) {
 export function carriesConfidence(model: Model) {
   return confident.has(model)
 }
+
+const structureIds = new WeakMap<Model, string>()
+
+/** The view's own id for the structure each of these models belongs to. */
+export function registerStructureId(
+  structure: Structure,
+  id: string | undefined,
+) {
+  for (const model of structure.models) {
+    if (id === undefined) {
+      structureIds.delete(model)
+    } else {
+      structureIds.set(model, id)
+    }
+  }
+}
+
+export function structureIdOf(model: Model) {
+  return structureIds.get(model)
+}

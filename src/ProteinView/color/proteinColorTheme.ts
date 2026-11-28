@@ -3,7 +3,7 @@ import {
   QualityAssessmentProvider,
 } from 'molstar/lib/extensions/model-archive/quality-assessment/prop'
 import { OrderedSet } from 'molstar/lib/mol-data/int'
-import { hash2 } from 'molstar/lib/mol-data/util/hash-functions'
+import { hash2, hashString } from 'molstar/lib/mol-data/util/hash-functions'
 import { MmcifFormat } from 'molstar/lib/mol-model-formats/structure/mmcif'
 import { SecondaryStructureProvider } from 'molstar/lib/mol-model-props/computed/secondary-structure'
 import { Sequence } from 'molstar/lib/mol-model/sequence'
@@ -23,7 +23,11 @@ import { Color } from 'molstar/lib/mol-util/color'
 import { ParamDefinition as PD } from 'molstar/lib/mol-util/param-definition'
 
 import { CRYSTALLIZATION_ADDITIVES } from '../crystallizationAdditives'
-import { carriesConfidence, placedValuesOf } from '../placedValueRegistry'
+import {
+  carriesConfidence,
+  placedValuesOf,
+  structureIdOf,
+} from '../placedValueRegistry'
 import { kyteDoolittle } from '../residueTracks'
 import { atomicLocationReader } from '../themeLocation'
 import { NO_VALUE_CSS, constantPaint, cssPainterOf } from './paint'
@@ -226,22 +230,24 @@ function readerOf(
         ? bFactorOf
         : field === 'chain'
           ? StructureProperties.chain.auth_asym_id
-          : field === 'residueName'
-            ? StructureProperties.atom.label_comp_id
-            : field === 'moleculeType'
-              ? ({ unit, element }) =>
-                  MOLECULE_TYPES[getElementMoleculeType(unit, element)]
-              : field === 'secondaryStructure'
-                ? secondaryStructureReader(structure)
-                : field === 'hydrophobicity'
-                  ? hydrophobicityOf
-                  : field === 'mappedChain'
-                    ? mappedChainReader(props.entityId)
-                    : field === 'alignmentDomain'
-                      ? alignmentDomainReader(props.levels, props.mark)
-                      : field === 'exon'
-                        ? exonReader
-                        : placedReader('color')
+          : field === 'structure'
+            ? ({ unit }) => structureIdOf(unit.model) ?? OFF_FIELD
+            : field === 'residueName'
+              ? StructureProperties.atom.label_comp_id
+              : field === 'moleculeType'
+                ? ({ unit, element }) =>
+                    MOLECULE_TYPES[getElementMoleculeType(unit, element)]
+                : field === 'secondaryStructure'
+                  ? secondaryStructureReader(structure)
+                  : field === 'hydrophobicity'
+                    ? hydrophobicityOf
+                    : field === 'mappedChain'
+                      ? mappedChainReader(props.entityId)
+                      : field === 'alignmentDomain'
+                        ? alignmentDomainReader(props.levels, props.mark)
+                        : field === 'exon'
+                          ? exonReader
+                          : placedReader('color')
 }
 
 // The resolved scale is a few members, so it rides in the params; values
@@ -291,6 +297,12 @@ function ProteinColorTheme(
     props.field === 'secondaryStructure' && ctx.structure
       ? SecondaryStructureProvider.get(ctx.structure)
       : undefined
+  const registeredIds =
+    props.field === 'structure' && ctx.structure
+      ? hashString(
+          ctx.structure.models.map(m => structureIdOf(m) ?? '').join(','),
+        )
+      : undefined
   return {
     factory: ProteinColorTheme,
     granularity: 'group',
@@ -301,7 +313,9 @@ function ProteinColorTheme(
       return value === OFF_FIELD ? NO_VALUE_COLOR : paint(value)
     },
     props,
-    contextHash: secondary ? hash2(secondary.id, secondary.version) : -1,
+    contextHash: secondary
+      ? hash2(secondary.id, secondary.version)
+      : (registeredIds ?? -1),
     description: `Colors residues by ${props.field || 'one color'} through the protein view's color scale.`,
   }
 }

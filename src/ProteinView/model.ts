@@ -394,6 +394,13 @@ function stateModelFactory() {
        * for zero (see showLoading.ts)
        */
       paintsPending: 0,
+      /**
+       * #volatile
+       * the ids of the structures the `structure` color has dealt a color,
+       * first seen first and kept after a structure leaves, so neither a
+       * reorder nor a removal recolors the rest
+       */
+      dealtStructureIds: [] as readonly string[],
     }))
 
     .actions(self => ({
@@ -452,6 +459,15 @@ function stateModelFactory() {
        */
       setFigureNotices(kind: FigureNoticeKind, notices: readonly string[]) {
         self.figureNotices = { ...self.figureNotices, [kind]: notices }
+      },
+      /**
+       * #action
+       */
+      dealStructureIds(ids: readonly string[]) {
+        self.dealtStructureIds = [
+          ...self.dealtStructureIds,
+          ...ids.filter(id => !self.dealtStructureIds.includes(id)),
+        ]
       },
       /**
        * #action
@@ -614,6 +630,11 @@ function stateModelFactory() {
             alignmentDomains: self.structures.find(s => s.alignmentDomains)
               ?.alignmentDomains?.color,
             exonTitle: exons ? exonTitle(exons.numbering) : undefined,
+            structures: self.dealtStructureIds.map(id => ({
+              id,
+              label:
+                self.structures.find(s => s.structureId === id)?.label ?? '',
+            })),
             trackName: trackId => {
               const conf = session.getTrackById(trackId)
               return conf ? getTrackName(conf, session) : trackId
@@ -654,6 +675,17 @@ function stateModelFactory() {
         // surface is built first so it takes the same theme.
         // runs queue so two surface builds never overlap, and only the
         // latest run paints, since an earlier one can finish last
+        addDisposer(
+          self,
+          autorun(() => {
+            const unseen = self.structures
+              .map(s => s.structureId)
+              .filter(id => !self.dealtStructureIds.includes(id))
+            if (unseen.length > 0) {
+              self.dealStructureIds(unseen)
+            }
+          }),
+        )
         let colorRun = 0
         let colorQueue: Promise<unknown> = Promise.resolve()
         addDisposer(
@@ -678,6 +710,7 @@ function stateModelFactory() {
               s.molstarStructures.map(molstarStructure => ({
                 molstarStructure,
                 entityId: s.mappedEntity?.entityId,
+                structureId: s.structureId,
                 placedValues: s.placedValues,
                 placedSites: s.alignmentDomainStatus?.placedSites,
                 confidence: !!s.structureConfidence,

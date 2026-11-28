@@ -87,6 +87,7 @@ const MOLECULE_TYPE_DOMAIN = [
 export const PROTEIN_FIELDS = {
   plddt: 'pLDDT confidence (AlphaFold)',
   chain: 'Chain',
+  structure: 'Structure',
   secondaryStructure: 'Secondary structure',
   hydrophobicity: 'Hydrophobicity (Kyte-Doolittle)',
   residueName: 'Residue type',
@@ -132,6 +133,7 @@ export const PROTEIN_FIELD_PRESETS = {
     legend: { title: 'AlphaFold per-residue confidence (pLDDT)' },
   },
   chain: { scale: { type: 'ordinal' }, legend: { title: 'Chain' } },
+  structure: { scale: { type: 'ordinal' }, legend: { title: 'Structure' } },
   secondaryStructure: {
     scale: {
       type: 'ordinal',
