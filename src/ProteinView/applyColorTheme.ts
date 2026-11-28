@@ -17,7 +17,6 @@ import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 export interface ColoredStructure {
   molstarStructure: Structure
   entityId?: string
-  /** the view's own id for the structure, which `structure` colors by */
   structureId?: string
   placedValues?: PlacedValues<number | string>
   placedSites?: PlacedValues
@@ -54,8 +53,6 @@ async function fieldValues(
         : { numbers, observed: [...new Set(values.map(String))] }
 }
 
-/** What a recolor painted, and the structures that draw a residue the field
- * defines but gives no value. */
 export type PaintedColor = ResolvedColor & {
   unvalued?: ReadonlySet<Structure>
 }
@@ -144,12 +141,11 @@ async function recolor({
       : []
     if (
       resolved?.kind === 'field' &&
-      drawsNoValue(
-        resolved.field,
-        resolved.paint,
-        representations.flatMap(r => (r.obj ? [r.obj.data.sourceData] : [])),
-        entityId,
-      )
+      drawsNoValue(resolved.field, resolved.paint, [
+        ...new Set(
+          representations.flatMap(r => (r.obj ? [r.obj.data.sourceData] : [])),
+        ),
+      ])
     ) {
       unvalued.add(molstarStructure)
     }

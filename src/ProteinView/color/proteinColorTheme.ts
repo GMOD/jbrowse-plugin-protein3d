@@ -358,36 +358,23 @@ export function structureFieldValues(
   return { observed: [...observed], numbers }
 }
 
-const READ_OFF_STRUCTURE = [
+const CAN_LACK_VALUE = [
   'plddt',
   'bFactor',
-  'chain',
-  'residueName',
-  'moleculeType',
   'secondaryStructure',
   'hydrophobicity',
-  'mappedChain',
 ]
 
-/**
- * Whether a drawn residue of a field read off the structure itself, one
- * the field is defined for, has no value to paint, such as `X` under
- * hydrophobicity. A residue the field says nothing about has no say.
- */
 export function drawsNoValue(
   field: string,
   paint: ScalePaint,
   drawn: readonly Structure[],
-  entityId = '',
 ) {
   const css = cssPainterOf(paint)
   return (
-    READ_OFF_STRUCTURE.includes(field) &&
+    CAN_LACK_VALUE.includes(field) &&
     drawn.some(structure => {
-      const read = readerOf(field, structure, {
-        ...PD.getDefaultValues(Params),
-        entityId,
-      })
+      const read = readerOf(field, structure, PD.getDefaultValues(Params))
       const l = StructureElement.Location.create(structure)
       return structure.units.filter(Unit.isAtomic).some(unit => {
         l.unit = unit

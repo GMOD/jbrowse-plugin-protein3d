@@ -214,8 +214,6 @@ test('leaves it to the key of a field with a color of its own for a residue with
   })
 })
 
-// the structures' ids are the view's own, so the order they are met in is not
-// what colors them
 test('the structure field gives each structure the color of its id, whatever the order', async () => {
   await withTemporaryMolstarPlugin(async plugin => {
     registerColorThemes(plugin)
