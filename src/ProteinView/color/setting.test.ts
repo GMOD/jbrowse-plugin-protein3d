@@ -157,6 +157,64 @@ describe('lookup columns and the view’s fields', () => {
     ])
   })
 
+  it('- refuses a column two steps both give', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { trackId: 'a' },
+            ops: [{ op: 'max', field: 'INFO.AF' }],
+          },
+          {
+            type: 'lookup',
+            from: { trackId: 'b' },
+            ops: [{ op: 'max', field: 'INFO.AF' }],
+          },
+          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['value'] },
+          {
+            type: 'lookup',
+            from: { values: [{ position: 1, value: 3 }], key: 'position' },
+            fields: ['value'],
+          },
+        ],
+      }),
+    ).toEqual([
+      'transform[1] gives the column max_INFO_AF, which transform[0] already gives; give one of them another name with `as` or `fields`',
+      'transform[3] gives the column value, which transform[2] already gives; give one of them another name with `as` or `fields`',
+    ])
+  })
+
+  it('- refuses a column one step gives twice', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { trackId: 'a' },
+            ops: [
+              { op: 'max', as: 'x' },
+              { op: 'min', as: 'x' },
+            ],
+          },
+        ],
+      }),
+    ).toEqual([
+      'transform[0] gives the column x twice; give one of them another name with `as` or `fields`',
+    ])
+  })
+
+  it('- takes several steps whose columns differ', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { trackId: 'a' }, ops: [{ op: 'count' }] },
+          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['value'] },
+        ],
+      }),
+    ).toEqual([])
+  })
+
   it('- refuses a missingLabel that is no string', () => {
     expect(
       settingRefusals({

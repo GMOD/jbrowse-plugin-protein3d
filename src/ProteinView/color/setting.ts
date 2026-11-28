@@ -102,7 +102,7 @@ export function colorColumn({ encoding, transform }: ColorSetting) {
   const field = encoding.color?.field
   return field === undefined
     ? undefined
-    : lookupColumns(transform).findLast(column => column.name === field)
+    : lookupColumns(transform).find(column => column.name === field)
 }
 
 export function valuesByPosition(step: ValuesLookup, column: string) {
@@ -366,6 +366,26 @@ function shadowProblems(steps: readonly unknown[]) {
   )
 }
 
+function duplicateProblems(steps: readonly unknown[]) {
+  const givenBy = new Map<string, number>()
+  const problems: string[] = []
+  steps.forEach((step, i) => {
+    for (const name of stepColumns(step).filter(column => column !== '')) {
+      const first = givenBy.get(name)
+      if (first === undefined) {
+        givenBy.set(name, i)
+      } else {
+        problems.push(
+          first === i
+            ? `transform[${i}] gives the column ${name} twice; give one of them another name with \`as\` or \`fields\``
+            : `transform[${i}] gives the column ${name}, which transform[${first}] already gives; give one of them another name with \`as\` or \`fields\``,
+        )
+      }
+    }
+  })
+  return problems
+}
+
 /** Malformed input, one line each; empty when the view can paint it. */
 export function settingRefusals(setting: {
   encoding?: unknown
@@ -381,7 +401,11 @@ export function settingRefusals(setting: {
     ...(transform === undefined
       ? []
       : Array.isArray(transform)
-        ? [...transform.flatMap(stepProblems), ...shadowProblems(transform)]
+        ? [
+            ...transform.flatMap(stepProblems),
+            ...shadowProblems(transform),
+            ...duplicateProblems(transform),
+          ]
         : ['transform is a list of lookup steps']),
   ]
 }
