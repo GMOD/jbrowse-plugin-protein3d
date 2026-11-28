@@ -1,4 +1,4 @@
-import { liftColor } from './liftColor'
+import { liftColor, storedColorSetting } from './liftColor'
 import { checkedColorSetting } from './setting'
 
 describe('liftColor', () => {
@@ -177,5 +177,31 @@ describe('liftColor, a color given alone', () => {
       encoding: {},
       transform: [],
     })
+  })
+})
+
+describe('storedColorSetting', () => {
+  const af = {
+    type: 'lookup',
+    from: { trackId: 'cv' },
+    ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
+  }
+
+  it('- keeps the lookups of a saved color it refuses, for a filter that tests their columns', () => {
+    expect(
+      storedColorSetting({
+        encoding: { color: { field: 'af', scale: { type: 'nonsense' } } },
+        transform: [af],
+      }),
+    ).toEqual({ encoding: {}, transform: [af] })
+  })
+
+  it('- keeps none of lookups that do not read either', () => {
+    expect(
+      storedColorSetting({
+        encoding: { color: { field: 'af' } },
+        transform: [af, { ...af, ops: [{ op: 'min', as: 'af' }] }],
+      }),
+    ).toEqual({ encoding: {}, transform: [] })
   })
 })

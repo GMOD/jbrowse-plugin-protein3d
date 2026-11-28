@@ -216,7 +216,7 @@ const GenomeTrackColorDialog = observer(function GenomeTrackColorDialog({
           variant="contained"
           disabled={!trackId || cutsInvalid || scoreFieldInvalid}
           onClick={() => {
-            model.setColor(
+            model.chooseColor(
               trackColorSetting(colorSetting, {
                 trackId,
                 stat,

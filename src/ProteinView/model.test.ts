@@ -1,7 +1,8 @@
-import { getSnapshot, recordPatches } from '@jbrowse/mobx-state-tree'
+import { getSnapshot, recordPatches, types } from '@jbrowse/mobx-state-tree'
 import { expect, test, vi } from 'vitest'
 
 import { parseStructure } from '../test_data/molstarStructure'
+import { resolvedColor } from './color/resolve'
 import { COMPACT_TRACK_HEIGHT, NORMAL_TRACK_HEIGHT } from './constants'
 import stateModelFactory from './model'
 import { removeMolstarStructure } from './removeStructure'
@@ -15,6 +16,8 @@ import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 vi.mock('./removeStructure', () => ({ removeMolstarStructure: vi.fn() }))
 const mockRemove = vi.mocked(removeMolstarStructure)
 
+const notifyError = vi.hoisted(() => vi.fn())
+
 vi.mock('@jbrowse/core/util', async importActual => {
   const actual = await importActual<typeof JBrowseCoreUtil>()
   return {
@@ -23,6 +26,7 @@ vi.mock('@jbrowse/core/util', async importActual => {
       hovered: undefined,
       views: [],
       getTrackById: () => undefined,
+      notifyError,
     }),
   }
 })
@@ -711,6 +715,50 @@ test('a structure filters on a lookup column of the view’s color setting', () 
   ).toThrow('structures[0].filter[0].field is residue or chain, not "af"')
 })
 
+test('a menu choice the view refuses goes to the session’s notifications, and leaves the color alone', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
+    encoding: { color: { field: 'af' } },
+    transform: [AF_LOOKUP],
+  })
+  view.chooseColor({ encoding: { color: { field: 'chain' } }, transform: [] })
+  expect(notifyError).toHaveBeenCalledWith(
+    'structures[0].filter[0].field is residue or chain, not "af"',
+    expect.any(Error),
+  )
+  expect(view.encoding.color?.field).toBe('af')
+  view.chooseColor({
+    transform: [AF_LOOKUP],
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(view.encoding.color?.field).toBe('chain')
+})
+
+test('a saved color that is refused opens with no color, and the filter on a lookup column still reads', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
+    encoding: { color: { field: 'af', scale: { type: 'nonsense' } } },
+    transform: [AF_LOOKUP],
+  })
+  expect(view.encoding).toEqual({})
+  expect(view.transform).toEqual([AF_LOOKUP])
+  expect(view.structures[0]!.filter).toEqual([{ field: 'af', gte: 0.01 }])
+})
+
+test('a saved session whose lookups do not read still opens, its filter named for the column it tests', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
+    transform: [AF_LOOKUP, { ...AF_LOOKUP, ops: [{ op: 'min', as: 'af' }] }],
+  })
+  expect(view.transform).toEqual([])
+  expect(view.structures[0]!.statusMessage).toBe(
+    'The filter tests af, which no lookup gives, so it draws nothing',
+  )
+})
+
 test('a color that drops a column a structure’s filter tests is refused', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
@@ -987,6 +1035,38 @@ test('each structure has an id of its own, and the structure color deals them fi
     domain: [ids[1], ids[0]],
     names: ['', 'a.cif'],
   })
+})
+
+test('the structure color keeps each structure’s color as another is added and one is removed', () => {
+  const Session = types.model({ views: types.array(ProteinView) })
+  const [view] = Session.create({
+    views: [
+      {
+        type: 'ProteinView',
+        structures: [{ url: 'a.cif' }, { url: 'b.cif' }],
+      },
+    ],
+  }).views
+  view!.setColor({ encoding: { color: { field: 'structure' } } })
+  const colors = () => {
+    const resolved = resolvedColor(view!.colorSetting, view!.colorPresets, {
+      observed: view!.structures.map(s => s.structureId),
+    })
+    return resolved?.kind === 'field' && resolved.paint.type === 'ordinal'
+      ? resolved.paint.colors
+      : {}
+  }
+  const [first, second] = view!.structures.map(s => s.structureId)
+  const before = colors()
+  expect(before[first!]).not.toBe(before[second!])
+  view!.addStructure({ url: 'c.cif' })
+  const third = view!.structures[2]!.structureId
+  expect(colors()).toEqual({ ...before, [third]: colors()[third] })
+  view!.removeStructure(view!.structures[0]!)
+  expect(colors()[second!]).toBe(before[second!])
+  view!.addStructure({ url: 'd.cif' })
+  expect(colors()[second!]).toBe(before[second!])
+  expect(colors()[third]).not.toBe(colors()[view!.structures[2]!.structureId])
 })
 
 test('removing the last structure clears what the key shows', () => {

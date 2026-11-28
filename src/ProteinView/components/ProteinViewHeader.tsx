@@ -55,7 +55,7 @@ const ColorMenu = observer(function ColorMenu({
   const title = `Color by: ${label}`
   const choose = (field?: ProteinField) => {
     if (field !== model.encoding.color?.field) {
-      model.setColor({
+      model.chooseColor({
         encoding: field ? { color: { field } } : {},
         transform: [],
       })

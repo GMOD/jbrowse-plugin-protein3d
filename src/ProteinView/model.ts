@@ -18,6 +18,7 @@ import { colorKeyOf, viewPresets } from './color/resolve'
 import {
   checkedColorSetting,
   colorNotices,
+  columnNamesOf,
   lookupColumns,
 } from './color/setting'
 import {
@@ -84,6 +85,12 @@ const MIN_HEIGHT = 100
 
 // the entries a removal leaves, addressing the same structures in the shorter
 // list; an entry with no `structure` addresses the first
+const NO_STRUCTURE_IDS: readonly string[] = []
+
+function noPaintedColor(): PaintedColor | undefined {
+  return undefined
+}
+
 function withoutStructure<T extends { structure?: number }>(
   entries: readonly T[],
   removed: number,
@@ -342,14 +349,10 @@ function stateModelFactory() {
               snapshot,
               checkedStructureFilters(
                 snapshot.structures,
-                lookupColumns(
-                  storedColorSetting({
-                    color,
-                    colorScheme,
-                    encoding,
-                    transform,
-                  }).transform,
-                ).map(column => column.name),
+                columnNamesOf(
+                  liftColor({ color, colorScheme, encoding, transform })
+                    .transform,
+                ),
               ),
             ),
             displayName:
@@ -377,7 +380,7 @@ function stateModelFactory() {
        * #volatile
        * what the last recolor painted, which the key shows
        */
-      paintedColor: undefined as PaintedColor | undefined,
+      paintedColor: noPaintedColor(),
       /**
        * #volatile
        * the marks and distances that draw nothing on their loaded structure,
@@ -416,7 +419,7 @@ function stateModelFactory() {
        * first seen first and kept after a structure leaves, so neither a
        * reorder nor a removal recolors the rest
        */
-      dealtStructureIds: [] as readonly string[],
+      dealtStructureIds: NO_STRUCTURE_IDS,
     }))
 
     .actions(self => ({
@@ -688,6 +691,18 @@ function stateModelFactory() {
       toggleBehavior(key: BehaviorSetting) {
         self[key] = !self[key]
       },
+      /**
+       * #action
+       * What a menu or dialog sets the color through: a setting the view
+       * refuses goes to the session's notifications, naming the reason.
+       */
+      chooseColor(color: unknown) {
+        try {
+          self.setColor(color)
+        } catch (e) {
+          getSession(self).notifyError(errorMessage(e), e)
+        }
+      },
     }))
     .actions(self => ({
       afterAttach() {
@@ -741,7 +756,15 @@ function stateModelFactory() {
             )
             const narrowing = self.structures.flatMap(structure =>
               structure.filterColumnResidues
-                ? [{ structure, columns: structure.filterColumnResidues }]
+                ? [
+                    {
+                      structure,
+                      molstarStructures: structure.molstarStructures,
+                      chains: structure.chains,
+                      filter: structure.filter,
+                      columns: structure.filterColumnResidues,
+                    },
+                  ]
                 : [],
             )
             if (molstarPluginContext && structures.length > 0) {
@@ -751,23 +774,24 @@ function stateModelFactory() {
                 .then(async () => {
                   await drawOnlyColumnResidues({
                     plugin: molstarPluginContext,
-                    structures: narrowing.flatMap(({ structure, columns }) =>
-                      structure.molstarStructures.map(molstarStructure => ({
-                        molstarStructure,
-                        chains: structure.chains,
-                        filter: structure.filter,
-                        columns,
-                      })),
+                    structures: narrowing.flatMap(
+                      ({ molstarStructures, chains, filter, columns }) =>
+                        molstarStructures.map(molstarStructure => ({
+                          molstarStructure,
+                          chains,
+                          filter,
+                          columns,
+                        })),
                     ),
                   })
                   const molstar = await loadMolstar()
-                  for (const { structure } of narrowing) {
+                  for (const { structure, molstarStructures } of narrowing) {
                     if (isAlive(structure)) {
                       structure.setDrawnResidueIds(
                         drawnResidueIds(
                           molstarPluginContext,
                           molstar,
-                          structure.molstarStructures,
+                          molstarStructures,
                         ),
                       )
                     }

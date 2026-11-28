@@ -138,10 +138,16 @@ export function liftColor(input: unknown): {
           : {}
 }
 
-/** None where refused, so a session saved with an unpaintable color opens. */
+/**
+ * None where refused, so a session saved with an unpaintable color opens. Its
+ * lookup steps stay when they read on their own, since a structure's filter
+ * may test their columns.
+ */
 export function storedColorSetting(snapshot: unknown) {
   const lifted = liftColor(snapshot)
-  return settingRefusals(lifted).length > 0
-    ? DEFAULT_COLOR_SETTING
-    : checkedColorSetting(lifted)
+  return settingRefusals(lifted).length === 0
+    ? checkedColorSetting(lifted)
+    : settingRefusals({ transform: lifted.transform }).length === 0
+      ? checkedColorSetting({ transform: lifted.transform })
+      : DEFAULT_COLOR_SETTING
 }
