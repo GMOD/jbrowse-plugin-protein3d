@@ -6,7 +6,11 @@ import {
 import { continuousColorScale } from '@jbrowse/core/util/markEncoding'
 import { scaleExtent } from '@jbrowse/core/util/quantileExtent'
 import { thresholdPalette } from '@jbrowse/core/util/thresholdScale'
-import { dealRowColors } from '@jbrowse/display-kit/colorConfigSchema'
+import {
+  colorEncodingOf,
+  colorFieldOf,
+  dealRowColors,
+} from '@jbrowse/display-kit/colorConfigSchema'
 
 import {
   cssPainterOf,
@@ -15,8 +19,11 @@ import {
   rampEnds,
   thresholdPaint,
 } from './paint'
+import { colorKeyOf, resolvedColor, viewPresets } from './resolve'
+import { checkedColorSetting } from './setting'
 
 import type { ColorSchemeName } from '../../vendor/jbrowse-color/colorSchemes'
+import type { ColorScaleSetting } from '@jbrowse/display-kit/colorConfigSchema'
 
 // The host devDependency is the release the plugin builds against, so these
 // cases hold to what it paints. Ramp `names` and `invalid` off ordinal land in
@@ -129,6 +136,134 @@ describe('the painter matches the host', () => {
       { domain: ['a'], range: ['#111111'], unknown: '' },
     ]) {
       expect(dealColors(order, entries)).toEqual(dealRowColors(order, entries))
+    }
+  })
+})
+
+function hostColor(color: {
+  field: string
+  scale: Partial<ColorScaleSetting>
+  legend?: { title?: string; descending?: boolean }
+}) {
+  return colorEncodingOf({
+    value: undefined,
+    field: color.field,
+    scale: { type: undefined, domain: [], range: [], ...color.scale },
+    legend: color.legend ?? {},
+  })
+}
+
+function ours(
+  color: Parameters<typeof hostColor>[0],
+  values: { numbers?: number[]; observed?: string[] } = {},
+) {
+  const setting = checkedColorSetting({ encoding: { color } })
+  const resolved = resolvedColor(setting, viewPresets(setting), values)
+  return resolved?.kind === 'field' ? resolved : undefined
+}
+
+const THRESHOLDS = [
+  {
+    field: 'v',
+    scale: {
+      type: 'threshold' as const,
+      domain: ['50', '70', '90'],
+      range: ['#ff7d45', '#ffdb13', '#65cbf3', '#0053d6'],
+      names: ['very low', 'low', 'confident', 'very high'],
+    },
+  },
+  {
+    field: 'v',
+    scale: { type: 'threshold' as const, domain: ['1', '3'], names: ['none'] },
+  },
+  {
+    field: 'v',
+    scale: {
+      type: 'threshold' as const,
+      domain: ['0'],
+      range: ['tomato', 'cornflowerblue'],
+    },
+    legend: { descending: true },
+  },
+  {
+    field: 'v',
+    scale: {
+      type: 'threshold' as const,
+      domain: ['-1.328', '-0.748'],
+      range: ['#d7191c', '#fdae61'],
+    },
+  },
+]
+
+describe('a whole color resolves as the host resolves it', () => {
+  it.each(THRESHOLDS)(
+    '- a threshold: the interval each value takes, its color and the key',
+    color => {
+      const field = colorFieldOf(hostColor(color))!
+      const resolved = ours(color)!
+      const paint = cssPainterOf(resolved.paint)
+      for (const value of [
+        -5, -1.328, -1, -0.748, 0, 1, 2, 3, 49.9, 50, 70, 89.99, 90, 100,
+      ]) {
+        expect(paint(value)).toBe(hexOf(field.color(field.key(value))))
+      }
+      const key = colorKeyOf(resolved)
+      expect(key.kind === 'table' ? key.entries : []).toEqual(
+        field.domain.map(bin => ({
+          label: field.label(bin),
+          color: hexOf(field.color(bin)),
+        })),
+      )
+    },
+  )
+
+  it('- an ordinal scale: listed values, unknown and invalid', () => {
+    const color = {
+      field: 'v',
+      scale: {
+        type: 'ordinal' as const,
+        domain: ['a', 'b'],
+        range: ['red', 'blue'],
+        names: ['Alpha', 'Beta'],
+        unknown: '#999999',
+        invalid: '#000000',
+      },
+    }
+    const field = colorFieldOf(hostColor(color))!
+    const paint = cssPainterOf(
+      ours(color, { observed: ['a', 'b', 'c'] })!.paint,
+    )
+    for (const value of ['a', 'b', 'c', undefined]) {
+      expect(paint(value)).toBe(hexOf(field.color(field.key(value))))
+    }
+    expect(['a', 'b'].map(field.label)).toEqual(['Alpha', 'Beta'])
+  })
+
+  it('- a ramp over the data: its ends, middle and colors', () => {
+    const numbers = [-3, -0.4, 0.2, 0.9, 2.5]
+    for (const scale of [
+      { type: 'linear' as const },
+      {
+        type: 'linear' as const,
+        range: ['#d7191c', '#d9d9d9', '#2c7bb6'],
+        domainMid: -1,
+      },
+      { type: 'linear' as const, domainMin: 0, scheme: 'reds' as const },
+    ]) {
+      const color = { field: 'v', scale }
+      const encoding = hostColor(color)
+      const { colorOf } = continuousColorScale(
+        typeof encoding === 'object' &&
+          'scale' in encoding &&
+          encoding.scale === 'linear'
+          ? encoding
+          : { field: 'v', scale: 'linear' },
+        scaleExtent(numbers, numbers.length, 'linear'),
+      )
+      const paint = cssPainterOf(ours(color, { numbers })!.paint)
+      for (const value of [-3, -1, 0, 1, 2.5]) {
+        expect(paint(value)).toBe(hexOfAbgr(colorOf(value)))
+      }
     }
   })
 })
