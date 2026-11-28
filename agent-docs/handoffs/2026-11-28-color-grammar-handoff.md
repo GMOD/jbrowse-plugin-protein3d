@@ -4,7 +4,7 @@
 
 - Branch `color-grammar` (worktree
   `~/src/jb2plugins/jbrowse-plugin-protein3d-grammar`), from main at 1.36.2,
-  carries phase 1. Not pushed, merged or released.
+  carries phases 1 and 2. Not pushed, merged or released.
   - `596f236` vendors the host's colour code into `src/vendor/jbrowse-color`
     (`scripts/sync-host-color.mjs <host checkout> [--check]`, stamped with host
     commit `0e87e0b6b8` and a sha256 per file) and adds the painter
@@ -20,10 +20,41 @@
     duplicates and most docblocks. `c12e605` runs whole colours through the
     host's resolution in the equality test and adds `pnpm sync-host-color` and
     `sync-host-color:check`.
-- Phase 1 does not cover: docs (`docs/*.md` still show the flat spelling;
-  test-docs checks examples), several lookup steps feeding one view or a column
-  read by the structure `filter`, the `structure` field, log/symlog, ordinal
-  `scheme`, user-written `domainQuantile`.
+- Phase 2 (same branch, after the review round):
+  - `139db45` refuses a lookup column two steps (or one step) give; the color
+    reads the one column of that name (`find`, no longer `findLast`).
+  - `4533b37` the no-value row for residues a field is defined for but gives no
+    value (`X` under hydrophobicity): a recolor scans the drawn structures with
+    the field's reader (`drawsNoValue` in `proteinColorTheme.ts`) and returns
+    `unvalued`, the structures that draw such a residue; `colorKey` adds the row
+    for the shown ones. Placed fields keep `drawsUnvaluedResidue`.
+  - `8de6847` the `structure` field: each structure model has a volatile
+    `structureId`; the view keeps `dealtStructureIds` (first seen first, kept
+    after a removal) and `viewPresets` gives `structure` an ordinal preset with
+    that `domain` and the labels as `names`; the theme reads the id off a
+    `registerStructureId` registry and its `contextHash` follows the ids.
+  - `4127982` the genome-track dialog replaces only the track lookup the color
+    read and keeps the view's other lookups.
+  - `410565a` a structure's `filter` tests lookup columns (below).
+  - `676f1e0` docs in the new spelling; `b73b391` the no-score message names
+    `ops`.
+  - The filter design: a predicate on a lookup column is tested on the mapped
+    entity's residues once the column's values are placed. A residue with no
+    value passes no test, so the other chains and ligands are not drawn.
+    `drawnTests` takes `columns` (`entityId`, `labelSeqIds`) beside `chains` and
+    `filter`; the load draws what the other predicates admit (cells tagged by
+    kind), and the color autorun calls `drawOnlyColumnResidues` to narrow them
+    once `filterColumnResidues` is known, then refreshes `drawnResidueIds`.
+    Session highlights and alignment sites take `columns` too. Lookup columns
+    ride no Mol* registry: the filter is a selection over concrete ids.
+  - A structure asks each genome-track source its color or filter reads, one
+    slot per field or column name (`variantEffectAsks`, `variantEffects` by
+    slot, one `makeVariantEffectLoader` per slot, so the loader is unchanged); a
+    source feeds the color and the filter from one slot. `setColor` and the
+    snapshot refuse a filter on a column the setting lacks.
+- Phase 2 does not cover: log/symlog painting, ordinal `scheme`, user-written
+  `domainQuantile`, and a filter column's behaviour while a values column's
+  alignment never arrives (the structure keeps drawing every residue).
 - The prototype branch `color-any-field-scale` is superseded; its structure
   field readers now live in `proteinColorTheme.ts`.
 - apollo-reviewers' panel d was shot on the prototype and needs respelling and a
@@ -139,17 +170,9 @@
   breaking changes (the `feat!` commit's BREAKING CHANGE footer lists every
   colour a 1.36 session sees change); git-cliff groups by type, so move them to
   the top by hand when the version commit writes CHANGELOG.md.
-- Phase 2, before the release:
-  - several lookups in one view, refusing a column name two steps both give;
-  - lookup columns read by the structure `filter` (a registry key per use);
-  - docs in the new spelling (`per-residue-values.md`, `secret-sauce.md`,
-    `launching.md`, `demos.md`), the highlighter idiom with `missingLabel`
-    documented, test-docs green;
-  - the no-value row for residues a field places nothing on because they are
-    unplaced, such as `X`;
+- Phase 2 is done on the branch. Left before the release:
   - `legend.missingLabel` from the vendored grammar once the host promotes it to
     its shared `ColorSlots`, dropping the local extension.
-- Phase 3: the `structure` field keyed by a stable id, with a revision prop.
 - Host: carry ramp `names`/`invalid` equality cases at the next devDependency
   bump.
 - After 2.0: respell our own specs (jbrowse-components website specs and
