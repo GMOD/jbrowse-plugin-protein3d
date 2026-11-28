@@ -867,7 +867,7 @@ describe('Protein3d Plugin E2E', () => {
     await setColor({ op: 'mean' })
     const unscored = await settled()
     expect(unscored.status).toMatch(
-      /^Track "clinvar-vcf"'s \d+ features under this transcript carry no number in score; name the field to read with scoreField/,
+      /^Track "clinvar-vcf"'s \d+ features under this transcript carry no number in score; name the field to read in ops/,
     )
     expect(unscored.count).toBe(0)
 
