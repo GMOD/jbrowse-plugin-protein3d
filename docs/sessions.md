@@ -294,8 +294,12 @@ view.applyFigure({
   `{ "pdbId": "6meo", "chains": ["B"], "filter": [{ "field": "residue", "lte": 184 }] }`
   draws what the truncation leaves, beside a structure of the whole receptor.
   - Fields: `residue`, the author residue number (`auth_seq_id`) a paper cites
-    and `marks` address, and `chain`, the author chain id (`auth_asym_id`)
-    `chains` lists.
+    and `marks` address, `chain`, the author chain id (`auth_asym_id`) `chains`
+    lists, and any column a `lookup` step in the view's `transform` makes, such
+    as `{ "field": "af", "gte": 0.01 }` (see
+    [per-residue values](per-residue-values.md#filter-a-structure-by-a-column)).
+    A column filters the mapped chain's residues once its values arrive, and a
+    residue it has no value for is not drawn.
   - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
     ends included) and `oneOf`. `chain` is a string, so it takes `equal` and
     `oneOf` alone.
@@ -309,7 +313,7 @@ view.applyFigure({
   - A bound ligand is numbered in the same author series as the polymer, well
     above its last residue, so an `lte` bound leaves the ligand out too.
   - A filter that does not read is refused with the reason, naming the structure
-    and the predicate.
+    and the predicate. So is a predicate on a column the view has no lookup for.
 
 ### Labels
 
@@ -317,5 +321,6 @@ A session highlight labelled as a protein change, such as `E46K`, keeps that
 name on the genome band and reads, on each structure, as the residue that
 structure has there: `Glu46` on wild type, `Lys46` on the mutant.
 
-Under `color: { field: 'mappedChain' }` a bound ligand draws orange;
-crystallization additives (glycerol, sulfate, PEG and the like) stay grey.
+Under `encoding: { color: { field: 'mappedChain' } }` a bound ligand draws
+orange; crystallization additives (glycerol, sulfate, PEG and the like) stay
+grey.

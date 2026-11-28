@@ -300,52 +300,53 @@ spec entry or from code.
 
 ### Arguments
 
-| Parameter                        | Required | Description                                                                                            |
-| -------------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `url`                            | Yes\*    | Structure file URL (PDB or mmCIF)                                                                      |
-| `data`                           | Yes\*    | The structure file's text, inline, for a structure no url serves                                       |
-| `uniprotId`                      | Yes\*    | UniProt accession: the AlphaFold model, or beside `url` the UniProt tracks' entry                      |
-| `alphaFoldComplexId`             | Yes\*    | AlphaFold DB complex model id, `AF-0000000066211449`; see [below](#complexes)                          |
-| `pdbId`                          | Yes\*    | RCSB entry id; derives the mmCIF `url`                                                                 |
-| `structures`                     | Yes\*    | Several structures in one view; see [below](#structures)                                               |
-| `gene`                           | Yes\*    | Gene name, found through the assembly's text search index; enough on its own                           |
-| `datasetId`                      | Yes\*    | A dataset of the config's `protein3d.datasets`; see [below](#datasetid)                                |
-| `transcriptId`                   | No       | Transcript id/name to resolve from `connectedView` (required with the short form)                      |
-| `userProvidedTranscriptSequence` | No       | Protein sequence for alignment                                                                         |
-| `feature`                        | No       | Genomic feature for cross-linking                                                                      |
-| `connectedViewId`                | No       | ID of an existing connected LinearGenomeView                                                           |
-| `connectedView`                  | No       | LinearGenomeView settings (`loc`/`assembly`/`tracks`) to create and connect one                        |
-| `alignmentAlgorithm`             | No       | 'smith_waterman' (default) or 'needleman_wunsch'; unknown values fall back                             |
-| `color`                          | No       | A color object such as `{ "field": "alphaMissense" }`; see [below](#color)                             |
-| `displayName`                    | No       | View name; defaults to the transcript and structure labels                                             |
-| `height`                         | No       | View height in pixels (default: 650)                                                                   |
-| `showControls`                   | No       | Show Mol\* controls panel                                                                              |
-| `showHighlight`                  | No       | Mark the aligned residues on the structure and in the alignment panel †                                |
-| `showAlignment`                  | No       | Show the pairwise alignment panel (default: true)                                                      |
-| `showProteinTracks`              | No       | Show the feature tracks (default: true) ‡                                                              |
-| `compactTracks`                  | No       | Draw the feature tracks at reduced height (default: true) ‡                                            |
-| `trackHeight`                    | No       | Height in px of one feature-track row, 2 to 40, overriding `compactTracks` ‡                           |
-| `showAllFeatureTracks`           | No       | Also draw the minor UniProt types and the hydrophobicity track ‡                                       |
-| `autoScrollAlignment`            | No       | Scroll the alignment to the hovered residue ‡                                                          |
-| `zoomToBaseLevel`                | No       | Zoom to base level on click (default: true)                                                            |
-| `sideBySide`                     | No       | Place a `connectedView` this launch creates beside the protein view                                    |
-| `variant`                        | No       | A base or change, `chr17:7674220 C>T`, labelled and selected; see [below](#variant)                    |
-| `initialTranscriptResidues`      | No       | `{ start, end }` or an array of them: 1-based transcript residues lit on load                          |
-| `initialResidues`                | No       | The same by author residue numbers, the way a paper cites a site (R248 → 248)                          |
-| `initialSelection`               | No       | The same as 0-based half-open position ranges, for callers that already have them                      |
-| `mappedEntityId`                 | No       | mmCIF entity id the transcript maps to; chosen by alignment when absent                                |
-| `pairwiseAlignment`              | No       | `{ consensus, alns: [{ id, seq }, { id, seq }] }`, transcript row first, used as given                 |
-| `alignmentImported`              | No       | Whether `pairwiseAlignment` is used exactly as given; true when one is present                         |
-| `hidden`                         | No       | Leave the structure out of the 3D canvas; it stays mapped and superposed                               |
-| `assembly`                       | No       | Assembly id to build (default: the first), or `deposited` for every chain in the file                  |
-| `chains`                         | No       | Author chain ids to draw, such as `["B"]`; see [sessions](sessions.md#structure-properties)            |
-| `filter`                         | No       | Which residues to draw, as field predicates; see [sessions](sessions.md#structure-properties)          |
-| `camera`                         | No       | A fixed camera, `{ position, target, up }`; see [figures](sessions.md#figures)                         |
-| `surface`                        | No       | A translucent molecular surface, `{ opacity }`                                                         |
-| `marks`                          | No       | Sites drawn as spheres, sticks or a cartoon, with an optional `label`, such as `[{ "site": "A:248" }]` |
-| `distances`                      | No       | Dashed distances between two sites, such as `[{ "a": "A:46", "b": "A:80" }]`                           |
-| `silhouettes`                    | No       | Outlines around every object, for a figure                                                             |
-| `occlusion`                      | No       | Ambient occlusion, for a figure                                                                        |
+| Parameter                        | Required | Description                                                                                                       |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `url`                            | Yes\*    | Structure file URL (PDB or mmCIF)                                                                                 |
+| `data`                           | Yes\*    | The structure file's text, inline, for a structure no url serves                                                  |
+| `uniprotId`                      | Yes\*    | UniProt accession: the AlphaFold model, or beside `url` the UniProt tracks' entry                                 |
+| `alphaFoldComplexId`             | Yes\*    | AlphaFold DB complex model id, `AF-0000000066211449`; see [below](#complexes)                                     |
+| `pdbId`                          | Yes\*    | RCSB entry id; derives the mmCIF `url`                                                                            |
+| `structures`                     | Yes\*    | Several structures in one view; see [below](#structures)                                                          |
+| `gene`                           | Yes\*    | Gene name, found through the assembly's text search index; enough on its own                                      |
+| `datasetId`                      | Yes\*    | A dataset of the config's `protein3d.datasets`; see [below](#datasetid)                                           |
+| `transcriptId`                   | No       | Transcript id/name to resolve from `connectedView` (required with the short form)                                 |
+| `userProvidedTranscriptSequence` | No       | Protein sequence for alignment                                                                                    |
+| `feature`                        | No       | Genomic feature for cross-linking                                                                                 |
+| `connectedViewId`                | No       | ID of an existing connected LinearGenomeView                                                                      |
+| `connectedView`                  | No       | LinearGenomeView settings (`loc`/`assembly`/`tracks`) to create and connect one                                   |
+| `alignmentAlgorithm`             | No       | 'smith_waterman' (default) or 'needleman_wunsch'; unknown values fall back                                        |
+| `encoding`                       | No       | The color channel, such as `{ "color": { "field": "alphaMissense" } }`; see [below](#encoding-and-transform)      |
+| `transform`                      | No       | `lookup` steps that join a genome track or session values onto the residues; see [below](#encoding-and-transform) |
+| `displayName`                    | No       | View name; defaults to the transcript and structure labels                                                        |
+| `height`                         | No       | View height in pixels (default: 650)                                                                              |
+| `showControls`                   | No       | Show Mol\* controls panel                                                                                         |
+| `showHighlight`                  | No       | Mark the aligned residues on the structure and in the alignment panel †                                           |
+| `showAlignment`                  | No       | Show the pairwise alignment panel (default: true)                                                                 |
+| `showProteinTracks`              | No       | Show the feature tracks (default: true) ‡                                                                         |
+| `compactTracks`                  | No       | Draw the feature tracks at reduced height (default: true) ‡                                                       |
+| `trackHeight`                    | No       | Height in px of one feature-track row, 2 to 40, overriding `compactTracks` ‡                                      |
+| `showAllFeatureTracks`           | No       | Also draw the minor UniProt types and the hydrophobicity track ‡                                                  |
+| `autoScrollAlignment`            | No       | Scroll the alignment to the hovered residue ‡                                                                     |
+| `zoomToBaseLevel`                | No       | Zoom to base level on click (default: true)                                                                       |
+| `sideBySide`                     | No       | Place a `connectedView` this launch creates beside the protein view                                               |
+| `variant`                        | No       | A base or change, `chr17:7674220 C>T`, labelled and selected; see [below](#variant)                               |
+| `initialTranscriptResidues`      | No       | `{ start, end }` or an array of them: 1-based transcript residues lit on load                                     |
+| `initialResidues`                | No       | The same by author residue numbers, the way a paper cites a site (R248 → 248)                                     |
+| `initialSelection`               | No       | The same as 0-based half-open position ranges, for callers that already have them                                 |
+| `mappedEntityId`                 | No       | mmCIF entity id the transcript maps to; chosen by alignment when absent                                           |
+| `pairwiseAlignment`              | No       | `{ consensus, alns: [{ id, seq }, { id, seq }] }`, transcript row first, used as given                            |
+| `alignmentImported`              | No       | Whether `pairwiseAlignment` is used exactly as given; true when one is present                                    |
+| `hidden`                         | No       | Leave the structure out of the 3D canvas; it stays mapped and superposed                                          |
+| `assembly`                       | No       | Assembly id to build (default: the first), or `deposited` for every chain in the file                             |
+| `chains`                         | No       | Author chain ids to draw, such as `["B"]`; see [sessions](sessions.md#structure-properties)                       |
+| `filter`                         | No       | Which residues to draw, as field predicates; see [sessions](sessions.md#structure-properties)                     |
+| `camera`                         | No       | A fixed camera, `{ position, target, up }`; see [figures](sessions.md#figures)                                    |
+| `surface`                        | No       | A translucent molecular surface, `{ opacity }`                                                                    |
+| `marks`                          | No       | Sites drawn as spheres, sticks or a cartoon, with an optional `label`, such as `[{ "site": "A:248" }]`            |
+| `distances`                      | No       | Dashed distances between two sites, such as `[{ "a": "A:46", "b": "A:80" }]`                                      |
+| `silhouettes`                    | No       | Outlines around every object, for a figure                                                                        |
+| `occlusion`                      | No       | Ambient occlusion, for a figure                                                                                   |
 
 \* Provide `gene` alone, a structure (`url`, `data`, `uniprotId`,
 `alphaFoldComplexId`, `pdbId`, `datasetId` or `structures`), or both. `gene`
@@ -424,17 +425,19 @@ Only the transcript's chain maps to the genome. A heterodimer's partner chain
 stays grey under AlphaMissense and the other per-residue colors, and hovering it
 lights nothing on the genome.
 
-### `color`
+### `encoding` and `transform`
 
-A color object in the grammar jbrowse-components' tracks use, applied to every
-structure. `field` names what colors a residue, the entries of the view's
-**Color by** menu:
+The view's color is the channel a JBrowse track display takes,
+`encoding: { color }`, applied to every structure: a `field` that names what
+colors a residue, a `scale` that turns its values into colors, and a `legend`.
+`field` is one of the entries of the view's **Color by** menu:
 
 | `field`                  | Colors by                                          |
 | ------------------------ | -------------------------------------------------- |
 | unset (`{}`)             | Mol\*'s default, by element and chain              |
 | `plddt`                  | AlphaFold's pLDDT confidence                       |
 | `chain`                  | Chain                                              |
+| `structure`              | Which structure of the view a residue belongs to   |
 | `secondaryStructure`     | Secondary structure                                |
 | `hydrophobicity`         | Kyte-Doolittle hydropathy                          |
 | `residueName`            | Residue type                                       |
@@ -443,30 +446,52 @@ structure. `field` names what colors a residue, the entries of the view's
 | `mappedChain`            | The chain the transcript maps to, the rest grey    |
 | `alphaMissense`          | Mean AlphaMissense pathogenicity                   |
 | `clinvarPathogenicCount` | How many substitutions ClinVar calls pathogenic    |
-| `domain`                 | The domains and sites a connected MSA view draws   |
+| `alignmentDomain`        | The domains and sites a connected MSA view draws   |
 | `exon`                   | The exon of the transcript a residue's codon is in |
 
-`hydrophobicity` and `alphaMissense` are linear scales and
-`clinvarPathogenicCount` a threshold scale, so their color object also takes
-that scale's members, each overriding the plugin's preset: `range`, `domainMin`,
-`domainMax`, `domainMid`, `labels` and `title` for a linear one, and `domain`
-(the cuts), `range`, `labels` and `title` for a threshold one. The 3D view, the
-legend and the alignment's hydrophobicity row all follow them:
+or the name of a column a `transform` step made. `transform` is a list of
+`lookup` steps, this plugin's own, that join a genome track's features under
+each codon, or values the session gives per residue, onto the structure's
+residues; [per-residue values](per-residue-values.md) is the reference, with the
+highlighter idiom and worked examples. Several steps may feed one view, and a
+structure's `filter` reads their columns too.
+
+Each field has a scale of its own, and `scale`, `legend` and `names` written on
+the color override it, as they do on a JBrowse display:
 
 ```json
-{ "field": "alphaMissense", "range": ["#1a9850", "#ffffbf", "#d73027"] }
+{
+  "encoding": {
+    "color": {
+      "field": "alphaMissense",
+      "scale": { "range": ["#1a9850", "#ffffbf", "#d73027"] }
+    }
+  }
+}
 ```
 
-Every other field takes Mol\*'s colors, the MSA view's (`domain`), two fixed
-ones (`mappedChain`) or a fixed palette (`exon`), so its color object names the
-field alone. The launch refuses any other member on such a field, and any member
-a scale does not take, with a message naming it.
+- `plddt`, `clinvarPathogenicCount`: a threshold scale. `domain` is the cuts,
+  `range` one color more than cuts and `names` the intervals.
+- `hydrophobicity`, `alphaMissense`, `bFactor`: a linear scale. `range`,
+  `scheme`, `domainMin`, `domainMax`, `domainMid` and `names` (the two ends)
+  override it.
+- `chain`, `structure`, `exon`, `residueName`, `secondaryStructure`,
+  `moleculeType`, `mappedChain`, `alignmentDomain`: an ordinal scale. `domain`
+  lists the values to key, `range` colors them, `names` names them, and
+  `unknown` colors the rest in one "Other" row.
+- `legend.title` retitles the key, and `legend.missingLabel` renames its
+  no-value row.
 
-The `colorScheme` names older sessions and urls wrote still load:
-`plddt-confidence`, `chain-id`, `secondary-structure`, `hydrophobicity`,
-`residue-name`, `uncertainty`, `molecule-type`, `mapped-chain`, `alphamissense`,
-`clinvar` and `alignment-domains` become the fields above in that order, and
-`default` or an unknown name becomes `{}`.
+A member a scale does not take is refused with a message naming it; the host's
+softer rules show as notices in the view's banner.
+
+A 1.36 flat `color` object and the `colorScheme` names older sessions and urls
+wrote still load: `plddt-confidence`, `chain-id`, `secondary-structure`,
+`hydrophobicity`, `residue-name`, `uncertainty`, `molecule-type`,
+`mapped-chain`, `alphamissense`, `clinvar` and `alignment-domains` become the
+fields above in that order, and `default` or an unknown name becomes `{}`. What
+the lift converts, and what then looks different, is in
+[Upgrading from 1.x](per-residue-values.md#upgrading-from-1x).
 
 `alphaMissense` and `clinvarPathogenicCount` color by variant effect, one value
 per residue:
@@ -511,7 +536,7 @@ The values arrive after the structure is shown and only recolor it: a selection
 and the camera do not wait for them. The view's ready marker does, so a capture
 lands on the painted cartoon.
 
-`domain` colors by the domains an MSA view
+`alignmentDomain` colors by the domains an MSA view
 ([jbrowse-plugin-msaview](https://github.com/GMOD/jbrowse-plugin-msaview)) draws
 on its query row, such as NCBI CDD hits. In grammar-of-graphics terms:
 
@@ -915,11 +940,11 @@ return tup.locateResidues({ residues: { start: 248, end: 248 } })
   when an intron splits it; `locus` is the same codon as a 1-based locString,
   for `navToLocString`.
 - `exon` is the transcript's exon the codon sits in, numbered as the `exon`
-  color numbers it ([launch parameters](#color)), and `exonNumbering` says how:
-  `transcript` counts the gene's exons, `coding` counts coding exons alone, for
-  a feature with CDS rows and nothing else. A codon an intron splits also has
-  `codonExons`, every exon it spans, and `exon` is the one holding two of its
-  bases.
+  color numbers it ([launch parameters](#encoding-and-transform)), and
+  `exonNumbering` says how: `transcript` counts the gene's exons, `coding`
+  counts coding exons alone, for a feature with CDS rows and nothing else. A
+  codon an intron splits also has `codonExons`, every exon it spans, and `exon`
+  is the one holding two of its bases.
 
 `structure.locateGenomeRegion({ refName, start, end })` goes the other way: each
 transcript residue whose codon overlaps a 0-based half-open region, in

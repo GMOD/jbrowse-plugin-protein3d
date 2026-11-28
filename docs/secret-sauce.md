@@ -14,32 +14,37 @@ that build on it, ranked, with the reason each is or isn't worth doing yet.
 
 ## What already works this way
 
-**One color object per field, defined once.** `RESIDUE_COLORS` in
-`src/ProteinView/residueColors.ts` holds each per-residue field's color object,
-in jbrowse-components' grammar (a `field`, a `scale` and its members):
+**One color channel, one preset per field.** The view's color is JBrowse's
+`encoding: { color }` channel (a `field`, a `scale`, a `legend`), and
+`src/ProteinView/color/presets.ts` holds each residue field's defaults in the
+host's `FieldPreset` form:
 
 - `plddt`, a threshold scale over AlphaFold's four confidence bands, painted by
-  the alignment strip, its legend and the 1D confidence track. Mol\*'s own
-  `plddt-confidence` theme paints the 3D view in the same colors.
-- `hydrophobicity`, a linear Kyte-Doolittle ramp with `domainMid: 0`, painted by
-  the 3D theme (`kyteDoolittleColorTheme.ts`), its legend and the strip.
-- `alphaMissense`, a linear ramp with `domainMid: 0.5`, painted by the 3D theme,
-  its legend and the 1D protein view's track.
-- `clinvarPathogenicCount`, a threshold scale, painted by the 3D theme and its
-  legend.
-- `exon`, a categorical palette with no domain of its own: `exonColor` gives it
-  one value per exon of the structure's transcript and cycles the palette over
-  them, and the 3D theme (`exonColorTheme.ts`) and its legend paint through that
-  object. The exon numbers reach each structure through the placed-value
-  registry, like `alphaMissense`'s scores.
+  the alignment strip, its legend and the 1D confidence track, and in 3D by the
+  same scale.
+- `hydrophobicity`, a linear Kyte-Doolittle ramp with `domainMid: 0`;
+  `alphaMissense`, a linear ramp with `domainMid: 0.5`;
+  `clinvarPathogenicCount`, a threshold scale.
+- `residueName`, `secondaryStructure` and `moleculeType`, ordinal scales that
+  carry Mol\*'s own tables, held to them by a test; `chain`, `structure` and
+  `exon`, ordinal scales dealt from the host's row palette, first seen first;
+  `mappedChain`, a closed ordinal of mapped, ligand and other;
+  `alignmentDomain`, an ordinal filled from the connected MSA.
+- Any column a `lookup` step in `transform` joins on: a genome track's features
+  under each codon, or values the session gives per residue.
 
-`colorScale.ts` evaluates each of them. `UNIPROT_FEATURE_COLOR` is the
-categorical object over UniProt's feature types.
+A copy of the host's color code (`src/vendor/jbrowse-color`, synced by
+`pnpm sync-host-color`) resolves every scale, and `color/paint.ts` turns the
+resolved scale into colors: one painter for the 3D cartoon (through the Mol\*
+theme in `color/proteinColorTheme.ts`), the alignment strip's rows, the key and
+the sticks. A test holds the painter to the `@jbrowse/core` devDependency, color
+for color. `UNIPROT_FEATURE_COLOR` is the categorical object over UniProt's
+feature types.
 
-**The legend comes from the scale, not beside it.** The header's key is the
-active Mol\* theme's own `legend`, which the theme builds from its color object,
-and the strip legends come from the same objects that paint the cells. A new
-palette therefore can't ship with a key that disagrees with it.
+**The legend comes from the scale, not beside it.** The header's key is built
+from the resolved scale (`colorKeyOf` in `color/resolve.ts`), the same one that
+paints the cells, and the strip legends read it too. A new palette therefore
+can't ship with a key that disagrees with it.
 
 **Every cross-view link goes through the genome.** A structure hover reaches
 msaview as genome highlights, and an MSA hover reaches a structure through
@@ -55,35 +60,27 @@ failure threw an error, and a reader had no way to tell which view was right.
 
 ## Ideas, in the order worth doing
 
-### 1. Paint any genome track onto the structure
+### 1. Paint any genome track onto the structure (done)
 
-This is the one no other tool has. A JBrowse session already holds per-base data
-a structural biologist wants on the cartoon: phyloP conservation, gnomAD
-constraint, ClinVar density, a user's own bigWig. Two pieces of the path already
-exist:
+This was the idea no other tool has. A JBrowse session already holds per-base
+data a structural biologist wants on the cartoon: phyloP conservation, gnomAD
+constraint, ClinVar density, a user's own bigWig. A `lookup` step in the view's
+`transform` joins a track's features under each residue's codon, reduced by
+`mean`, `max`, `min` or `count`, and the color, a structure's `filter` or both
+read the column (`docs/per-residue-values.md`). The path:
 
 - the plugin fetches genome data through the host's `CoreGetFeatures` RPC
-  (`translateTranscripts.ts`);
-- the structure model maps each residue to its codon (`p2gCodon`).
+  (`trackScoresSource.ts`);
+- the structure model maps each residue to its codon (`p2gCodon`) and places the
+  column's values on the mapped entity.
 
-Sampling the track across each codon and taking one value per residue is the
-stat (mean, or max for a constraint score). The result is a per-residue array,
-drawn as an alignment-strip row with the track's own scale, and in 3D by a theme
-that looks the value up by Mol\* model id and `label_seq_id`.
-
-The hard part is the 3D theme. A Mol\* theme receives its data as serializable
-params, and per-residue arrays for every structure and every NMR model do not
-belong there. The theme should instead read from a registry the view owns, keyed
-by model id, as `interactionPosition` already keys hovers by model id. The strip
-row can ship first, since it needs none of that.
-
-That registry exists now. The `alphaMissense`, `clinvarPathogenicCount` and
-`domain` fields' themes (`placedValueRegistry.ts`) register each structure's
-per-residue values against its Mol\* models before a recolor, so a genome-track
-source needs its sampling and a theme provider, not a new mechanism. ClinVar
-already walks the genome half of the path: it reads NCBI's VCF over the
-transcript's codons (`clinVarSource.ts`) and places each residue's count through
-the alignment.
+The 3D theme reads those values from a registry the view owns, keyed by Mol\*
+model (`placedValueRegistry.ts`), because a Mol\* theme receives its data as
+serializable params and per-residue arrays for every structure and every NMR
+model do not belong there. A structure's `filter`, a selection over concrete
+`label_seq_id`s, takes the same values without the registry. The `lookup` step
+is the plugin's own; the host has none, and a later host `lookup` step on the
+mark display would let a JBrowse display read the same step.
 
 ### 2. Color the structure by the MSA's conservation
 
@@ -92,8 +89,8 @@ msaview's react-msaview already computes per-column conservation
 bridge `connectedHover` already walks for a hover, so conservation can reach the
 structure along the same genome path, never by column number (see
 `agent-docs/reference/genome-mapping.md` for why a column-number path is wrong).
-Once the registry from idea 1 exists, this is a second data source for it rather
-than a new mechanism.
+With the lookup step from idea 1 in place, this is a second kind of lookup
+source rather than a new mechanism.
 
 ### 3. A windowed hydropathy row
 
@@ -107,13 +104,13 @@ different stat from the per-residue strip.
 
 ### 4. Residue tracks as declared layers
 
-Once ideas 1–3 exist, the hardcoded `confidenceCells` / `hydrophobicityCells`
-and the `showAllFeatureTracks` switch generalize into a `residueTracks` field in
-`ProteinViewSpec`: each entry names a source, a stat and a scale, and the view
-draws it in the strip and offers it as a 3D color field. Wait until at least two
-real sources exist, so the shape comes from use rather than guesswork. A new
-optional snapshot field is safe on released hosts, but it is a public spec to
-maintain.
+Once ideas 2 and 3 exist, the hardcoded `confidenceCells` /
+`hydrophobicityCells` and the `showAllFeatureTracks` switch generalize into a
+`residueTracks` field in `ProteinViewSpec`: each entry names a source, a stat
+and a scale, and the view draws it in the strip and offers it as a 3D color
+field. Wait until at least two real sources exist, so the shape comes from use
+rather than guesswork. A new optional snapshot field is safe on released hosts,
+but it is a public spec to maintain.
 
 ### 5. An explicit column scale
 
@@ -138,10 +135,9 @@ time today, so the gain is small against a real design problem.
   main (`docs/testing.md`), counting pixels per band; the 2026-09-25 check found
   two configs that tsc, lint and unit tests passed but that showed the track as
   an error.
-- **Color field names are persisted.** A session saves the view's `color`
-  object, so rename no field; map it to a new Mol\* theme instead, as
-  `hydrophobicity` maps to `kyte-doolittle`. A session from before `color` saved
-  a `colorScheme` name, which `colorOfScheme` lifts.
+- **Color field names are persisted.** A session saves the view's `encoding` and
+  `transform`, so rename no field or column; lift the old name instead, as
+  `liftColor` lifts a 1.36 flat `color` and a `colorScheme` name.
 - **Mol\* themes register per plugin.** `registerColorThemes` runs for every
   view's plugin, and a name missing from the registry paints grey silently.
 - **Modified residues need the canonical sequence.** Mol\* codes MSE and TPO as

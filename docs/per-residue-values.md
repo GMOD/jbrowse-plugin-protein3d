@@ -1,12 +1,69 @@
 # Per-residue values: color a structure by data
 
-The view's `color` takes two fields that paint any number onto a residue. Both
-follow the live model: a new track, stat or scale recolors the structure.
+The view's color is JBrowse's own color channel, `encoding: { color }`, the
+spelling a JBrowse track display takes: a `field`, a `scale` that turns its
+values into colors, and a `legend`. A field is one of the view's own residue
+properties (`plddt`, `hydrophobicity`, `chain`, ...; see
+[launching](launching.md#encoding-and-transform)) or a column that a `transform`
+joined onto the residues.
 
-- **In:** a genome track, or numbers a session gives per residue
+- **In:** a genome track under each residue's codon, or values a session gives
+  per residue, joined by a `lookup` step
 - **Out:** the cartoon colored by one value per residue, with a legend
 
-## `track`: a genome track under each codon
+The `lookup` step is this plugin's own. It is not Vega-Lite's `lookup`, which
+joins one table to another by key; this one joins a genome track's features, or
+a session's values, onto the structure's residues. The host has no `lookup` step
+yet, so a JBrowse display will not read these steps.
+
+Both parts follow the live model: a new track, reduction or scale recolors the
+structure.
+
+## Highlight named residues
+
+The common case is a handful of residues a figure marks. Give each one a name,
+color the names, and let every other residue fall into one row of the key:
+
+```jsonc
+{
+  "type": "ProteinView",
+  "gene": "KRAS",
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "values": { "12": "Residue 12", "60": "Switch II", "61": "Switch II" },
+      },
+      "fields": ["value"],
+    },
+  ],
+  "encoding": {
+    "color": {
+      "field": "value",
+      "scale": {
+        "domain": ["Residue 12", "Switch II"],
+        "range": ["#d1007a", "#3f8fa6"],
+        "invalid": "#d9dde3",
+      },
+      "legend": { "title": "KRAS G12C", "missingLabel": "KRAS" },
+    },
+  },
+}
+```
+
+- `values` is keyed by 1-based position in the transcript's protein.
+- A column of names paints through an ordinal scale, so `scale.type` is not
+  needed. `domain` lists the names in key order and `range` gives each its
+  color.
+- `invalid` is the color of a residue of the mapped chain that has no value,
+  here all of KRAS but the three residues named. `legend.missingLabel` names
+  that row in the key; without it the row reads "No value".
+- Other chains and ligands are not part of the field. They keep a fixed grey
+  that `invalid` does not change, and the key has no row for them.
+
+## One track under each codon
+
+Join the genome track with a `lookup`, then color by the column it makes:
 
 ```jsonc
 {
@@ -18,66 +75,231 @@ follow the live model: a new track, stat or scale recolors the structure.
       "connectedViewId": "lgv-1",
     },
   ],
-  "color": {
-    "field": "track",
-    "trackId": "brca1-sge-residue-mean",
-    "stat": "mean", // mean | max | min over the codon's three bases, or count
-    "scale": "threshold",
-    "domain": [-1.328, -0.748],
-    "range": ["#d7191c", "#fdae61", "#abd9e9"],
-    "labels": ["abnormal", "intermediate", "normal"],
-    "title": "BRCA1 SGE residue mean",
+  "transform": [
+    {
+      "type": "lookup",
+      "from": { "trackId": "brca1-sge-residue-mean" },
+      "ops": [{ "op": "mean", "field": "score", "as": "sge" }],
+    },
+  ],
+  "encoding": {
+    "color": {
+      "field": "sge",
+      "scale": {
+        "type": "threshold",
+        "domain": ["-1.328", "-0.748"],
+        "range": ["#d7191c", "#fdae61", "#abd9e9"],
+        "names": ["abnormal", "intermediate", "normal"],
+      },
+      "legend": { "title": "BRCA1 SGE residue mean" },
+    },
   },
 }
 ```
 
-- The track is any session or config track on the genome view's assembly: a
+On a launch, `encoding` and `transform` sit beside `structures`. The view saves
+them in a session as written. The menu entry **Genome track...** in the header's
+palette menu writes the same two members.
+
+## Reference
+
+### The `lookup` step: a genome track
+
+```jsonc
+{
+  "type": "lookup",
+  "from": {
+    "trackId": "clinvar-vcf",
+    "filter": [{ "field": "FILTER", "equal": "PASS" }],
+  },
+  "ops": [
+    { "op": "max", "field": "INFO.AF", "as": "af" },
+    { "op": "count", "as": "variants" },
+  ],
+}
+```
+
+- `from.trackId` is any session or config track on the genome view's assembly: a
   bigWig or bedGraph, a feature track, or a variant track. Where features
   overlap a base, the highest score counts.
-- A residue none of whose bases has a score stays grey, and so do the other
-  chains and the ligands. The legend then ends in a grey "No value" swatch:
-  after the gradient's ends under a linear scale, while something drawn is grey,
-  and as the last row of a threshold scale's key always.
-- `scoreField` names what to read in place of `score`, spelled as
-  jbrowse-components' variant displays name a record field: `INFO.AF`, `QUAL`,
-  or `INFO.AF.1` for one allele. A VCF record has no `score`, so a variant track
-  needs one, or `count`. A list, which is what a multi-allelic site's `INFO.AF`
-  holds, gives its highest number, the same rule as overlapping features; a
-  `jexl:` expression is refused.
-- `stat: "count"` paints how many features fall on each residue's codon, and
-  reads no value, so it refuses a `scoreField`. A feature counts once on every
-  residue whose codon it touches: a deletion across a codon boundary changes
-  both residues. A VCF indel's first base is the padding base VCF writes before
-  the event, unchanged, so where every alternate allele keeps it the record
-  reads from the base after, for a count and a score alike: a 1-bp deletion of a
+- Each entry of `ops` makes one column, reducing the features under a residue's
+  codon. `op` is `mean`, `max`, `min` or `count`. `field` names what to read, in
+  place of `score`, spelled as jbrowse-components' variant displays name a
+  record field: `INFO.AF`, `QUAL`, or `INFO.AF.1` for one allele. A VCF record
+  has no `score`, so a variant track needs a `field`, or `count`. A list, which
+  is what a multi-allelic site's `INFO.AF` holds, gives its highest number, the
+  same rule as overlapping features. A `jexl:` expression is refused.
+- `as` names the column. Without it the column is the op and the field with dots
+  made underscores, `max_INFO_AF`, or `count`.
+- `op: "count"` paints how many features fall on each residue's codon, and reads
+  no value, so it refuses a `field`. A feature counts once on every residue
+  whose codon it touches: a deletion across a codon boundary changes both
+  residues. A VCF indel's first base is the padding base VCF writes before the
+  event, unchanged, so where every alternate allele keeps it the record reads
+  from the base after, for a count and a score alike: a 1-bp deletion of a
   codon's leftmost base counts on that codon, not also on the neighbour holding
   the padding base. An insertion, whose REF is the padding base alone, counts on
   that base's residue. A residue no feature falls on reads **0**, not grey,
   because the request searched every codon of the transcript, so no feature is
   an observed zero, not a missing value.
-- `filter` keeps only the features every predicate passes, for a count and a
-  score alike. It is the structure `filter`'s grammar, Vega-Lite's field
-  predicates, over feature fields named as `scoreField` names them:
+- `from.filter` keeps only the features every predicate passes, for a count and
+  a score alike. It is the structure `filter`'s grammar, Vega-Lite's field
+  predicates, over feature fields named as `field` names them:
   `{ "field": "FILTER", "equal": "PASS" }`,
   `{ "field": "INFO.AF", "gte": 0.01 }`. A predicate takes `equal`, `oneOf`,
   `lt`, `lte`, `gt`, `gte` or `range`. A list field passes `equal` and `oneOf`
-  when any entry does; the bounds test the number `scoreField` would read, a
-  list's highest. A feature without the field passes nothing. A `jexl:`
-  expression is refused, as for `scoreField`.
+  when any entry does; the bounds test the number a `field` would read, a list's
+  highest. A feature without the field passes nothing.
 - A track that leaves the structure grey says so beside the structure's label:
   no features under the transcript's coding bases at all (which a count would
   otherwise paint as all zeros, though a VCF missing the chromosome looks the
   same), features that carry no number in `score` or the named field, or
   features none of which passes `filter`.
-- `scale: "linear"` is the default: light to dark over the 2nd to 98th
-  percentile of the scores. `domainMin`, `domainMax`, `domainMid` and `range`
-  override it, each end independently.
-- `scale: "threshold"` needs `domain` (ascending cuts) and `range` (one color
-  more than cuts). A score on a cut takes the interval above.
-- The menu entry **Genome track...** in the header's palette menu sets the same
-  object.
 
-### Worked example: BRCA1 saturation genome editing
+A lookup column's legend is titled by what a residue shows, such as
+`ClinVar VCF (max INFO.AF per codon)`, unless `legend.title` is written.
+
+### The `lookup` step: values in the session
+
+```jsonc
+{
+  "type": "lookup",
+  "from": { "values": { "248": -2.1, "273": -1.8 } },
+  "fields": ["value"],
+}
+```
+
+```jsonc
+{
+  "type": "lookup",
+  "from": {
+    "values": [
+      { "position": 248, "dms": -2.1, "abundance": 0.4 },
+      { "position": 273, "dms": -1.8 },
+    ],
+    "key": "position",
+  },
+  "fields": ["dms", "abundance"],
+}
+```
+
+- Positions are 1-based and count on the transcript's protein.
+- An object keyed by position gives one column, named by the one entry of
+  `fields`. Rows give several: each row names its `position` and the columns it
+  has values for, and `key` is always `"position"`.
+- A value is a number or a name. A column with any name paints through an
+  ordinal scale, and a column of numbers through a linear one.
+- A residue the values leave out has no value.
+
+### The scale
+
+`scale` is the host's: `type`, `domain`, `range`, `names`, `scheme`, `reverse`,
+`domainMin`, `domainMax`, `domainMid`, `unknown` and `invalid`. The view reads
+the host's rules, and tells you in the view's banner where one is not met. A
+lookup column's own scale is linear for numbers and ordinal for names, so
+`scale` can be left out.
+
+- **`linear`**: viridis over the data's extremes by default. `domainMin`,
+  `domainMax`, `domainMid`, `range` or `scheme` override it, each end
+  independently. `names` names the two ends in the key, `domainMin`'s then
+  `domainMax`'s.
+- **`threshold`**: `domain` gives ascending cuts, as strings, and `range` one
+  color more than cuts. A value on a cut takes the interval above. `names` names
+  the intervals, and `legend.descending` lists the highest first.
+- **`ordinal`**: `domain` lists the names to key, in order, and `range` gives
+  each a color. A name `domain` leaves out is dealt the next color of the row
+  palette, first seen first, or the `unknown` color when one is written, in one
+  shared "Other" row of the key.
+- **`invalid`** is the color of a residue with no value, on every scale type.
+- `log` and `symlog` paint as linear, ordinal `scheme` is ignored and
+  `domainQuantile` is not read, each with a notice. They will arrive with the
+  host's own support.
+
+### The no-value row
+
+A residue the field is defined for that has no value takes the `invalid` color,
+else a fixed grey. The key then ends in a row for it, named by
+`legend.missingLabel`, else "No value". The row appears when:
+
+- `invalid` is written, or
+- a drawn residue has no value: a mapped residue the column places nothing on,
+  or one the structure itself gives nothing for, such as `X` under
+  `hydrophobicity`.
+
+A residue the field says nothing about is not in that row: another chain under a
+column the transcript places, or a ligand under `hydrophobicity` or
+`secondaryStructure`. It keeps the grey `#cccccc`.
+
+### Several lookups in one view
+
+`transform` takes any number of steps. Each adds its columns, any of which the
+color or a structure's `filter` reads:
+
+```jsonc
+{
+  "transform": [
+    {
+      "type": "lookup",
+      "from": { "trackId": "clinvar-vcf" },
+      "ops": [{ "op": "max", "field": "INFO.AF", "as": "af" }],
+    },
+    {
+      "type": "lookup",
+      "from": { "trackId": "phyloP" },
+      "ops": [{ "op": "mean", "as": "conservation" }],
+    },
+  ],
+  "encoding": { "color": { "field": "conservation" } },
+}
+```
+
+- Two steps may not give the same column name. The view refuses it and names
+  both steps; give one of them another name with `as` or `fields`.
+- A column may not take the name of one of the view's own fields (`plddt`,
+  `chain`, `structure`, ...).
+- Only the columns the color and the filters read are fetched.
+
+### Filter a structure by a column
+
+A structure's `filter` reads a lookup column as it reads `residue` or `chain`:
+
+```jsonc
+{
+  "structures": [
+    {
+      "pdbId": "1tup",
+      "filter": [{ "field": "af", "gte": 0.01 }],
+    },
+  ],
+  "transform": [
+    {
+      "type": "lookup",
+      "from": { "trackId": "clinvar-vcf" },
+      "ops": [{ "op": "max", "field": "INFO.AF", "as": "af" }],
+    },
+  ],
+}
+```
+
+- The structure draws the residues of the mapped chain whose `af` is at least
+  0.01. A residue with no value passes no test, so the other chains and the
+  ligands are not drawn either.
+- A column takes the operators a feature field does, numbers or names: `equal`,
+  `oneOf`, `lt`, `lte`, `gt`, `gte`, `range`.
+- The structure draws every residue its other predicates admit until the
+  column's values arrive, then narrows. Session highlights and alignment sites
+  follow the same residues. The view's ready marker waits for the values.
+- A filter on a column the view has no lookup for is refused with the reason,
+  and so is a `setColor` that drops a column a structure's filter reads.
+
+### Color by structure
+
+`structure` is one of the view's own fields. It colors each structure of a view
+that holds several in a color of its own, named by the structure's label in the
+key. The color follows the structure, not its place in the view: adding or
+removing another structure leaves it alone.
+
+## Worked example: BRCA1 saturation genome editing
 
 `BRCA1.sge.residue_mean.bw` carries each residue's mean missense score on all
 three of its codon bases, loss of function negative. Add it as a session track
@@ -100,11 +322,12 @@ and color 1T15 by the published cuts:
 }
 ```
 
-Against NM_007294.4 the track places 325 residues, 210 of them on 1T15 chain A.
+With the `transform` and `encoding` of [one track](#one-track-under-each-codon)
+against NM_007294.4 the track places 325 residues, 210 of them on 1T15 chain A.
 R1699 (-1.77), A1708 (-1.43) and S1655 (-1.53) fall below -1.328 and draw red;
 M1775 (-0.82) draws orange.
 
-### Worked example: a variant track counted per residue
+## Worked example: a variant track counted per residue
 
 A cohort VCF (Dog10K, a TCGA mutation set, gnomAD) carries no `score`. NCBI's
 ClinVar VCF stands in for one here; its records name `7`, not `chr7`, which the
@@ -127,25 +350,34 @@ assembly's aliases resolve. Add it as a session track:
 }
 ```
 
-Colored by `mean`, BRAF's AlphaFold model (P15056, against ENST00000646891.2)
-stays grey and its label says why:
+Colored by a `mean` of `score`, BRAF's AlphaFold model (P15056, against
+ENST00000646891.2) stays grey and its label says why:
 
 > Track "clinvar-vcf"'s 1095 features under this transcript carry no number in
-> score; name the field to read with scoreField, such as INFO.AF, or count the
-> features with stat "count"
+> score; name the field to read in ops, such as { op: "max", field: "INFO.AF" },
+> or count the features with op "count"
 
 Count the records under each codon instead:
 
 ```jsonc
 {
-  "color": {
-    "field": "track",
-    "trackId": "clinvar-vcf",
-    "stat": "count",
-    "scale": "threshold",
-    "domain": [1, 3, 10],
-    "range": ["#f7f7f7", "#fcae91", "#fb6a4a", "#a50f15"],
-    "labels": ["none", "1–2", "3–9", "10 or more"],
+  "transform": [
+    {
+      "type": "lookup",
+      "from": { "trackId": "clinvar-vcf" },
+      "ops": [{ "op": "count" }],
+    },
+  ],
+  "encoding": {
+    "color": {
+      "field": "count",
+      "scale": {
+        "type": "threshold",
+        "domain": ["1", "3", "10"],
+        "range": ["#f7f7f7", "#fcae91", "#fb6a4a", "#a50f15"],
+        "names": ["none", "1–2", "3–9", "10 or more"],
+      },
+    },
   },
 }
 ```
@@ -158,21 +390,23 @@ To color by a number the records carry, name it and pick how a codon reduces:
 
 ```jsonc
 {
-  "color": {
-    "field": "track",
-    "trackId": "clinvar-vcf",
-    "stat": "max",
-    "scoreField": "INFO.AF_EXAC",
-  },
+  "transform": [
+    {
+      "type": "lookup",
+      "from": { "trackId": "clinvar-vcf" },
+      "ops": [{ "op": "max", "field": "INFO.AF_EXAC" }],
+    },
+  ],
+  "encoding": { "color": { "field": "max_INFO_AF_EXAC" } },
 }
 ```
 
 Only records ExAC saw carry `AF_EXAC`, so 113 residues take a value, up to 0.21,
-and V600 reads 0.00002; the rest stay grey. The legend titles each by what a
-residue shows: `ClinVar VCF (features per codon)` and
+and V600 reads 0.00002; the rest take the no-value row. The legend titles each
+by what a residue shows: `ClinVar VCF (features per codon)` and
 `ClinVar VCF (max INFO.AF_EXAC per codon)`.
 
-### Worked example: counting only the calls that pass
+## Worked example: counting only the calls that pass
 
 A callset's FILTER column says which records its caller trusts, and a count
 reads every record unless told otherwise. On Dog10K's slice under canine SOD1
@@ -182,12 +416,17 @@ Count the passing calls alone:
 
 ```jsonc
 {
-  "color": {
-    "field": "track",
-    "trackId": "dog10k-vcf",
-    "stat": "count",
-    "filter": [{ "field": "FILTER", "equal": "PASS" }],
-  },
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "trackId": "dog10k-vcf",
+        "filter": [{ "field": "FILTER", "equal": "PASS" }],
+      },
+      "ops": [{ "op": "count" }],
+    },
+  ],
+  "encoding": { "color": { "field": "count" } },
 }
 ```
 
@@ -200,12 +439,47 @@ filters writes `.` everywhere and passes nothing: the label then says no feature
 passed. The legend names the filter, for a track named `Dog10K VCF`:
 `Dog10K VCF (features per codon where FILTER = PASS)`.
 
-## `values`: numbers in the session
+## Upgrading from 1.x
 
-```jsonc
-{ "color": { "field": "values", "values": { "248": -2.1, "273": -1.8 } } }
-```
+A 1.36 flat `color` still loads: the view lifts it to the spelling above when it
+reads a session, a launch spec or a `setColor` call, and a `colorScheme` name
+becomes its field. A session saved after the upgrade holds the new spelling and
+does not load in 1.36.
 
-`values` is a list (entry `i` is residue `i + 1`) or an object keyed by residue
-number. Residues count on the transcript's protein. The scale options are
-`track`'s.
+What the lift converts:
+
+- `{ "field": "track", "trackId", "stat", "scoreField", "filter" }` becomes a
+  `lookup` step with `ops: [{ op: stat, field: scoreField }]`, and the color's
+  `field` the column it makes (`mean_score`, `max_INFO_AF`, `count`).
+- `{ "field": "values", "values" }` becomes a `lookup` step keyed by position,
+  with the column `value`. A list becomes the object keyed by 1-based position.
+- `scale: "linear"` or `"threshold"` becomes `scale.type`; `domain`, `range`,
+  `domainMin`, `domainMax` and `domainMid` move under `scale`; `labels` becomes
+  `scale.names`; `title` becomes `legend.title`. A reversed linear (`domainMin`
+  above `domainMax`) becomes ordered ends with `reverse: true`.
+- `"field": "domain"` becomes `alignmentDomain`.
+
+A 1.36 highlighter that codes residues as numbers and cuts them with a threshold
+still loads and paints as it did. Rewrite it as the
+[highlighter above](#highlight-named-residues), which names the residues and
+needs no codes.
+
+What looks different:
+
+- A linear ramp's open ends follow the data's extremes. 1.36 trimmed them to the
+  2nd to 98th percentile of the scores and rounded, so mixed-sign track scores
+  move their ends.
+- A genome track and session values ramp through viridis. A genome-track
+  threshold the dialog writes samples the default ramp in place of red to blue.
+- `chain` takes the host's row palette, and `bFactor` ramps through viridis over
+  the data, where Mol\* painted its own.
+- `residueName` and `secondaryStructure` take Mol\*'s tables without its
+  lightness and saturation adjustment, and secondary structure's ligands are
+  grey.
+- A pLDDT exactly on 50, 70 or 90 takes the band above in 3D.
+- A threshold with written cuts loses the preset's interval names.
+- Exons are dealt in exon order over the host's row palette and its re-lit laps.
+- The key's "No value" row covers only mapped residues with no value, and
+  `legend.missingLabel` renames it.
+- A view's lookup columns may not share a name, and none may take the name of a
+  view field.
