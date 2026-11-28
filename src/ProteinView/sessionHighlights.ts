@@ -262,7 +262,6 @@ async function drawHighlights({
      * chain; a highlight on a residue it leaves out would otherwise draw
      * spheres in empty space */
     filter?: StructureFilter
-    /** the residues the filter's lookup columns pass */
     columns?: ColumnResidues
   }[]
 }) {

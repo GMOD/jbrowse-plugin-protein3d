@@ -51,7 +51,6 @@ async function drawSiteSticks({
     chains?: readonly string[]
     /** which of those residues are drawn, when it draws part of a chain */
     filter?: StructureFilter
-    /** the residues the filter's lookup columns pass */
     columns?: ColumnResidues
   }[]
 }) {

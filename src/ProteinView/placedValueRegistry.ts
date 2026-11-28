@@ -53,7 +53,6 @@ export function carriesConfidence(model: Model) {
 
 const structureIds = new WeakMap<Model, string>()
 
-/** The view's own id for the structure each of these models belongs to. */
 export function registerStructureId(
   structure: Structure,
   id: string | undefined,

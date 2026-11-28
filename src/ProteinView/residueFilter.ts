@@ -114,25 +114,15 @@ function allOf(MS: Builder, tests: Expression[]) {
       : MS.core.logic.and(tests)
 }
 
-/** The predicates that read a lookup column, not a field Mol* holds. */
 export function columnPredicates(filter: StructureFilter | undefined) {
   return (filter ?? []).filter(predicate => !isField(predicate.field))
 }
 
-/**
- * The residues of one entity that pass every predicate over lookup columns.
- * The entity's residues carry the columns, so a residue passes only where
- * every column has a value and the value passes.
- */
 export interface ColumnResidues {
   entityId: string
   labelSeqIds: ReadonlySet<number>
 }
 
-/**
- * The residues of the mapped entity a filter's column predicates pass, given
- * each column's values placed on it; none where a column has no values.
- */
 export function residuesPassingColumns(
   filter: StructureFilter | undefined,
   entityId: string,

@@ -133,7 +133,6 @@ export const DRAWN_CHAINS_POLYMER = 'Polymer, drawn chains'
 export interface DrawnResidues {
   chains?: readonly string[]
   filter?: StructureFilter
-  /** the residues the filter's lookup columns pass, once those are placed */
   columns?: ColumnResidues
 }
 
@@ -143,8 +142,6 @@ const DRAWN_KIND_TAGS = {
   ligand: 'jbrowse-drawn-ligand',
 } as const
 
-/** Which of the preset's components a cell draws, by its type while it is the
- * preset's own and by the tag `drawOnlyPart` left once it was narrowed. */
 function drawnKind(cell: StateObjectCell) {
   const { type } = cell.transform.params ?? {}
   return type?.name === 'static'
@@ -348,12 +345,6 @@ async function drawOnlyPart(
   await update.commit()
 }
 
-/**
- * Narrow what each structure draws to the residues its filter's lookup
- * columns pass, which are known once the columns' values are placed on the
- * mapped entity: the load drew every residue its chains and other predicates
- * admit.
- */
 export function drawOnlyColumnResidues({
   plugin,
   structures,
