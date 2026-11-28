@@ -1,0 +1,422 @@
+import { isCssColor } from '@jbrowse/core/util/colorBits'
+
+import { isRecord } from '../../LaunchProteinView/utils/isRecord'
+import {
+  COLOR_SCALES,
+  colorNotices as hostColorNotices,
+} from '../../vendor/jbrowse-color/colorScale'
+import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
+import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
+import { PROTEIN_FIELDS, isProteinField } from './presets'
+
+import type {
+  ColorSlots,
+  FieldPresets,
+} from '../../vendor/jbrowse-color/colorScale'
+import type { FeatureFilter } from '../featureFields'
+
+export const LOOKUP_OPS = ['mean', 'max', 'min', 'count'] as const
+
+export type LookupOp = (typeof LOOKUP_OPS)[number]
+
+/**
+ * One reduction of the features under a residue's codon: `count` counts
+ * them, the others reduce their `field`, `score` unless named, a list-valued
+ * field read as its highest entry. The column is `as`, else the op and the
+ * field joined by `_`, the field's dots made `_`, or `count`.
+ */
+export interface LookupAggregate {
+  op: LookupOp
+  field?: string
+  as?: string
+}
+
+/** Joins a genome track's features under each residue's codon. */
+export interface TrackLookup {
+  type: 'lookup'
+  from: { trackId: string; filter?: FeatureFilter }
+  ops: readonly LookupAggregate[]
+}
+
+/**
+ * Joins numbers a session gives by 1-based transcript position: one column
+ * as an object keyed by position, or several as rows with a `position`.
+ */
+export interface ValuesLookup {
+  type: 'lookup'
+  from:
+    | { values: Readonly<Record<string, number>> }
+    | { values: readonly Readonly<Record<string, number>>[]; key: 'position' }
+  fields: readonly string[]
+}
+
+export type LookupStep = TrackLookup | ValuesLookup
+
+/** The view's color: its `encoding.color` channel and the lookups it reads. */
+export interface ColorSetting {
+  encoding: { color?: ColorSlots }
+  transform: readonly LookupStep[]
+}
+
+export const DEFAULT_COLOR_SETTING: ColorSetting = {
+  encoding: {},
+  transform: [],
+}
+
+export function isTrackLookup(step: LookupStep): step is TrackLookup {
+  return 'trackId' in step.from
+}
+
+export function aggregateColumn({ op, field = 'score', as }: LookupAggregate) {
+  return (
+    as ?? (op === 'count' ? 'count' : `${op}_${field.replaceAll('.', '_')}`)
+  )
+}
+
+/** The residue columns a lookup adds, each with the step and reduction behind it. */
+export type LookupColumn =
+  | {
+      kind: 'track'
+      name: string
+      step: TrackLookup
+      aggregate: LookupAggregate
+    }
+  | { kind: 'values'; name: string; step: ValuesLookup }
+
+export function lookupColumns(
+  transform: readonly LookupStep[],
+): LookupColumn[] {
+  return transform.flatMap((step): LookupColumn[] =>
+    isTrackLookup(step)
+      ? step.ops.map(aggregate => ({
+          kind: 'track',
+          name: aggregateColumn(aggregate),
+          step,
+          aggregate,
+        }))
+      : step.fields.map(name => ({ kind: 'values', name, step })),
+  )
+}
+
+/** The lookup column the color reads, if its field names one. */
+export function colorColumn({ encoding, transform }: ColorSetting) {
+  const field = encoding.color?.field
+  return field === undefined
+    ? undefined
+    : lookupColumns(transform).findLast(column => column.name === field)
+}
+
+/** A values lookup's `column` by 0-based transcript position. */
+export function valuesByPosition(step: ValuesLookup, column: string) {
+  const byPosition = new Map<number, number>()
+  const { from } = step
+  if ('key' in from) {
+    for (const row of from.values) {
+      const position = row[from.key]
+      const value = row[column]
+      if (position !== undefined && value !== undefined) {
+        byPosition.set(position - 1, value)
+      }
+    }
+  } else if (step.fields[0] === column) {
+    for (const [position, value] of Object.entries(from.values)) {
+      byPosition.set(Number(position) - 1, value)
+    }
+  }
+  return byPosition
+}
+
+function isFiniteNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isPosition(key: string) {
+  return Number.isInteger(Number(key)) && Number(key) >= 1
+}
+
+function listProblems(
+  value: unknown,
+  where: string,
+  accepts: (entry: unknown) => boolean,
+  kind: string,
+) {
+  return value === undefined || (Array.isArray(value) && value.every(accepts))
+    ? []
+    : [`${where} is a list of ${kind}`]
+}
+
+function isColor(value: unknown) {
+  return typeof value === 'string' && isCssColor(value)
+}
+
+const SCALE_MEMBERS: Record<string, [(value: unknown) => boolean, string]> = {
+  type: [
+    v => COLOR_SCALES.some(s => s === v),
+    `one of ${COLOR_SCALES.join(', ')}`,
+  ],
+  scheme: [
+    v => COLOR_SCHEMES.some(s => s === v),
+    `one of ${COLOR_SCHEMES.join(', ')}`,
+  ],
+  reverse: [v => typeof v === 'boolean', 'true or false'],
+  domainMin: [isFiniteNumber, 'a number'],
+  domainMax: [isFiniteNumber, 'a number'],
+  domainMid: [isFiniteNumber, 'a number'],
+  domainQuantile: [isFiniteNumber, 'a number'],
+  unknown: [v => v === '' || isColor(v), 'a CSS color'],
+  invalid: [isColor, 'a CSS color'],
+}
+
+function scaleProblems(scale: unknown) {
+  return scale === undefined
+    ? []
+    : !isRecord(scale) || Array.isArray(scale)
+      ? ['encoding.color.scale is an object, such as { type: "linear" }']
+      : [
+          ...listProblems(
+            scale.domain,
+            'encoding.color.scale.domain',
+            v => typeof v === 'string' || isFiniteNumber(v),
+            'strings or numbers',
+          ),
+          ...listProblems(
+            scale.range,
+            'encoding.color.scale.range',
+            isColor,
+            'CSS colors',
+          ),
+          ...listProblems(
+            scale.names,
+            'encoding.color.scale.names',
+            v => typeof v === 'string',
+            'strings',
+          ),
+          ...Object.entries(scale).flatMap(([key, value]) => {
+            const member = SCALE_MEMBERS[key]
+            return value === undefined ||
+              ['domain', 'range', 'names'].includes(key)
+              ? []
+              : !member
+                ? [`encoding.color.scale.${key} is not a member of a scale`]
+                : member[0](value)
+                  ? []
+                  : [`encoding.color.scale.${key} is ${member[1]}`]
+          }),
+        ]
+}
+
+function legendProblems(legend: unknown) {
+  return legend === undefined
+    ? []
+    : !isRecord(legend) || Array.isArray(legend)
+      ? ['encoding.color.legend is an object, such as { title: "pLDDT" }']
+      : [
+          ...(legend.title === undefined || typeof legend.title === 'string'
+            ? []
+            : ['encoding.color.legend.title is a string']),
+          ...(legend.descending === undefined ||
+          typeof legend.descending === 'boolean'
+            ? []
+            : ['encoding.color.legend.descending is true or false']),
+        ]
+}
+
+function channelProblems(color: unknown) {
+  return color === undefined
+    ? []
+    : !isRecord(color) || Array.isArray(color)
+      ? ["encoding.color is an object, such as { field: 'alphaMissense' }"]
+      : [
+          ...(color.field === undefined || typeof color.field === 'string'
+            ? []
+            : ['encoding.color.field is a string']),
+          ...(color.value === undefined || isColor(color.value)
+            ? []
+            : ['encoding.color.value is a CSS color']),
+          ...scaleProblems(color.scale),
+          ...legendProblems(color.legend),
+        ]
+}
+
+function aggregateProblems(aggregate: unknown, where: string) {
+  return !isRecord(aggregate)
+    ? [`${where} is an object, such as { op: 'max', field: 'INFO.AF' }`]
+    : [
+        ...(LOOKUP_OPS.some(op => op === aggregate.op)
+          ? []
+          : [`${where}.op is one of ${LOOKUP_OPS.join(', ')}`]),
+        ...(aggregate.field === undefined || isFeatureFieldName(aggregate.field)
+          ? []
+          : [
+              `${where}.field is a field name such as INFO.AF, not a jexl: expression`,
+            ]),
+        ...(aggregate.op === 'count' && aggregate.field !== undefined
+          ? [`${where}.field is refused: count counts features and reads none`]
+          : []),
+        ...(aggregate.as === undefined ||
+        (typeof aggregate.as === 'string' && aggregate.as !== '')
+          ? []
+          : [`${where}.as is a column name`]),
+      ]
+}
+
+function valuesProblems(
+  from: Record<string, unknown>,
+  fields: unknown,
+  where: string,
+) {
+  const { values } = from
+  const fieldList = Array.isArray(fields) ? fields : []
+  return [
+    ...(Array.isArray(fields) &&
+    fields.length > 0 &&
+    fields.every(f => typeof f === 'string' && f !== '')
+      ? []
+      : [`${where}.fields is a list of column names`]),
+    ...(Array.isArray(values)
+      ? [
+          ...(from.key === 'position'
+            ? []
+            : [`${where}.from.key is "position" for rows of values`]),
+          ...(values.every(
+            row =>
+              isRecord(row) &&
+              Number.isInteger(row.position) &&
+              Number(row.position) >= 1 &&
+              Object.values(row).every(isFiniteNumber),
+          )
+            ? []
+            : [
+                `${where}.from.values is a list of rows of numbers, each with a 1-based position`,
+              ]),
+        ]
+      : isRecord(values)
+        ? [
+            ...(fieldList.length === 1
+              ? []
+              : [
+                  `${where}.fields names one column for values keyed by position; give rows for several`,
+                ]),
+            ...(Object.entries(values).every(
+              ([key, v]) => isPosition(key) && isFiniteNumber(v),
+            )
+              ? []
+              : [
+                  `${where}.from.values is numbers keyed by 1-based transcript position`,
+                ]),
+          ]
+        : [`${where}.from.values is numbers keyed by position, or rows`]),
+  ]
+}
+
+function stepProblems(step: unknown, i: number) {
+  const where = `transform[${i}]`
+  return !isRecord(step) || step.type !== 'lookup' || !isRecord(step.from)
+    ? [`${where} is a lookup step, { type: 'lookup', from, ops or fields }`]
+    : step.from.trackId !== undefined
+      ? [
+          ...(typeof step.from.trackId === 'string' && step.from.trackId !== ''
+            ? []
+            : [`${where}.from.trackId is a track id`]),
+          ...(step.from.filter === undefined
+            ? []
+            : featureFilterProblems(step.from.filter, `${where}.from.filter`)),
+          ...(Array.isArray(step.ops) && step.ops.length > 0
+            ? step.ops.flatMap((aggregate, j) =>
+                aggregateProblems(aggregate, `${where}.ops[${j}]`),
+              )
+            : [
+                `${where}.ops is a list of reductions, such as [{ op: 'max' }]`,
+              ]),
+        ]
+      : valuesProblems(step.from, step.fields, where)
+}
+
+/**
+ * What makes a setting unpaintable, one line each: a member of the wrong
+ * type, a color that is no CSS color, a lookup missing its source. Empty
+ * when nothing is.
+ */
+export function settingRefusals(setting: {
+  encoding?: unknown
+  transform?: unknown
+}) {
+  const { encoding, transform } = setting
+  return [
+    ...(encoding === undefined
+      ? []
+      : !isRecord(encoding) || Array.isArray(encoding)
+        ? ['encoding is an object, such as { color: { field: "plddt" } }']
+        : channelProblems(encoding.color)),
+    ...(transform === undefined
+      ? []
+      : Array.isArray(transform)
+        ? transform.flatMap(stepProblems)
+        : ['transform is a list of lookup steps']),
+  ]
+}
+
+function isColorSetting(setting: {
+  encoding?: unknown
+  transform?: unknown
+}): setting is Partial<ColorSetting> {
+  return settingRefusals(setting).length === 0
+}
+
+/** `setting` as the view keeps it; throws every refusal it finds. */
+export function checkedColorSetting(setting: {
+  encoding?: unknown
+  transform?: unknown
+}): ColorSetting {
+  if (!isColorSetting(setting)) {
+    throw new Error(settingRefusals(setting).join('; '))
+  }
+  return {
+    encoding: setting.encoding ?? {},
+    transform: setting.transform ?? [],
+  }
+}
+
+const DEFERRED: [(color: ColorSlots) => boolean, string][] = [
+  [
+    color => color.scale?.type === 'log' || color.scale?.type === 'symlog',
+    'encoding.color.scale.type: the protein view paints log and symlog as linear for now',
+  ],
+  [
+    color =>
+      (color.scale?.type ?? 'ordinal') === 'ordinal' &&
+      color.scale?.scheme !== undefined &&
+      !color.scale.range?.length,
+    'encoding.color.scale.scheme: the protein view deals an ordinal scale its palette for now, and reads no scheme there',
+  ],
+  [
+    color => color.scale?.domainQuantile !== undefined,
+    'encoding.color.scale.domainQuantile: the protein view reads no quantile yet, so open ends follow the extremes',
+  ],
+]
+
+/**
+ * What the view tells a reader about a setting it paints: the host's notices
+ * over the view's presets, a field naming neither a protein field nor a
+ * lookup column, and members the view does not read yet.
+ */
+export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
+  const color = setting.encoding.color
+  const field = color?.field
+  const columns = lookupColumns(setting.transform).map(c => c.name)
+  return color
+    ? [
+        ...(field === undefined ||
+        isProteinField(field) ||
+        columns.includes(field)
+          ? []
+          : [
+              `encoding.color.field: "${field}" is none of the view's fields (${Object.keys(PROTEIN_FIELDS).join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
+            ]),
+        ...hostColorNotices(color, presets),
+        ...DEFERRED.filter(([applies]) => applies(color)).map(
+          ([, notice]) => notice,
+        ),
+      ]
+    : []
+}

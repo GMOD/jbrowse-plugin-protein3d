@@ -1,0 +1,139 @@
+import { viewPresets } from './resolve'
+import {
+  checkedColorSetting,
+  colorNotices,
+  lookupColumns,
+  settingRefusals,
+  valuesByPosition,
+} from './setting'
+
+import type { ColorSetting, ValuesLookup } from './setting'
+
+function setting(color: object, transform: ColorSetting['transform'] = []) {
+  return checkedColorSetting({ encoding: { color }, transform })
+}
+
+describe('settingRefusals', () => {
+  it('- refuses members of the wrong type', () => {
+    expect(
+      settingRefusals({
+        encoding: {
+          color: {
+            field: 3,
+            scale: { type: 'rainbow', range: ['notacolor'], domainMin: 'a' },
+            legend: { title: 4 },
+          },
+        },
+      }),
+    ).toEqual([
+      'encoding.color.field is a string',
+      'encoding.color.scale.range is a list of CSS colors',
+      'encoding.color.scale.type is one of ordinal, linear, log, symlog, threshold',
+      'encoding.color.scale.domainMin is a number',
+      'encoding.color.legend.title is a string',
+    ])
+  })
+
+  it('- refuses a lookup without its source', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { trackId: '' }, ops: [{ op: 'median' }] },
+          { type: 'lookup', from: { values: { 0: 1 } }, fields: ['a', 'b'] },
+          { type: 'filter' },
+        ],
+      }),
+    ).toEqual([
+      'transform[0].from.trackId is a track id',
+      'transform[0].ops[0].op is one of mean, max, min, count',
+      'transform[1].fields names one column for values keyed by position; give rows for several',
+      'transform[1].from.values is numbers keyed by 1-based transcript position',
+      "transform[2] is a lookup step, { type: 'lookup', from, ops or fields }",
+    ])
+  })
+
+  it('- takes a setting the host grammar would only notice', () => {
+    expect(
+      settingRefusals({
+        encoding: {
+          color: { field: 'chain', scale: { type: 'linear', unknown: '#ccc' } },
+        },
+      }),
+    ).toEqual([])
+  })
+})
+
+describe('colorNotices', () => {
+  it("- gives the host's notices over the view's presets", () => {
+    const s = setting({
+      field: 'secondaryStructure',
+      scale: { domain: ['alphaHelix', 'loop'] },
+    })
+    expect(colorNotices(s, viewPresets(s))).toEqual([
+      expect.stringMatching(
+        /^encoding\.color\.scale\.domain: secondaryStructure takes only the values .* "loop"/,
+      ),
+    ])
+  })
+
+  it('- names a field that is no protein field or lookup column', () => {
+    const s = setting({ field: 'mean_score' })
+    expect(colorNotices(s, viewPresets(s))[0]).toMatch(
+      /"mean_score" is none of the view's fields/,
+    )
+  })
+
+  it('- notes the members the view does not read yet', () => {
+    const s = setting(
+      { field: 'af', scale: { type: 'log', domainQuantile: 0.99 } },
+      [
+        {
+          type: 'lookup',
+          from: { trackId: 't' },
+          ops: [{ op: 'max', as: 'af' }],
+        },
+      ],
+    )
+    expect(colorNotices(s, viewPresets(s))).toEqual([
+      'encoding.color.scale.type: the protein view paints log and symlog as linear for now',
+      'encoding.color.scale.domainQuantile: the protein view reads no quantile yet, so open ends follow the extremes',
+    ])
+  })
+})
+
+describe('lookup columns', () => {
+  it('- default to the op and the field, dots made underscores', () => {
+    expect(
+      lookupColumns([
+        {
+          type: 'lookup',
+          from: { trackId: 't' },
+          ops: [
+            { op: 'max', field: 'INFO.AF' },
+            { op: 'count' },
+            { op: 'mean' },
+            { op: 'min', field: 'x', as: 'lowest' },
+          ],
+        },
+      ]).map(c => c.name),
+    ).toEqual(['max_INFO_AF', 'count', 'mean_score', 'lowest'])
+  })
+
+  it('- read values keyed by position, or rows', () => {
+    const compact: ValuesLookup = {
+      type: 'lookup',
+      from: { values: { 2: 0.5 } },
+      fields: ['value'],
+    }
+    const rows: ValuesLookup = {
+      type: 'lookup',
+      from: {
+        values: [{ position: 2, dms: 0.5, abundance: 3 }],
+        key: 'position',
+      },
+      fields: ['dms', 'abundance'],
+    }
+    expect([...valuesByPosition(compact, 'value')]).toEqual([[1, 0.5]])
+    expect([...valuesByPosition(rows, 'abundance')]).toEqual([[1, 3]])
+  })
+})
