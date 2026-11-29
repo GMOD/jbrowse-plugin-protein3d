@@ -7,7 +7,6 @@ import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterLabel } from '../featureFields'
 import {
   NO_VALUE_CSS,
-  cssPainterOf,
   hexOf,
   ordinalPaint,
   rampEnds,
