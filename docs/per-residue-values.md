@@ -164,8 +164,9 @@ track...** in the header's palette menu writes the same two members.
   has no `score`, so a variant track needs a `field`, or `count`. A list, which
   is what a multi-allelic site's `INFO.AF` holds, gives its highest number, the
   same rule as overlapping features. A `jexl:` expression is refused.
-- `as` names the column. Without it the column is the op and the field with dots
-  made underscores, `max_INFO_AF`, or `count`.
+- `as` names the column, and every op needs one, `count` included, as in
+  Vega-Lite's aggregate transform. The color's `field` is that name. An op
+  without it is refused, naming the step and the op.
 - `op: "count"` paints how many features fall on each residue's codon, and reads
   no value, so it refuses a `field`. A feature counts once on every residue
   whose codon it touches: a deletion across a codon boundary changes both
@@ -436,8 +437,8 @@ Colored by a `mean` of `score`, BRAF's AlphaFold model (P15056, against
 ENST00000646891.2) stays grey and its label says why:
 
 > Track "clinvar-vcf"'s 1095 features under this transcript carry no number in
-> score; name the field to read in ops, such as { op: "max", field: "INFO.AF" },
-> or count the features with op "count"
+> score; name the field to read in ops, such as { op: "max", field: "INFO.AF",
+> as: "af" }, or count the features with op "count"
 
 Count the records under each codon instead:
 
@@ -447,12 +448,12 @@ Count the records under each codon instead:
     {
       "type": "lookup",
       "from": { "trackId": "clinvar-vcf" },
-      "ops": [{ "op": "count" }],
+      "ops": [{ "op": "count", "as": "variants" }],
     },
   ],
   "encoding": {
     "color": {
-      "field": "count",
+      "field": "variants",
       "scale": {
         "type": "threshold",
         "domain": [1, 3, 10],
@@ -476,10 +477,10 @@ To color by a number the records carry, name it and pick how a codon reduces:
     {
       "type": "lookup",
       "from": { "trackId": "clinvar-vcf" },
-      "ops": [{ "op": "max", "field": "INFO.AF_EXAC" }],
+      "ops": [{ "op": "max", "field": "INFO.AF_EXAC", "as": "af" }],
     },
   ],
-  "encoding": { "color": { "field": "max_INFO_AF_EXAC" } },
+  "encoding": { "color": { "field": "af" } },
 }
 ```
 
@@ -505,10 +506,10 @@ Count the passing calls alone:
         "trackId": "dog10k-vcf",
         "filter": [{ "field": "FILTER", "equal": "PASS" }],
       },
-      "ops": [{ "op": "count" }],
+      "ops": [{ "op": "count", "as": "passing" }],
     },
   ],
-  "encoding": { "color": { "field": "count" } },
+  "encoding": { "color": { "field": "passing" } },
 }
 ```
 
@@ -531,8 +532,8 @@ does not load in 1.36.
 What the lift converts:
 
 - `{ "field": "track", "trackId", "stat", "scoreField", "filter" }` becomes a
-  `lookup` step with `ops: [{ op: stat, field: scoreField }]`, and the color's
-  `field` the column it makes (`mean_score`, `max_INFO_AF`, `count`).
+  `lookup` step with `ops: [{ op: stat, field: scoreField, as: 'value' }]` (a
+  `count` has no `field`), and the color's `field` is that column, `value`.
 - `{ "field": "values", "values" }` becomes a `lookup` step keyed by position,
   `{ type: 'lookup', from: { values } }`, with the column `value`. A list
   becomes the object keyed by 1-based position.

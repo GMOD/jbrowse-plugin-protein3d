@@ -113,7 +113,7 @@ describe('the 1.36 colors our own sessions ship', () => {
       {
         type: 'lookup',
         from: { trackId: 'tp53-sge-mean' },
-        ops: [{ op: 'mean', field: 'score' }],
+        ops: [{ op: 'mean', field: 'score', as: 'value' }],
       },
     ])
     const { key, paint } = keyOf(TP53_SGE)!

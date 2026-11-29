@@ -81,7 +81,7 @@ describe('liftColor', () => {
         },
       }),
     ).toEqual({
-      encoding: { color: { field: 'max_INFO_AF_EXAC' } },
+      encoding: { color: { field: 'value' } },
       transform: [
         {
           type: 'lookup',
@@ -89,24 +89,24 @@ describe('liftColor', () => {
             trackId: 'clinvar',
             filter: [{ field: 'FILTER', equal: 'PASS' }],
           },
-          ops: [{ op: 'max', field: 'INFO.AF_EXAC' }],
+          ops: [{ op: 'max', field: 'INFO.AF_EXAC', as: 'value' }],
         },
       ],
     })
   })
 
-  it('- lifts a track count and a bare track to count and mean_score', () => {
+  it('- lifts a track count and a bare track to the column value', () => {
     expect(
       liftColor({ color: { field: 'track', trackId: 't', stat: 'count' } }),
     ).toMatchObject({
-      encoding: { color: { field: 'count' } },
-      transform: [{ ops: [{ op: 'count' }] }],
+      encoding: { color: { field: 'value' } },
+      transform: [{ ops: [{ op: 'count', as: 'value' }] }],
     })
     expect(
       liftColor({ color: { field: 'track', trackId: 't' } }),
     ).toMatchObject({
-      encoding: { color: { field: 'mean_score' } },
-      transform: [{ ops: [{ op: 'mean', field: 'score' }] }],
+      encoding: { color: { field: 'value' } },
+      transform: [{ ops: [{ op: 'mean', field: 'score', as: 'value' }] }],
     })
   })
 

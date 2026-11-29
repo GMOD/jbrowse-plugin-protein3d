@@ -24,7 +24,7 @@ export type LookupOp = (typeof LOOKUP_OPS)[number]
 export interface LookupAggregate {
   op: LookupOp
   field?: string
-  as?: string
+  as: string
 }
 
 export interface TrackLookup {
@@ -81,12 +81,6 @@ export function isTrackLookup(step: LookupStep): step is TrackLookup {
   return 'trackId' in step.from
 }
 
-export function aggregateColumn({ op, field = 'score', as }: LookupAggregate) {
-  return (
-    as ?? (op === 'count' ? 'count' : `${op}_${field.replaceAll('.', '_')}`)
-  )
-}
-
 export type LookupColumn =
   | {
       kind: 'track'
@@ -103,7 +97,7 @@ export function lookupColumns(
     isTrackLookup(step)
       ? step.ops.map(aggregate => ({
           kind: 'track',
-          name: aggregateColumn(aggregate),
+          name: aggregate.as,
           step,
           aggregate,
         }))
@@ -265,9 +259,15 @@ function channelProblems(color: unknown) {
         ]
 }
 
+function describeOp({ op, field }: Record<string, unknown>) {
+  return `{ op: ${JSON.stringify(op)}${typeof field === 'string' ? `, field: ${JSON.stringify(field)}` : ''} }`
+}
+
 function aggregateProblems(aggregate: unknown, where: string) {
   return !isRecord(aggregate)
-    ? [`${where} is an object, such as { op: 'max', field: 'INFO.AF' }`]
+    ? [
+        `${where} is an object, such as { op: 'max', field: 'INFO.AF', as: 'af' }`,
+      ]
     : [
         ...(LOOKUP_OPS.some(op => op === aggregate.op)
           ? []
@@ -280,10 +280,13 @@ function aggregateProblems(aggregate: unknown, where: string) {
         ...(aggregate.op === 'count' && aggregate.field !== undefined
           ? [`${where}.field is refused: count counts features and reads none`]
           : []),
-        ...(aggregate.as === undefined ||
-        (typeof aggregate.as === 'string' && aggregate.as !== '')
-          ? []
-          : [`${where}.as is a column name`]),
+        ...(aggregate.as === undefined
+          ? [
+              `${where} is ${describeOp(aggregate)} with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }`,
+            ]
+          : typeof aggregate.as === 'string' && aggregate.as !== ''
+            ? []
+            : [`${where}.as is a column name`]),
       ]
 }
 
@@ -394,7 +397,7 @@ function stepProblems(step: unknown, i: number) {
                 aggregateProblems(aggregate, `${where}.ops[${j}]`),
               )
             : [
-                `${where}.ops is a list of reductions, such as [{ op: 'max' }]`,
+                `${where}.ops is a list of reductions, such as [{ op: 'max', field: 'INFO.AF', as: 'af' }]`,
               ]),
         ]
       : valuesProblems(step, step.from, where)
@@ -415,15 +418,7 @@ function stepColumns(step: unknown) {
     isRecord(step.from.values) &&
     !Array.isArray(step.from.values)
   return [
-    ...ops.map(op =>
-      isRecord(op)
-        ? typeof op.as === 'string'
-          ? op.as
-          : op.op === 'count'
-            ? 'count'
-            : `${String(op.op)}_${(typeof op.field === 'string' ? op.field : 'score').replaceAll('.', '_')}`
-        : '',
-    ),
+    ...ops.map(op => (isRecord(op) && typeof op.as === 'string' ? op.as : '')),
     ...(compact ? [] : fields.filter(field => typeof field === 'string')),
     ...(compact
       ? [typeof step.as === 'string' ? step.as : DEFAULT_VALUES_COLUMN]

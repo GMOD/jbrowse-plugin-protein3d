@@ -1,9 +1,4 @@
-import {
-  DEFAULT_VALUES_COLUMN,
-  aggregateColumn,
-  colorColumn,
-  isTrackLookup,
-} from './setting'
+import { DEFAULT_VALUES_COLUMN, colorColumn, isTrackLookup } from './setting'
 
 import type {
   ColorSetting,
@@ -17,13 +12,8 @@ function withoutColumns(
   names: readonly (string | undefined)[],
 ): LookupStep[] {
   return isTrackLookup(step)
-    ? step.ops.some(op => !names.includes(aggregateColumn(op)))
-      ? [
-          {
-            ...step,
-            ops: step.ops.filter(op => !names.includes(aggregateColumn(op))),
-          },
-        ]
+    ? step.ops.some(op => !names.includes(op.as))
+      ? [{ ...step, ops: step.ops.filter(op => !names.includes(op.as)) }]
       : []
     : 'fields' in step
       ? step.fields.some(field => !names.includes(field))
@@ -37,6 +27,10 @@ function withoutColumns(
       : names.includes(step.as ?? DEFAULT_VALUES_COLUMN)
         ? []
         : [step]
+}
+
+function columnNameOf(op: LookupOp, field: string) {
+  return op === 'count' ? 'count' : `${op}_${field.replaceAll('.', '_')}`
 }
 
 /**
@@ -75,13 +69,15 @@ export function trackColorSetting(
   const field =
     scoreField ??
     (sameTrack && stat !== 'count' ? sameTrack.aggregate.field : undefined)
+  const name = columnNameOf(stat, field ?? 'score')
   const aggregate: LookupAggregate =
-    stat === 'count' ? { op: stat } : { op: stat, field: field ?? 'score' }
+    stat === 'count'
+      ? { op: stat, as: name }
+      : { op: stat, field: field ?? 'score', as: name }
   const sameBands =
     cuts !== undefined && sameScale?.scale?.range?.length === cuts.length + 1
   const filter = sameTrack?.step.from.filter
   const replaced = column?.kind === 'track' ? column.name : undefined
-  const name = aggregateColumn(aggregate)
   return {
     encoding: {
       color: {

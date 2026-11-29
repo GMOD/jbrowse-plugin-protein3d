@@ -83,14 +83,14 @@ describe('resolvedColor', () => {
   })
 
   it('- takes a lookup column’s ends from its numbers, titled by what it reads', () => {
-    const s = setting({ field: 'max_INFO_AF' }, [
+    const s = setting({ field: 'af' }, [
       {
         type: 'lookup',
         from: {
           trackId: 'clinvar',
           filter: [{ field: 'FILTER', equal: 'PASS' }],
         },
-        ops: [{ op: 'max', field: 'INFO.AF' }],
+        ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
       },
     ])
     const r = resolvedColor(
@@ -182,12 +182,12 @@ describe('review fixes', () => {
 
   it('- a lookup column on a scale other than its preset’s keeps the title of what it reads', () => {
     const s = setting(
-      { field: 'max_INFO_AF', scale: { type: 'threshold', domain: ['0.1'] } },
+      { field: 'af', scale: { type: 'threshold', domain: ['0.1'] } },
       [
         {
           type: 'lookup',
           from: { trackId: 't' },
-          ops: [{ op: 'max', field: 'INFO.AF' }],
+          ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
         },
       ],
     )

@@ -38,7 +38,11 @@ describe('settingRefusals', () => {
     expect(
       settingRefusals({
         transform: [
-          { type: 'lookup', from: { trackId: '' }, ops: [{ op: 'median' }] },
+          {
+            type: 'lookup',
+            from: { trackId: '' },
+            ops: [{ op: 'median', as: 'm' }],
+          },
           { type: 'lookup', from: { values: { 0: 1 } } },
           { type: 'filter' },
         ],
@@ -48,6 +52,28 @@ describe('settingRefusals', () => {
       'transform[0].ops[0].op is one of mean, max, min, count',
       'transform[1].from.values is numbers or names keyed by 1-based transcript position',
       "transform[2] is a lookup step, { type: 'lookup', from, ops or fields }",
+    ])
+  })
+
+  it('- refuses an op without as, naming the step and the op', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { trackId: 't' },
+            ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }, { op: 'count' }],
+          },
+          {
+            type: 'lookup',
+            from: { trackId: 'u' },
+            ops: [{ op: 'max', field: 'INFO.AF_EXAC' }],
+          },
+        ],
+      }),
+    ).toEqual([
+      "transform[0].ops[1] is { op: \"count\" } with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }",
+      "transform[1].ops[0] is { op: \"max\", field: \"INFO.AF_EXAC\" } with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }",
     ])
   })
 
@@ -128,7 +154,7 @@ describe('settingRefusals', () => {
           {
             type: 'lookup',
             from: { trackId: 't' },
-            ops: [{ op: 'count' }],
+            ops: [{ op: 'count', as: 'n' }],
             default: 0,
           },
         ],
@@ -198,21 +224,20 @@ describe('colorNotices', () => {
 })
 
 describe('lookup columns', () => {
-  it('- default to the op and the field, dots made underscores', () => {
+  it('- are named by as, one per op', () => {
     expect(
       lookupColumns([
         {
           type: 'lookup',
           from: { trackId: 't' },
           ops: [
-            { op: 'max', field: 'INFO.AF' },
-            { op: 'count' },
-            { op: 'mean' },
+            { op: 'max', field: 'INFO.AF', as: 'af' },
+            { op: 'count', as: 'variants' },
             { op: 'min', field: 'x', as: 'lowest' },
           ],
         },
       ]).map(c => c.name),
-    ).toEqual(['max_INFO_AF', 'count', 'mean_score', 'lowest'])
+    ).toEqual(['af', 'variants', 'lowest'])
   })
 
   it('- read values keyed by position, or rows', () => {
@@ -297,12 +322,12 @@ describe('lookup columns and the view’s fields', () => {
           {
             type: 'lookup',
             from: { trackId: 'a' },
-            ops: [{ op: 'max', field: 'INFO.AF' }],
+            ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
           },
           {
             type: 'lookup',
             from: { trackId: 'b' },
-            ops: [{ op: 'max', field: 'INFO.AF' }],
+            ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
           },
           { type: 'lookup', from: { values: { 1: 2 } } },
           {
@@ -313,7 +338,7 @@ describe('lookup columns and the view’s fields', () => {
         ],
       }),
     ).toEqual([
-      'transform[1] gives the column max_INFO_AF, which transform[0] already gives; give one of them another name with `as` or `fields`',
+      'transform[1] gives the column af, which transform[0] already gives; give one of them another name with `as` or `fields`',
       'transform[3] gives the column value, which transform[2] already gives; give one of them another name with `as` or `fields`',
     ])
   })
@@ -341,7 +366,11 @@ describe('lookup columns and the view’s fields', () => {
     expect(
       settingRefusals({
         transform: [
-          { type: 'lookup', from: { trackId: 'a' }, ops: [{ op: 'count' }] },
+          {
+            type: 'lookup',
+            from: { trackId: 'a' },
+            ops: [{ op: 'count', as: 'n' }],
+          },
           { type: 'lookup', from: { values: { 1: 2 } } },
         ],
       }),

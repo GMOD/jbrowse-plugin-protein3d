@@ -18,7 +18,7 @@ const sge = checkedColorSetting({
     {
       type: 'lookup',
       from: { trackId: 'sge', filter: [{ field: 'FILTER', equal: 'PASS' }] },
-      ops: [{ op: 'mean', field: 'score' }],
+      ops: [{ op: 'mean', field: 'score', as: 'mean_score' }],
     },
   ],
 })
@@ -47,7 +47,7 @@ describe('trackColorSetting', () => {
             trackId: 'sge',
             filter: [{ field: 'FILTER', equal: 'PASS' }],
           },
-          ops: [{ op: 'max', field: 'score' }],
+          ops: [{ op: 'max', field: 'score', as: 'max_score' }],
         },
       ],
     })
@@ -68,7 +68,11 @@ describe('trackColorSetting', () => {
     ).toEqual({
       encoding: { color: { field: 'count' } },
       transform: [
-        { type: 'lookup', from: { trackId: 'phyloP' }, ops: [{ op: 'count' }] },
+        {
+          type: 'lookup',
+          from: { trackId: 'phyloP' },
+          ops: [{ op: 'count', as: 'count' }],
+        },
       ],
     })
   })
@@ -99,7 +103,7 @@ describe('trackColorSetting', () => {
       {
         type: 'lookup',
         from: { trackId: 'phyloP' },
-        ops: [{ op: 'max', field: 'score' }],
+        ops: [{ op: 'max', field: 'score', as: 'max_score' }],
       },
     ])
   })
@@ -144,7 +148,7 @@ describe('trackColorSetting', () => {
       {
         type: 'lookup',
         from: { trackId: 'cv', filter: [{ field: 'FILTER', equal: 'PASS' }] },
-        ops: [{ op: 'min', field: 'INFO.AF' }],
+        ops: [{ op: 'min', field: 'INFO.AF', as: 'min_INFO_AF' }],
       },
     ])
   })

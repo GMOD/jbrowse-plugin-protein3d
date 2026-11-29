@@ -104,7 +104,7 @@ export function trackValuesByResidue({
     throw new VariantEffectRefusal(
       `Track "${trackId}"'s ${kept.length} ${filter.length > 0 ? 'filtered ' : ''}features under this transcript carry no number in ${scoreField}${
         scoreField === DEFAULT_SCORE_FIELD
-          ? '; name the field to read in ops, such as { op: "max", field: "INFO.AF" }, or count the features with op "count"'
+          ? '; name the field to read in ops, such as { op: "max", field: "INFO.AF", as: "af" }, or count the features with op "count"'
           : ''
       }`,
     )

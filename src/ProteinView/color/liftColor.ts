@@ -4,7 +4,6 @@ import {
   DEFAULT_COLOR_SETTING,
   DEFAULT_VALUES_COLUMN,
   LOOKUP_OPS,
-  aggregateColumn,
   checkedColorSetting,
   settingRefusals,
 } from './setting'
@@ -59,14 +58,15 @@ function trackLookup(color: Record<string, unknown>) {
   const op = LOOKUP_OPS.find(stat => stat === color.stat) ?? 'mean'
   const aggregate: LookupAggregate =
     op === 'count'
-      ? { op }
+      ? { op, as: DEFAULT_VALUES_COLUMN }
       : {
           op,
           field:
             typeof color.scoreField === 'string' ? color.scoreField : 'score',
+          as: DEFAULT_VALUES_COLUMN,
         }
   return {
-    column: aggregateColumn(aggregate),
+    column: DEFAULT_VALUES_COLUMN,
     step: {
       type: 'lookup',
       from: definedEntries({ trackId: color.trackId, filter: color.filter }),

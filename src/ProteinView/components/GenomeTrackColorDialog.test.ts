@@ -74,7 +74,7 @@ test('a variant track asks for the field its score is read from', () => {
       {
         type: 'lookup',
         from: { trackId: 'vcf' },
-        ops: [{ op: 'max', field: 'INFO.AF' }],
+        ops: [{ op: 'max', field: 'INFO.AF', as: 'max_INFO_AF' }],
       },
     ],
   })
