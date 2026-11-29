@@ -210,25 +210,20 @@
 
 ## Next
 
-- protein3d ships this as 2.0.0 (`pnpm version major`, owner's call): the launch
-  spelling and `setColor` change, default colours change, and sessions saved
-  after the change do not load in 1.36. The release notes lead with those
-  breaking changes (the `feat!` commit's BREAKING CHANGE footer lists every
-  colour a 1.36 session sees change); git-cliff groups by type, so move them to
-  the top by hand when the version commit writes CHANGELOG.md. `preversion` runs
-  `check-ci`, so push main and let CI pass before `pnpm version major`;
-  `postversion` pushes the tag, which publishes.
-- Phase 2 and the pre-2.0 spelling pass are on main. Later-major items from the
-  2.0 review: `agent-docs/ideas/collections/grammar-after-2-0.md`. Left before
-  the release:
-  - `legend.missingLabel` from the vendored grammar once the host promotes it to
-    its shared `ColorSlots`, dropping the local extension.
+- 2.0.0 is released (tag `v2.0.0`, npm `latest`, GitHub release). The
+  changelog's hand-written "Breaking changes" section leads the entry; the tag
+  was made by hand (`pnpm version major --no-git-tag-version`, edit, commit,
+  `git tag -a`) so the edit sat inside the version commit the release notes
+  read.
+- The first CI run of the final commit failed one e2e
+  (`launches a protein view…`: `structureSeqLength` 0, read before the entities
+  landed); the re-run passed unchanged. Watch for it recurring.
+- Later-major items from the 2.0 review:
+  `agent-docs/ideas/collections/grammar-after-2-0.md`.
+- `legend.missingLabel` from the vendored grammar once the host promotes it to
+  its shared `ColorSlots`, dropping the local extension.
 - Host: carry ramp `names`/`invalid` equality cases at the next devDependency
   bump.
-- When the version commit writes CHANGELOG.md, trim the BREAKING CHANGE footers
-  on `3af353d`, `39c61a7` and `d3fe91f` to what a 1.36 user sees: they describe
-  changes from unreleased 2.0 shapes (`fields: ['value']`, legend refusal,
-  `position` as a column name), which no released version ever accepted.
-- After 2.0: respell our own specs (jbrowse-components website specs and
-  tutorials, apollo-reviewers `spec_fixed3.json`) to the new idiom; reshoot
-  apollo-reviewers panel d.
+- Respell our own specs (jbrowse-components website specs and tutorials) to the
+  2.0 idiom together with listing 2.0 in the plugin store, which the website
+  reads; reshoot apollo-reviewers panels c and d on 2.0.
