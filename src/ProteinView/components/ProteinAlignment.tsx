@@ -28,7 +28,7 @@ import SplitString from './SplitString'
 import type { ColorKey as ColorKeyOf } from '../color/resolve'
 import type { JBrowsePluginProteinStructureModel } from '../model'
 
-function RowKey({
+const RowKey = observer(function RowKey({
   colorKey,
   testId,
 }: {
@@ -45,7 +45,7 @@ function RowKey({
       color="inherit"
     />
   )
-}
+})
 
 // The alignment is drawn on its own panel rather than the page background, so
 // it needs the theme's paper color explicitly — hardcoding white left the
