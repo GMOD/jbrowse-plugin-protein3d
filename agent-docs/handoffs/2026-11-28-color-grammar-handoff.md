@@ -58,9 +58,27 @@
     slot, one `makeVariantEffectLoader` per slot, so the loader is unchanged); a
     source feeds the color and the filter from one slot. `setColor` and the
     snapshot refuse a filter on a column the setting lacks.
-- Phase 2 does not cover: log/symlog painting, ordinal `scheme`, user-written
-  `domainQuantile`, and a filter on a session-values column whose alignment
-  never arrives (the structure keeps drawing every residue).
+- Pre-2.0 spelling pass (branch `pre-2.0-spelling`, worktree
+  `~/src/jb2plugins/jbrowse-plugin-protein3d-pre2`, from main, not pushed):
+  - `position` joins `residue` as a refused column name.
+  - The values lookup is `{ from: { values: {...} }, as?, default? }` for the
+    keyed map (`as` defaults to `value`, no `fields`) and
+    `{ from: { values: [rows], key? }, fields, default? }` for rows (`key`
+    optional, `position` the only value); a step refuses a member its form does
+    not read. `default` is the value every residue of the mapped entity takes
+    where the session gives none, so a highlighter's background is an ordinary
+    ordinal category. An ordinal key now lists names in `domain` order first.
+  - `surface: { encoding: { opacity: { value } } }`; 1.x `{ opacity }` lifts in
+    `checkedFigure` and the launch reader. The `surface-in-the-mark-spelling`
+    idea is deleted.
+  - `legend` refuses members other than `title`, `descending`, `missingLabel`,
+    and `encoding` channels other than `color`, naming the member.
+  - The default no-value row reads "(no value)", the host's `NO_VALUE_LABEL`.
+  - A filter on a session-values column fails closed once the alignment is ruled
+    out (`alignmentSkipped`, `error`, or no transcript sequence), and the status
+    line names the column and the reason.
+- Phase 2 does not cover: log/symlog painting, ordinal `scheme` and user-written
+  `domainQuantile`.
 - The prototype branch `color-any-field-scale` is superseded; its structure
   field readers now live in `proteinColorTheme.ts`.
 - apollo-reviewers' panel d was shot on the prototype and needs respelling and a
@@ -119,24 +137,32 @@
     default column is the op and the field with dots made underscores
     (`max_INFO_AF`), or `count`.
   - The lookup step is plugin-owned, not Vega-Lite's lookup (an interval join
-    plus aggregate). Session values: `from: { values: { "248": -2.1 } }` with
-    `fields: ['value']` for one column, rows with `key: 'position'` for several.
-    Values may be names, painted through an ordinal scale.
+    plus aggregate). Session values: `from: { values: { "248": -2.1 } }` for one
+    column, named by `as` (default `value`), rows with `fields` for several
+    (`key` defaults to `position`, its only value). `default`, Vega-Lite's
+    lookup member, is the value each residue of the mapped entity takes where
+    the session gives none. Values may be names, painted through an ordinal
+    scale.
   - `invalid` paints only a mapped residue with no value; residues the field
     says nothing about (another chain under a placed value, a ligand under
     hydrophobicity or secondary structure) keep a fixed grey.
-  - Highlighter idiom: values naming only the residues to mark (a values column
-    holding names takes an ordinal preset, so no `scale.type` is needed), an
-    ordinal `domain`/`range`, `invalid` for the rest and `legend.missingLabel`
-    naming that row, e.g. kras_g12c as
-    `values: { "12": "Residue 12", "60": "Switch II" }` with
-    `legend: { title, missingLabel: "KRAS" }` (pinned by `color/resolve.test.ts`
-    and `applyColorTheme.test.ts`). The 1.36 code-threshold highlighters still
-    lift and paint as before (`color/inHouseSessions.test.ts` pins every shape
-    our own sessions ship); the lift sets no `missingLabel`, since they give
-    every residue a code and draw no no-value row.
+  - Highlighter idiom: values naming the residues to mark and a `default` for
+    the rest (a values column holding names takes an ordinal preset, so no
+    `scale.type` is needed), an ordinal `domain`/`range` that lists the default
+    as one more name, e.g. kras_g12c as
+    `values: { "12": "Residue 12", "60": "Switch II" }, default: "KRAS"` with
+    `domain: [..., "KRAS"]` (pinned by `color/resolve.test.ts`). Without
+    `default`, `invalid` paints a mapped residue with no value and
+    `legend.missingLabel` names that row (`applyColorTheme.test.ts`). The 1.36
+    code-threshold highlighters still lift and paint as before
+    (`color/inHouseSessions.test.ts` pins every shape our own sessions ship);
+    the lift sets no `missingLabel`, since they give every residue a code and
+    draw no no-value row.
   - `legend.missingLabel` is a local extension of the vendored `ColorSlots`, as
-    the host's mark display declares it.
+    the host's mark display declares it; its default is the host's "(no value)".
+    `legend` and `encoding` refuse what the view does not read.
+  - `position` and `residue` are not lookup column names. A surface's constant
+    is `encoding.opacity.value`, as ADR-238 writes a part's.
   - A lookup column may not take a protein field's name (refused). An ordinal
     key lists every level of a closed vocabulary, else only the values met;
     values `unknown` paints share one Other row. pLDDT reads only structures the

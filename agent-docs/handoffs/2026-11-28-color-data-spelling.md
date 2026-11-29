@@ -120,9 +120,9 @@ in the host's step shape:
   filter); `position` = 1-based transcript position.
 - Lift 1.36: `{field:'track', trackId, stat, scoreField, filter}` → one lookup
   with `ops: [{op: stat ?? 'mean', field: scoreField ?? 'score'}]`,
-  `color.field` = host default output name; `{field:'values', values}` → rows
-  `{position, value}`, `fields: ['value']`, `color.field: 'value'`. The
-  residue-keyed map is accepted on load and written as rows.
+  `color.field` = host default output name; `{field:'values', values}` → the
+  keyed map `{ from: { values } }` with `color.field: 'value'` (the map names
+  its column with `as`, rows list `fields`; see the grammar handoff).
 - A list-valued field reduces to its highest entry under `op`, as today;
   documented on the step.
 - Host fix to propose: the same `lookup` step on the mark display.
