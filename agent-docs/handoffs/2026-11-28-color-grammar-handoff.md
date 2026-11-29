@@ -224,6 +224,6 @@
   its shared `ColorSlots`, dropping the local extension.
 - Host: carry ramp `names`/`invalid` equality cases at the next devDependency
   bump.
-- Respell our own specs (jbrowse-components website specs and tutorials) to the
-  2.0 idiom together with listing 2.0 in the plugin store, which the website
-  reads; reshoot apollo-reviewers panels c and d on 2.0.
+- Done 2026-11-28: the plugin store serves 2.0.0, the jbrowse-components
+  website's specs and tutorials speak 2.0, and apollo-reviewers panels c and d
+  were reshot on 2.0.
