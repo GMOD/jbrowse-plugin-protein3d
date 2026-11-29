@@ -107,7 +107,7 @@ colors it by the published cuts:
           "field": "sge",
           "scale": {
             "type": "threshold",
-            "domain": ["-1.328", "-0.748"],
+            "domain": [-1.328, -0.748],
             "range": ["#d7191c", "#fdae61", "#abd9e9"],
             "names": ["abnormal", "intermediate", "normal"],
           },
@@ -247,7 +247,7 @@ lookup column's own scale is linear for numbers and ordinal for names, so
   `domainMax`, `domainMid`, `range` or `scheme` override it, each end
   independently. `names` names the two ends in the key, `domainMin`'s then
   `domainMax`'s.
-- **`threshold`**: `domain` gives ascending cuts, as strings, and `range` one
+- **`threshold`**: `domain` gives ascending cuts, as numbers, and `range` one
   color more than cuts. A value on a cut takes the interval above. `names` names
   the intervals, and `legend.descending` lists the highest first.
 - **`ordinal`**: `domain` lists the names to key, in order, and `range` gives
@@ -455,7 +455,7 @@ Count the records under each codon instead:
       "field": "count",
       "scale": {
         "type": "threshold",
-        "domain": ["1", "3", "10"],
+        "domain": [1, 3, 10],
         "range": ["#f7f7f7", "#fcae91", "#fb6a4a", "#a50f15"],
         "names": ["none", "1–2", "3–9", "10 or more"],
       },

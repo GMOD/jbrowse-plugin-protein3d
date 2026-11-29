@@ -456,8 +456,9 @@ residues; [per-residue values](per-residue-values.md) is the reference, with the
 highlighter idiom and worked examples. Several steps may feed one view, and a
 structure's `filter` reads their columns too.
 
-Each field has a scale of its own, and `scale`, `legend` and `names` written on
-the color override it, as they do on a JBrowse display:
+Each field has a scale of its own, and a `scale` and `legend` written on the
+color override it, `scale.names` naming its levels or intervals, as they do on a
+JBrowse display:
 
 ```json
 {
@@ -482,8 +483,9 @@ the color override it, as they do on a JBrowse display:
 - `legend.title` retitles the key, and `legend.missingLabel` renames its
   no-value row.
 
-A member a scale does not take is refused with a message naming it; the host's
-softer rules show as notices in the view's banner.
+A member a `scale` or `legend` does not take, and an `encoding` channel other
+than `color`, is refused with a message naming it; the host's softer rules show
+as notices in the view's banner.
 
 A 1.36 flat `color` object and the `colorScheme` names older sessions and urls
 wrote still load: `plddt-confidence`, `chain-id`, `secondary-structure`,
@@ -557,8 +559,8 @@ on its query row, such as NCBI CDD hits. In grammar-of-graphics terms:
   and HBB's heme-bonded His92 draws in the heme site's color.
 - **Draw order**: within a layer the smaller entry draws on top, so a residue
   two sites share shows the smaller site.
-- **Guide**: the header legend shows the color object's `labels` in two groups,
-  domains as cartoon and sites as side chains.
+- **Guide**: the header legend shows the color object's `scale.names` in two
+  groups, domains as cartoon and sites as side chains.
 
 The plugin maps each region to the transcript's residues, then to the structure
 through its alignment to the transcript, the path a genome hover takes:
