@@ -44,11 +44,12 @@ function hostRamp(
     range?: string[]
     scheme?: ColorSchemeName
     reverse?: boolean
+    scale?: 'log' | 'symlog'
   },
   value: number,
 ) {
   const { colorOf } = continuousColorScale(
-    { field: 'v', scale: 'linear', ...ramp },
+    { field: 'v', ...ramp, scale: ramp.scale ?? 'linear' },
     [ramp.domainMin, ramp.domainMax],
   )
   return hexOfAbgr(colorOf(value))
@@ -70,37 +71,78 @@ const RAMPS = [
   },
   { domainMin: 0, domainMax: 10, scheme: 'magma' as const, reverse: true },
   { domainMin: 3, domainMax: 3, range: ['red', 'blue'] },
+  { domainMin: 1, domainMax: 1000, scale: 'log' as const },
+  { domainMin: 0, domainMax: 100, scale: 'log' as const },
+  {
+    domainMin: -5,
+    domainMax: 20,
+    scale: 'log' as const,
+    scheme: 'reds' as const,
+  },
+  {
+    domainMin: 0.01,
+    domainMax: 1,
+    domainMid: 0.1,
+    scale: 'log' as const,
+    range: ['#2c7bb6', '#ffffff', '#d7191c'],
+  },
+  { domainMin: 5, domainMax: 5, scale: 'log' as const },
+  { domainMin: 0, domainMax: 1000, scale: 'symlog' as const },
+  {
+    domainMin: -100,
+    domainMax: 100,
+    domainMid: 0,
+    scale: 'symlog' as const,
+    range: ['#3366cc', '#f7f7f7', '#e68c28'],
+  },
+  { domainMin: -3, domainMax: 40, scale: 'symlog' as const, reverse: true },
+  { domainMin: 3, domainMax: 3, scale: 'symlog' as const },
 ]
 
-const VALUES = [-10, -4.5, -1, 0, 0.1, 0.2, 0.5, 0.77, 1, 3, 4.5, 7, 10, 100]
+const VALUES = [
+  -100, -10, -4.5, -1, 0, 0.0009, 0.001, 0.01, 0.1, 0.2, 0.5, 0.77, 0.9995, 1,
+  1.5, 3, 4.5, 5, 7, 10, 20, 40, 100, 1000, 5000,
+]
 
 describe('the painter matches the host', () => {
-  it.each(RAMPS)('- a linear ramp over %o', ramp => {
+  it.each(RAMPS)('- a ramp over %o', ramp => {
     const paint = cssPainterOf({ type: 'linear', ...ramp })
     for (const value of VALUES) {
       expect(paint(value)).toBe(hostRamp(ramp, value))
     }
   })
 
-  it('- open ramp ends over the data, at the extremes and clipped per sign', () => {
-    const values = [-3, -0.2, 0.1, 0.4, 0.5, 0.9, 2, 8, 50]
-    for (const quantile of [1, 0.98, 0.9]) {
-      for (const pinned of [
-        {},
-        { domainMin: 0 },
-        { domainMax: 1 },
-        { domainMin: 60 },
-      ]) {
-        expect(rampEnds({ ...pinned, quantile }, values)).toEqual(
-          rampDomain(
-            pinned.domainMin,
-            pinned.domainMax,
-            scaleExtent(values, values.length, 'linear', quantile),
-          ),
-        )
+  it.each(['linear', 'log', 'symlog'] as const)(
+    '- open %s ramp ends over the data, at the extremes and clipped per sign',
+    scale => {
+      const values = [-3, 0, -0.2, 0.1, 0.4, 0.5, 0.9, 2, 8, 50, 0.003]
+      for (const quantile of [undefined, 1, 0.98, 0.9, 0.3]) {
+        for (const pinned of [
+          {},
+          { domainMin: 0 },
+          { domainMax: 1 },
+          { domainMin: 60 },
+        ]) {
+          expect(
+            rampEnds(
+              {
+                ...pinned,
+                quantile,
+                scale: scale === 'linear' ? undefined : scale,
+              },
+              values,
+            ),
+          ).toEqual(
+            rampDomain(
+              pinned.domainMin,
+              pinned.domainMax,
+              scaleExtent(values, values.length, scale, quantile),
+            ),
+          )
+        }
       }
-    }
-  })
+    },
+  )
 
   it('- threshold intervals from range, and the default ramp past its end', () => {
     for (const range of [
@@ -240,9 +282,19 @@ describe('a whole color resolves as the host resolves it', () => {
   })
 
   it('- a ramp over the data: its ends, middle and colors', () => {
-    const numbers = [-3, -0.4, 0.2, 0.9, 2.5]
+    const numbers = [-3, -0.4, 0, 0.2, 0.9, 2.5, 40, 900]
     for (const scale of [
       { type: 'linear' as const },
+      { type: 'linear' as const, domainQuantile: 0.8 },
+      { type: 'log' as const },
+      { type: 'log' as const, domainQuantile: 0.7, domainMid: 1 },
+      { type: 'symlog' as const },
+      {
+        type: 'symlog' as const,
+        domainQuantile: 0.9,
+        scheme: 'magma' as const,
+      },
+      { type: 'symlog' as const, domainMin: -1, domainMid: 0, reverse: true },
       {
         type: 'linear' as const,
         range: ['#d7191c', '#d9d9d9', '#2c7bb6'],
@@ -252,16 +304,20 @@ describe('a whole color resolves as the host resolves it', () => {
     ]) {
       const color = { field: 'v', scale }
       const encoding = hostColor(color)
-      const { colorOf } = continuousColorScale(
+      const ramp =
         typeof encoding === 'object' &&
-          'scale' in encoding &&
-          encoding.scale === 'linear'
+        'scale' in encoding &&
+        (encoding.scale === 'linear' ||
+          encoding.scale === 'log' ||
+          encoding.scale === 'symlog')
           ? encoding
-          : { field: 'v', scale: 'linear' },
-        scaleExtent(numbers, numbers.length, 'linear'),
+          : { field: 'v', scale: 'linear' as const }
+      const { colorOf } = continuousColorScale(
+        ramp,
+        scaleExtent(numbers, numbers.length, ramp.scale, ramp.domainQuantile),
       )
       const paint = cssPainterOf(ours(color, { numbers })!.paint)
-      for (const value of [-3, -1, 0, 1, 2.5]) {
+      for (const value of [-3, -1, 0, 0.5, 1, 2.5, 40, 900, 5000]) {
         expect(paint(value)).toBe(hexOfAbgr(colorOf(value)))
       }
     }

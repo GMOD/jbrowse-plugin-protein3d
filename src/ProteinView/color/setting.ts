@@ -4,6 +4,7 @@ import { isRecord } from '../../LaunchProteinView/utils/isRecord'
 import {
   COLOR_SCALES,
   colorNotices as hostColorNotices,
+  fieldScaleOf,
 } from '../../vendor/jbrowse-color/colorScale'
 import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
@@ -519,24 +520,6 @@ export function checkedColorSetting(setting: {
     : refused(setting)
 }
 
-const DEFERRED: [(color: ColorSlots) => boolean, string][] = [
-  [
-    color => color.scale?.type === 'log' || color.scale?.type === 'symlog',
-    'encoding.color.scale.type: the protein view paints log and symlog as linear for now',
-  ],
-  [
-    color =>
-      (color.scale?.type ?? 'ordinal') === 'ordinal' &&
-      color.scale?.scheme !== undefined &&
-      !color.scale.range?.length,
-    'encoding.color.scale.scheme: the protein view deals an ordinal scale its palette for now, and reads no scheme there',
-  ],
-  [
-    color => color.scale?.domainQuantile !== undefined,
-    'encoding.color.scale.domainQuantile: the protein view reads no quantile yet, so open ends follow the extremes',
-  ],
-]
-
 export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
   const color = setting.encoding.color
   const field = color?.field
@@ -551,9 +534,14 @@ export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
               `encoding.color.field: "${field}" is none of the view's fields (${Object.keys(PROTEIN_FIELDS).join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
             ]),
         ...hostColorNotices(color, presets),
-        ...DEFERRED.filter(([applies]) => applies(color)).map(
-          ([, notice]) => notice,
-        ),
+        ...((color.scale?.type ?? fieldScaleOf(presets, field ?? '')) ===
+          'ordinal' &&
+        color.scale?.scheme !== undefined &&
+        !color.scale.range?.length
+          ? [
+              'encoding.color.scale.scheme: the protein view deals an ordinal scale its palette for now, and reads no scheme there',
+            ]
+          : []),
       ]
     : []
 }

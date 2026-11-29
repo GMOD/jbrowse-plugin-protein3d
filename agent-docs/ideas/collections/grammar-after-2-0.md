@@ -30,9 +30,6 @@ past the freeze:
     where `encoding.color.value` takes any CSS colour.
 - `surface.show`: the host turns a part off with `show: false` and keeps its
   settings. The surface still turns off by being unset.
-- log, symlog and `domainQuantile` paint as if absent, with a notice. Saved
-  pictures change once they are implemented; refusing them until then would
-  freeze more safely, but that reverses an owner ruling.
 - Host side: a preset's `domain` is typed `string[]` (`colorScale.ts`), which is
   why threshold cuts were once taught as strings; a numeric `FieldPreset.domain`
   would end that.

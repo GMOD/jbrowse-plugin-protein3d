@@ -239,15 +239,22 @@ A lookup column's legend is titled by what a residue shows, such as
 ### The scale
 
 `scale` is the host's: `type`, `domain`, `range`, `names`, `scheme`, `reverse`,
-`domainMin`, `domainMax`, `domainMid`, `unknown` and `invalid`. The view reads
-the host's rules, and tells you in the view's banner where one is not met. A
-lookup column's own scale is linear for numbers and ordinal for names, so
-`scale` can be left out.
+`domainMin`, `domainMax`, `domainMid`, `domainQuantile`, `unknown` and
+`invalid`. The view reads the host's rules, and tells you in the view's banner
+where one is not met. A lookup column's own scale is linear for numbers and
+ordinal for names, so `scale` can be left out.
 
 - **`linear`**: viridis over the data's extremes by default. `domainMin`,
   `domainMax`, `domainMid`, `range` or `scheme` override it, each end
   independently. `names` names the two ends in the key, `domainMin`'s then
-  `domainMax`'s.
+  `domainMax`'s. `domainQuantile`, from 0.5 to 1, closes the open ends at that
+  quantile of the values on each side of zero, so one outlier takes neither the
+  ramp nor the key; 1, the default, is the extremes.
+- **`log`** and **`symlog`**: a ramp that spaces its colors along log2 or
+  sign(x)·log(1 + |x|), with the other members as `linear` has them. A log ramp
+  whose low end is zero or less starts at 1, a value below it takes the low
+  color, and its open ends follow the positive values. `domainMid` sits on the
+  scale, and the key runs the ramp end to end.
 - **`threshold`**: `domain` gives ascending cuts, as numbers, and `range` one
   color more than cuts. A value on a cut takes the interval above. `names` names
   the intervals, and `legend.descending` lists the highest first.
@@ -256,9 +263,8 @@ lookup column's own scale is linear for numbers and ordinal for names, so
   palette, first seen first, or the `unknown` color when one is written, in one
   shared "Other" row of the key.
 - **`invalid`** is the color of a residue with no value, on every scale type.
-- `log` and `symlog` paint as linear, ordinal `scheme` is ignored and
-  `domainQuantile` is not read, each with a notice. They will arrive with the
-  host's own support.
+- An ordinal `scheme` is ignored with a notice: the host names no categorical
+  schemes yet, so list `range` colors instead.
 
 ### The no-value row
 

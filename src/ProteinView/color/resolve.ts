@@ -11,6 +11,7 @@ import {
   hexOf,
   ordinalPaint,
   rampEnds,
+  rampKeyColors,
   thresholdPaint,
 } from './paint'
 import {
@@ -154,6 +155,10 @@ function schemeOf(scheme: string | undefined) {
   return COLOR_SCHEMES.find(name => name === scheme)
 }
 
+function rampScaleOf(type: string) {
+  return type === 'log' || type === 'symlog' ? type : undefined
+}
+
 function scalePaint(
   color: ColorChannel,
   type: string,
@@ -174,6 +179,8 @@ function scalePaint(
     {
       domainMin: scale.domainMin ?? ends?.[0],
       domainMax: scale.domainMax ?? ends?.[1],
+      quantile: scale.domainQuantile,
+      scale: rampScaleOf(type),
     },
     numbers,
   )
@@ -197,6 +204,7 @@ function scalePaint(
         })
       : {
           type: 'linear',
+          scale: rampScaleOf(type),
           ...ramp,
           domainMin,
           domainMax,
@@ -223,7 +231,7 @@ export function resolvedColor(
         field,
         paint: scalePaint(
           color,
-          type === 'log' || type === 'symlog' ? 'linear' : type,
+          type,
           preset,
           values,
           isProteinField(field) ? FIELD_ENDS[field] : undefined,
@@ -285,18 +293,12 @@ function rampKey(
   noValue: KeyEntry | undefined,
 ): ColorKey {
   const { domainMin, domainMax, names = [] } = paint
-  const css = cssPainterOf(paint)
-  const span = domainMax - domainMin
   return {
     kind: 'ramp',
     title,
     minLabel: names[0] ?? endLabel(domainMin),
     maxLabel: names[1] ?? endLabel(domainMax),
-    colors: Array.from(
-      { length: RAMP_KEY_STOPS },
-      (_, i) =>
-        css(domainMin + (span * i) / (RAMP_KEY_STOPS - 1)) ?? NO_VALUE_CSS,
-    ),
+    colors: rampKeyColors(paint, RAMP_KEY_STOPS),
     noValue,
   }
 }

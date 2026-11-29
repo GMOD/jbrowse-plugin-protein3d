@@ -4,7 +4,7 @@ import { ResidueNameColors } from 'molstar/lib/mol-theme/color/residue-name'
 import { SecondaryStructureColors } from 'molstar/lib/mol-theme/color/secondary-structure'
 import { Color } from 'molstar/lib/mol-util/color'
 
-import { cssPainterOf } from './paint'
+import { cssPainterOf, sampledRamp } from './paint'
 import {
   MOLSTAR_MOLECULE_TYPE_COLORS,
   MOLSTAR_RESIDUE_NAME_COLORS,
@@ -195,6 +195,63 @@ describe('review fixes', () => {
     expect(r?.kind === 'field' ? r.title : undefined).toBe(
       'gnomAD (max INFO.AF per codon)',
     )
+  })
+
+  it('- a log ramp paints the geometric middle of its ends as the ramp’s middle, and its key runs along the ramp', () => {
+    const s = setting({ field: 'af', scale: { type: 'log' } }, [
+      {
+        type: 'lookup',
+        from: { trackId: 't' },
+        ops: [{ op: 'max', field: 'INFO.AF', as: 'af' }],
+      },
+    ])
+    const r = resolved(s, { numbers: [0.25, 2, 16, 0] })!
+    expect(r.paint).toMatchObject({
+      type: 'linear',
+      scale: 'log',
+      domainMin: 0.25,
+      domainMax: 16,
+    })
+    const [first, , middle, , last] = sampledRamp({}, 5)
+    const paint = cssPainterOf(r.paint)
+    expect([0.25, 2, 16].map(paint)).toEqual([first, middle, last])
+    expect(colorKeyOf(r)).toMatchObject({
+      colors: sampledRamp({}, 11),
+      minLabel: '0.25',
+      maxLabel: '16',
+    })
+  })
+
+  it('- a symlog ramp spreads values near zero wider than a linear one, and agrees at its ends', () => {
+    const ramp = (type: 'linear' | 'symlog') =>
+      cssPainterOf(
+        resolved(
+          setting({
+            field: 'v',
+            scale: { type, domainMin: -100, domainMax: 100 },
+          }),
+        )!.paint,
+      )
+    const [symlog, linear] = [ramp('symlog'), ramp('linear')]
+    expect(symlog(0)).toBe(sampledRamp({}, 3)[1])
+    expect([-100, 100].map(symlog)).toEqual([-100, 100].map(linear))
+    expect(symlog(10)).not.toBe(linear(10))
+  })
+
+  it('- domainQuantile closes the open ends, and a written end wins', () => {
+    const quantile = { type: 'linear', domainQuantile: 0.8 } as const
+    const numbers = [1, 2, 3, 4, 100]
+    expect(
+      resolved(setting({ field: 'v', scale: quantile }), { numbers })!.paint,
+    ).toMatchObject({
+      domainMin: 2,
+      domainMax: 4,
+    })
+    expect(
+      resolved(setting({ field: 'v', scale: { ...quantile, domainMax: 10 } }), {
+        numbers,
+      })!.paint,
+    ).toMatchObject({ domainMin: 2, domainMax: 10 })
   })
 
   it('- a pLDDT ramp with no ends runs 0 to 100', () => {

@@ -6,7 +6,7 @@ import {
   sampleColorRamp,
 } from '../../vendor/jbrowse-color/colorRamp'
 import { DEFAULT_COLOR_SCHEME } from '../../vendor/jbrowse-color/colorSchemes'
-import { quantileExtent } from '../../vendor/jbrowse-color/quantileExtent'
+import { scaleExtent } from '../../vendor/jbrowse-color/quantileExtent'
 import { RAMP_LUT_ENTRIES } from '../../vendor/jbrowse-color/rampLutEntries'
 import { rampMidT } from '../../vendor/jbrowse-color/rampMidT'
 import { rowPaletteColorAt } from '../../vendor/jbrowse-color/rowPalette'
@@ -25,8 +25,11 @@ export interface Ramp {
   reverse?: boolean
 }
 
+export type RampScale = 'log' | 'symlog'
+
 export interface RampPaint extends Ramp {
   type: 'linear'
+  scale?: RampScale
   domainMin: number
   domainMax: number
   domainMid?: number
@@ -99,27 +102,80 @@ export function sampledRamp(ramp: Ramp, n: number) {
   )
 }
 
-function clampedFraction(min: number, max: number) {
+const LOG_UNDER_FLOOR = 0.9990234375
+
+function symlog(x: number) {
+  return Math.sign(x) * Math.log1p(Math.abs(x))
+}
+
+function linearFraction(min: number, max: number) {
   const span = max - min
+  return span > 0
+    ? (value: number) => (value - min) / span
+    : (value: number) => (value > min ? 1 : 0)
+}
+
+function logFraction(min: number, max: number) {
+  const floor = min > 0 ? min : 1
+  const logFloor = Math.log2(floor)
+  const span = Math.log2(Math.max(max, floor)) - logFloor
+  const under = floor * LOG_UNDER_FLOOR
+  return span > 0
+    ? (value: number) =>
+        (Math.log2(value > under ? value : under) - logFloor) / span
+    : (value: number) => (value > floor ? 1 : 0)
+}
+
+function symlogFraction(min: number, max: number) {
+  const low = symlog(min)
+  const span = symlog(max) - low
+  return span > 0
+    ? (value: number) => (symlog(value) - low) / span
+    : (value: number) => (symlog(value) > low ? 1 : 0)
+}
+
+function clampedFraction(
+  scale: RampScale | undefined,
+  min: number,
+  max: number,
+) {
+  const fraction =
+    scale === 'symlog'
+      ? symlogFraction(min, max)
+      : scale === 'log'
+        ? logFraction(min, max)
+        : linearFraction(min, max)
   return (value: number) => {
-    const t = span > 0 ? (value - min) / span : value > min ? 1 : 0
+    const t = fraction(value)
     return t > 1 ? 1 : t > 0 ? t : 0
+  }
+}
+
+function rampTable(scale: RampPaint) {
+  const stops = rampStops(scale)
+  const fraction = clampedFraction(
+    scale.scale,
+    scale.domainMin,
+    scale.domainMax,
+  )
+  const mid = scale.domainMid === undefined ? 0.5 : fraction(scale.domainMid)
+  return {
+    fraction,
+    colorAt: (t: number) => lutColor(stops, rampMidT(t, mid)),
   }
 }
 
 // through a 256-entry table, as the host's GPU and canvas painters read one
 export function rampColorOf(scale: RampPaint) {
-  const stops = rampStops(scale)
-  const fraction = clampedFraction(scale.domainMin, scale.domainMax)
-  const mid = scale.domainMid === undefined ? 0.5 : fraction(scale.domainMid)
+  const { fraction, colorAt } = rampTable(scale)
   return (value: number) =>
-    lutColor(
-      stops,
-      rampMidT(
-        Number.isFinite(value) ? fraction(value) : value > 0 ? 1 : 0,
-        mid,
-      ),
-    )
+    colorAt(Number.isFinite(value) ? fraction(value) : value > 0 ? 1 : 0)
+}
+
+/** The ramp as drawn from end to end, evenly along its table whatever the scale. */
+export function rampKeyColors(scale: RampPaint, stops: number) {
+  const { colorAt } = rampTable(scale)
+  return Array.from({ length: stops }, (_, i) => colorAt(i / (stops - 1)))
 }
 
 export function rampEnds(
@@ -127,13 +183,19 @@ export function rampEnds(
     domainMin,
     domainMax,
     quantile,
-  }: { domainMin?: number; domainMax?: number; quantile?: number },
+    scale,
+  }: {
+    domainMin?: number
+    domainMax?: number
+    quantile?: number
+    scale?: RampScale
+  },
   values: readonly number[],
 ) {
   return rampDomain(
     domainMin,
     domainMax,
-    quantileExtent(values, values.length, quantile),
+    scaleExtent(values, values.length, scale ?? 'linear', quantile),
   )
 }
 

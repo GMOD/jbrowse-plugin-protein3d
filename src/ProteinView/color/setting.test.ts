@@ -205,9 +205,21 @@ describe('colorNotices', () => {
     )
   })
 
-  it('- notes the members the view does not read yet', () => {
-    const s = setting(
-      { field: 'af', scale: { type: 'log', domainQuantile: 0.99 } },
+  it('- notes the one member the view does not read yet, an ordinal scheme', () => {
+    const s = setting({ field: 'chain', scale: { scheme: 'reds' } })
+    expect(colorNotices(s, viewPresets(s))).toContain(
+      'encoding.color.scale.scheme: the protein view deals an ordinal scale its palette for now, and reads no scheme there',
+    )
+  })
+
+  it('- reads a scheme on a ramp, whether the scale is written or the field’s own', () => {
+    const own = setting({ field: 'plddt', scale: { scheme: 'reds' } })
+    expect(colorNotices(own, viewPresets(own))).toEqual([])
+    const written = setting(
+      {
+        field: 'af',
+        scale: { type: 'symlog', scheme: 'magma', domainQuantile: 0.99 },
+      },
       [
         {
           type: 'lookup',
@@ -216,10 +228,7 @@ describe('colorNotices', () => {
         },
       ],
     )
-    expect(colorNotices(s, viewPresets(s))).toEqual([
-      'encoding.color.scale.type: the protein view paints log and symlog as linear for now',
-      'encoding.color.scale.domainQuantile: the protein view reads no quantile yet, so open ends follow the extremes',
-    ])
+    expect(colorNotices(written, viewPresets(written))).toEqual([])
   })
 })
 
