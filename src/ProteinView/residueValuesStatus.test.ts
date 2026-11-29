@@ -37,15 +37,17 @@ test('gives every residue of the entity the session gives no value the fallback'
   ])
 })
 
-test('still says so when no value lands, whatever the fallback', () => {
-  expect(
-    residueValuesStatus({
-      values: byPosition({ 90: 1 }),
-      fallback: 0,
-      entity,
-      transcriptToStructure: toStructure({ 0: 0 }),
-    }),
-  ).toEqual({ message: "None of the values fall on this structure's residues" })
+test('gives every residue the fallback and still says so when no value lands', () => {
+  const status = residueValuesStatus({
+    values: byPosition({ 90: 1 }),
+    fallback: 0,
+    entity,
+    transcriptToStructure: toStructure({ 0: 0 }),
+  })
+  expect(status.message).toBe(
+    "None of the values fall on this structure's residues",
+  )
+  expect([...status.placed!.byLabelSeqId.values()]).toEqual([0, 0, 0, 0])
 })
 
 test('waits for the alignment without a message', () => {

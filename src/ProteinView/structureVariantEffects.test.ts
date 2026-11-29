@@ -596,7 +596,7 @@ test('a filter on a session’s values draws nothing once the alignment is ruled
   })
 })
 
-test('a filter on a session’s values draws nothing on a structure that failed, and says why', () => {
+test('a filter on a session’s values draws nothing on a structure that failed, whose error the status keeps', () => {
   const structure = filtered(
     dmsFilter,
     { encoding: { color: { field: 'chain' } } },
@@ -606,7 +606,7 @@ test('a filter on a session’s values draws nothing on a structure that failed,
   structure.setError(new Error('Could not parse the file'))
   expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set())
   expect(structure.status).toEqual({
-    message: unalignedMessage('Could not parse the file'),
+    message: 'Could not parse the file',
     severity: 'error',
   })
 })

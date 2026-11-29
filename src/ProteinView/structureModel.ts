@@ -1833,10 +1833,7 @@ const Structure = types
             note(self.residueValuesStatus?.message) ??
             note(self.exonStatus?.message) ??
             note(self.alignmentDomainStatus?.message))
-        : {
-            message: filtered?.message ?? errorMessage(error),
-            severity: 'error',
-          }
+        : { message: errorMessage(error), severity: 'error' }
     },
   }))
   .views(self => ({

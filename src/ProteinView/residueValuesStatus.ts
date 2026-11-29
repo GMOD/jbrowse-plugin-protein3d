@@ -42,20 +42,24 @@ export function residueValuesStatus({
     pos => transcriptToStructure(transcriptPos(pos)),
     entity,
   )
-  return placed.byLabelSeqId.size > 0
-    ? {
-        placed:
-          fallback === undefined
-            ? placed
-            : {
-                entityId: placed.entityId,
-                byLabelSeqId: new Map(
-                  entity.seqIds.map(id => [
-                    id,
-                    placed.byLabelSeqId.get(id) ?? fallback,
-                  ]),
-                ),
-              },
+  const message =
+    placed.byLabelSeqId.size > 0
+      ? undefined
+      : "None of the values fall on this structure's residues"
+  return fallback === undefined
+    ? message === undefined
+      ? { placed }
+      : { message }
+    : {
+        placed: {
+          entityId: placed.entityId,
+          byLabelSeqId: new Map(
+            entity.seqIds.map(id => [
+              id,
+              placed.byLabelSeqId.get(id) ?? fallback,
+            ]),
+          ),
+        },
+        message,
       }
-    : { message: "None of the values fall on this structure's residues" }
 }
