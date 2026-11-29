@@ -250,6 +250,32 @@ describe('lookup columns and the view’s fields', () => {
     ).toEqual([])
   })
 
+  it('- refuses a legend member it does not read, naming it', () => {
+    expect(
+      settingRefusals({
+        encoding: {
+          color: {
+            field: 'chain',
+            legend: { title: 'Chains', orient: 'left', labelFontSize: 9 },
+          },
+        },
+      }),
+    ).toEqual([
+      'encoding.color.legend.orient is not a member of a legend',
+      'encoding.color.legend.labelFontSize is not a member of a legend',
+    ])
+  })
+
+  it('- refuses a channel other than color, naming it', () => {
+    expect(
+      settingRefusals({
+        encoding: { color: { field: 'chain' }, opacity: { value: 0.5 } },
+      }),
+    ).toEqual([
+      'encoding.opacity is not a channel the protein view reads; it reads color',
+    ])
+  })
+
   it('- refuses a missingLabel that is no string', () => {
     expect(
       settingRefusals({

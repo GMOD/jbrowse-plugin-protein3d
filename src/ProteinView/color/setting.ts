@@ -207,6 +207,8 @@ function scaleProblems(scale: unknown) {
         ]
 }
 
+const LEGEND_MEMBERS = ['title', 'descending', 'missingLabel']
+
 function legendProblems(legend: unknown) {
   return legend === undefined
     ? []
@@ -224,6 +226,11 @@ function legendProblems(legend: unknown) {
           typeof legend.missingLabel === 'string'
             ? []
             : ['encoding.color.legend.missingLabel is a string']),
+          ...Object.keys(legend)
+            .filter(key => !LEGEND_MEMBERS.includes(key))
+            .map(
+              key => `encoding.color.legend.${key} is not a member of a legend`,
+            ),
         ]
 }
 
@@ -413,7 +420,15 @@ export function settingRefusals(setting: {
       ? []
       : !isRecord(encoding) || Array.isArray(encoding)
         ? ['encoding is an object, such as { color: { field: "plddt" } }']
-        : channelProblems(encoding.color)),
+        : [
+            ...Object.keys(encoding)
+              .filter(channel => channel !== 'color')
+              .map(
+                channel =>
+                  `encoding.${channel} is not a channel the protein view reads; it reads color`,
+              ),
+            ...channelProblems(encoding.color),
+          ]),
     ...(transform === undefined
       ? []
       : Array.isArray(transform)
