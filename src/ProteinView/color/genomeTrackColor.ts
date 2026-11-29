@@ -88,7 +88,7 @@ export function trackColorSetting(
               scale: {
                 ...sameScale?.scale,
                 type: 'threshold',
-                domain: cuts.map(String),
+                domain: cuts,
                 range: sameBands ? sameScale.scale?.range : undefined,
                 names: sameBands ? sameScale.scale?.names : undefined,
               },

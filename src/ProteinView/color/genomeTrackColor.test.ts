@@ -33,7 +33,7 @@ describe('trackColorSetting', () => {
           field: 'max_score',
           scale: {
             type: 'threshold',
-            domain: ['0.5'],
+            domain: [0.5],
             range: ['#4f8fc6', '#c51b1b'],
             names: ['works', 'broken'],
           },
@@ -59,7 +59,7 @@ describe('trackColorSetting', () => {
         .encoding.color?.scale,
     ).toEqual({
       type: 'threshold',
-      domain: ['0', '1'],
+      domain: [0, 1],
       range: undefined,
       names: undefined,
     })
