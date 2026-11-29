@@ -483,9 +483,11 @@ JBrowse display:
 - `legend.title` retitles the key, and `legend.missingLabel` renames its
   no-value row.
 
-A member a `scale` or `legend` does not take, and an `encoding` channel other
-than `color`, is refused with a message naming it; the host's softer rules show
-as notices in the view's banner.
+A member the color channel does not take (it reads `field`, `value`, `scale` and
+`legend`, so `scheme`, `title` or `aggregate` beside them is refused), a member
+a `scale` or `legend` does not take, and an `encoding` channel other than
+`color`, are refused with a message naming them; the host's softer rules show as
+notices in the view's banner.
 
 A 1.36 flat `color` object and the `colorScheme` names older sessions and urls
 wrote still load: `plddt-confidence`, `chain-id`, `secondary-structure`,

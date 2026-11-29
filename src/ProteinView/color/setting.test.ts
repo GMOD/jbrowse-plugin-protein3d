@@ -402,6 +402,25 @@ describe('lookup columns and the view’s fields', () => {
     ])
   })
 
+  it('- refuses a channel member it does not read, naming it', () => {
+    expect(
+      settingRefusals({
+        encoding: {
+          color: {
+            field: 'plddt',
+            scheme: 'viridis',
+            title: 'x',
+            aggregate: 'max',
+          },
+        },
+      }),
+    ).toEqual([
+      'encoding.color.scheme is not a member of a color channel',
+      'encoding.color.title is not a member of a color channel',
+      'encoding.color.aggregate is not a member of a color channel',
+    ])
+  })
+
   it('- refuses a channel other than color, naming it', () => {
     expect(
       settingRefusals({

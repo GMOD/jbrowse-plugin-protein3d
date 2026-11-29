@@ -216,6 +216,8 @@ function scaleProblems(scale: unknown) {
         ]
 }
 
+const CHANNEL_MEMBERS = ['field', 'value', 'scale', 'legend']
+
 const LEGEND_MEMBERS = ['title', 'descending', 'missingLabel']
 
 function legendProblems(legend: unknown) {
@@ -257,6 +259,11 @@ function channelProblems(color: unknown) {
             : ['encoding.color.value is a CSS color']),
           ...scaleProblems(color.scale),
           ...legendProblems(color.legend),
+          ...Object.keys(color)
+            .filter(key => !CHANNEL_MEMBERS.includes(key))
+            .map(
+              key => `encoding.color.${key} is not a member of a color channel`,
+            ),
         ]
 }
 
