@@ -1,6 +1,10 @@
 import { isPairwiseAlignment, resolveStructureUrl } from 'p2s_mapper'
 
-import { cameraProblems, surfaceProblems } from '../ProteinView/markProblems'
+import {
+  cameraProblems,
+  liftSurface,
+  surfaceProblems,
+} from '../ProteinView/markProblems'
 import { VARIANT_SPELLING, parseLaunchVariant } from './launchVariant'
 
 import type { DistanceMeasurement } from '../ProteinView/measurements'
@@ -170,8 +174,9 @@ function figureLayerReader(
     key: string,
     accepts: (value: unknown) => value is T,
     problemsOf: (value: unknown) => string[],
+    lifted: (value: unknown) => unknown = value => value,
   ) {
-    const value = fields.get(key)
+    const value = lifted(fields.get(key))
     const accepted = value !== undefined && accepts(value) ? value : undefined
     if (value !== undefined && accepted === undefined) {
       warnings.push(`\`${key}\` was ignored: ${problemsOf(value).join('; ')}`)
@@ -326,7 +331,7 @@ function readViewSettings(
     color: fields.get('color'),
     colorScheme: read('colorScheme', isString, 'a string'),
     camera: readLayer('camera', isSavedCamera, cameraProblems),
-    surface: readLayer('surface', isSurface, surfaceProblems),
+    surface: readLayer('surface', isSurface, surfaceProblems, liftSurface),
     distances: read(
       'distances',
       isRecordList<DistanceMeasurement>,

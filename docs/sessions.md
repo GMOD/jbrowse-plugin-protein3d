@@ -178,7 +178,7 @@ A session can fix everything a structure figure needs.
     "up": [-0.85, -0.2, 0.49],
     "mode": "orthographic",
   },
-  "surface": { "opacity": 0.55 },
+  "surface": { "encoding": { "opacity": { "value": 0.55 } } },
   "silhouettes": true,
   "occlusion": true,
   "marks": [
@@ -216,7 +216,11 @@ structure as a figure without a serialized transcript:
   side of the target. A camera that does not place the eye, such as a point that
   is not three numbers, is refused with the reason.
 - `surface`: a translucent molecular surface over each polymer, colored as the
-  cartoon is; `opacity` is 0 to 1.
+  cartoon is; `encoding.opacity.value` is 0 to 1 and defaults to 0.45, the way a
+  host display writes a part's constant, as in
+  `indels: { encoding: { opacity: { value: 0 } } }`. A 1.x `{ "opacity": 0.55 }`
+  still loads and becomes that. A member the surface does not read is refused by
+  name.
 - `silhouettes`: outlines around every object.
 - `occlusion`: ambient occlusion, which darkens crevices and folds so a cartoon
   reads as depth; with `silhouettes`, Mol\*'s illustrative look.

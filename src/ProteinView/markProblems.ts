@@ -216,20 +216,82 @@ export function cameraProblems(camera: unknown): string[] {
       : ['camera is an object such as { position, target, up }']
 }
 
-/** `surface`: an object whose `opacity`, if given, is 0 to 1. */
+/**
+ * The 1.x spelling of a surface's opacity, `surface: { opacity }`, as the
+ * channel it is written as now.
+ */
+export function liftSurface(surface: unknown) {
+  return isRecord(surface) && Object.hasOwn(surface, 'opacity')
+    ? { encoding: { opacity: { value: surface.opacity } } }
+    : surface
+}
+
+function unreadMembers(
+  object: Record<string, unknown>,
+  read: readonly string[],
+  where: string,
+  what: string,
+) {
+  return Object.keys(object)
+    .filter(key => !read.includes(key))
+    .map(key => `${where}.${key} is not ${what}`)
+}
+
+function opacityProblems(opacity: unknown) {
+  return !isRecord(opacity)
+    ? ['surface.encoding.opacity is an object such as { value: 0.5 }']
+    : [
+        ...unreadMembers(
+          opacity,
+          ['value'],
+          'surface.encoding.opacity',
+          'a member of an opacity, which takes a value',
+        ),
+        ...(isFiniteNumber(opacity.value) &&
+        opacity.value >= 0 &&
+        opacity.value <= 1
+          ? []
+          : [
+              `surface.encoding.opacity.value is a number from 0 to 1, not ${JSON.stringify(opacity.value)}`,
+            ]),
+      ]
+}
+
+function surfaceEncodingProblems(encoding: unknown) {
+  return !isRecord(encoding)
+    ? ['surface.encoding is an object such as { opacity: { value: 0.5 } }']
+    : [
+        ...unreadMembers(
+          encoding,
+          ['opacity'],
+          'surface.encoding',
+          'a channel of a surface, which reads opacity',
+        ),
+        ...(encoding.opacity === undefined
+          ? []
+          : opacityProblems(encoding.opacity)),
+      ]
+}
+
+/** `surface`: an object whose `encoding.opacity.value`, if given, is 0 to 1. */
 export function surfaceProblems(surface: unknown): string[] {
   return surface === undefined
     ? []
     : isRecord(surface)
-      ? surface.opacity === undefined ||
-        (isFiniteNumber(surface.opacity) &&
-          surface.opacity >= 0 &&
-          surface.opacity <= 1)
-        ? []
-        : [
-            `surface.opacity is a number from 0 to 1, not ${JSON.stringify(surface.opacity)}`,
-          ]
-      : ['surface is an object such as { opacity: 0.5 }']
+      ? [
+          ...unreadMembers(
+            surface,
+            ['encoding'],
+            'surface',
+            'a member of a surface, which takes an encoding',
+          ),
+          ...(surface.encoding === undefined
+            ? []
+            : surfaceEncodingProblems(surface.encoding)),
+        ]
+      : [
+          'surface is an object such as { encoding: { opacity: { value: 0.5 } } }',
+        ]
 }
 
 function flagProblems(figure: Record<string, unknown>) {
@@ -265,6 +327,9 @@ export function checkedFigure<T extends Record<string, unknown>>(
 ): T {
   const migrated = {
     ...snapshot,
+    ...(snapshot.surface === undefined
+      ? {}
+      : { surface: liftSurface(snapshot.surface) }),
     ...(snapshot.marks === undefined
       ? {}
       : { marks: migratedList(snapshot.marks) }),

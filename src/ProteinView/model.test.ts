@@ -845,7 +845,7 @@ const FIGURE: ProteinFigure = {
     radius: 12,
     mode: 'orthographic',
   },
-  surface: { opacity: 0.4 },
+  surface: { encoding: { opacity: { value: 0.4 } } },
   marks: [{ site: 'A:248', mark: 'spheres' }],
   distances: [{ a: 'A:46@NZ', b: 'A:80@NZ' }],
   silhouettes: true,
@@ -858,6 +858,28 @@ test('applyFigure sets each figure property and the snapshot carries it', () => 
   const snapshot = getSnapshot(view)
   expect(snapshot).toMatchObject(FIGURE)
   expect(ProteinView.create(snapshot)).toMatchObject(FIGURE)
+})
+
+test('a 1.x surface opacity lifts to the channel when a session loads', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [],
+    // @ts-expect-error the 1.x spelling, which the model no longer declares
+    surface: { opacity: 0.3 },
+  })
+  expect(view.surface).toEqual({ encoding: { opacity: { value: 0.3 } } })
+})
+
+test('a surface member the view does not read is refused by name', () => {
+  const view = makeView()
+  expect(() => {
+    view.applyFigure({
+      // @ts-expect-error a surface reads an encoding, which is the refusal
+      surface: { colour: 'red', encoding: { fill: {}, opacity: { alpha: 1 } } },
+    })
+  }).toThrow(
+    'surface.colour is not a member of a surface, which takes an encoding; surface.encoding.fill is not a channel of a surface, which reads opacity; surface.encoding.opacity.alpha is not a member of an opacity, which takes a value; surface.encoding.opacity.value is a number from 0 to 1, not undefined',
+  )
 })
 
 test('applyFigure leaves the properties it does not name, and clears an undefined one', () => {
@@ -918,13 +940,13 @@ test('applyFigure refuses the whole change when any of it does not read', () => 
   expect(() => {
     view.applyFigure({
       marks: [{ site: 'A:1' }],
-      surface: { opacity: 2 },
+      surface: { encoding: { opacity: { value: 2 } } },
       // @ts-expect-error a flag is a boolean, which is the refusal
       silhouettes: 'yes',
       distances: [{ a: 'A:1', b: '??' }],
     })
   }).toThrow(
-    'distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??; surface.opacity is a number from 0 to 1, not 2; silhouettes is true or false, not "yes"',
+    'distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??; surface.encoding.opacity.value is a number from 0 to 1, not 2; silhouettes is true or false, not "yes"',
   )
   expect(view.marks).toBeUndefined()
   expect(view.silhouettes).toBe(false)
