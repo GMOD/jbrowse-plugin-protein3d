@@ -77,8 +77,18 @@
   - A filter on a session-values column fails closed once the alignment is ruled
     out (`alignmentSkipped`, `error`, or no transcript sequence), and the status
     line names the column and the reason.
-- Phase 2 does not cover: log/symlog painting, ordinal `scheme` and user-written
-  `domainQuantile`.
+- Pre-2.0 final pass (branch `pre-2.0-final`, worktree
+  `~/src/jb2plugins/jbrowse-plugin-protein3d-final`, from main, not pushed):
+  - Every track lookup op needs `as`; the default naming is gone.
+  - log, symlog and `domainQuantile` paint as the host does, pinned by
+    `paint.test.ts`; ordinal `scheme` is the one member still a notice.
+  - The colour channel refuses members other than `field`, `value`, `scale`,
+    `legend`.
+  - `liftSurface` lifts only a surface with no `encoding` and keeps its other
+    keys; a 1.x opacity out of range is reported as `surface.opacity`.
+  - Session values say why they colour nothing (`alignmentFailure`) and when
+    there are none; the genome-track dialog writes numeric cuts; `RowKey` is an
+    observer for `pnpm lint:eslint`.
 - The prototype branch `color-any-field-scale` is superseded; its structure
   field readers now live in `proteinColorTheme.ts`.
 - apollo-reviewers' panel d was shot on the prototype and needs respelling and a
@@ -133,9 +143,9 @@
     follows `rampMidT`.
   - Lookup columns get their preset from the view, keyed by output name, winning
     over a host preset of the same name (`strand`, `impact`): a linear ramp
-    titled by what it reads, e.g. "ClinVar VCF (max INFO.AF per codon)". The
-    default column is the op and the field with dots made underscores
-    (`max_INFO_AF`), or `count`.
+    titled by what it reads, e.g. "ClinVar VCF (max INFO.AF per codon)", not by
+    its `as`. Every op names its column with `as`, as Vega-Lite's aggregate
+    transform requires; there is no default name (`max_INFO_AF`).
   - The lookup step is plugin-owned, not Vega-Lite's lookup (an interval join
     plus aggregate). Session values: `from: { values: { "248": -2.1 } }` for one
     column, named by `as` (default `value`), rows with `fields` for several
@@ -172,8 +182,12 @@
     first seen first across structures; session names first seen first.
   - A saved colour the lift cannot make paintable loads as none; launch and
     `setColor` refuse it.
-  - Deferred, painted as if absent with a notice: log/symlog (as linear),
-    ordinal `scheme`, user-written `domainQuantile`.
+  - Deferred, painted as if absent with a notice: ordinal `scheme`, since the
+    host names no categorical schemes. log, symlog and `domainQuantile` paint as
+    the host's `makeScoreNormalizer` and `scaleExtent` do (log floors a
+    non-positive low end at 1, symlog is sign(x)·log1p(|x|), the middle stop
+    goes through the same normalizer, open ends follow the quantile per sign and
+    a log scale's positive values), and the key runs the ramp end to end.
 
 ## Host work (jbrowse-components)
 
@@ -211,6 +225,10 @@
     its shared `ColorSlots`, dropping the local extension.
 - Host: carry ramp `names`/`invalid` equality cases at the next devDependency
   bump.
+- When the version commit writes CHANGELOG.md, trim the BREAKING CHANGE footers
+  on `3af353d`, `39c61a7` and `d3fe91f` to what a 1.36 user sees: they describe
+  changes from unreleased 2.0 shapes (`fields: ['value']`, legend refusal,
+  `position` as a column name), which no released version ever accepted.
 - After 2.0: respell our own specs (jbrowse-components website specs and
   tutorials, apollo-reviewers `spec_fixed3.json`) to the new idiom; reshoot
   apollo-reviewers panel d.
