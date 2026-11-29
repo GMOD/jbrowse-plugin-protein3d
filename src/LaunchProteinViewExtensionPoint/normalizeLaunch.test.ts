@@ -362,6 +362,17 @@ test('a 1.x surface opacity lifts to the channel', () => {
   expect(settings.surface).toEqual({ encoding: { opacity: { value: 0.3 } } })
 })
 
+test('a 1.x surface opacity out of range is dropped under the path the launch wrote', () => {
+  const { settings, warnings } = accepted({
+    gene: 'TP53',
+    surface: { opacity: 2 },
+  })
+  expect(settings.surface).toBeUndefined()
+  expect(warnings).toEqual([
+    '`surface` was ignored: surface.opacity is a number from 0 to 1, not 2',
+  ])
+})
+
 test('a figure layer of the wrong shape is dropped by name', () => {
   const { settings, warnings } = accepted({
     gene: 'TP53',

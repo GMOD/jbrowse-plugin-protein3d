@@ -216,13 +216,27 @@ export function cameraProblems(camera: unknown): string[] {
       : ['camera is an object such as { position, target, up }']
 }
 
+function splitOpacity({ opacity, ...others }: Record<string, unknown>) {
+  return { opacity, others }
+}
+
+function legacyOpacity(surface: unknown) {
+  return isRecord(surface) &&
+    Object.hasOwn(surface, 'opacity') &&
+    !Object.hasOwn(surface, 'encoding')
+    ? splitOpacity(surface)
+    : undefined
+}
+
 /**
  * The 1.x spelling of a surface's opacity, `surface: { opacity }`, as the
- * channel it is written as now.
+ * channel it is written as now. A surface that also writes an `encoding`
+ * is not lifted, so the check refuses `opacity` beside it.
  */
 export function liftSurface(surface: unknown) {
-  return isRecord(surface) && Object.hasOwn(surface, 'opacity')
-    ? { encoding: { opacity: { value: surface.opacity } } }
+  const legacy = legacyOpacity(surface)
+  return legacy
+    ? { ...legacy.others, encoding: { opacity: { value: legacy.opacity } } }
     : surface
 }
 
@@ -237,6 +251,12 @@ function unreadMembers(
     .map(key => `${where}.${key} is not ${what}`)
 }
 
+function opacityValueProblems(value: unknown, where: string) {
+  return isFiniteNumber(value) && value >= 0 && value <= 1
+    ? []
+    : [`${where} is a number from 0 to 1, not ${JSON.stringify(value)}`]
+}
+
 function opacityProblems(opacity: unknown) {
   return !isRecord(opacity)
     ? ['surface.encoding.opacity is an object such as { value: 0.5 }']
@@ -247,13 +267,10 @@ function opacityProblems(opacity: unknown) {
           'surface.encoding.opacity',
           'a member of an opacity, which takes a value',
         ),
-        ...(isFiniteNumber(opacity.value) &&
-        opacity.value >= 0 &&
-        opacity.value <= 1
-          ? []
-          : [
-              `surface.encoding.opacity.value is a number from 0 to 1, not ${JSON.stringify(opacity.value)}`,
-            ]),
+        ...opacityValueProblems(
+          opacity.value,
+          'surface.encoding.opacity.value',
+        ),
       ]
 }
 
@@ -273,25 +290,39 @@ function surfaceEncodingProblems(encoding: unknown) {
       ]
 }
 
-/** `surface`: an object whose `encoding.opacity.value`, if given, is 0 to 1. */
+function liftedSurfaceProblems(surface: Record<string, unknown>) {
+  return [
+    ...unreadMembers(
+      surface,
+      ['encoding'],
+      'surface',
+      'a member of a surface, which takes an encoding',
+    ),
+    ...(surface.encoding === undefined
+      ? []
+      : surfaceEncodingProblems(surface.encoding)),
+  ]
+}
+
+/**
+ * `surface`: an object whose `encoding.opacity.value`, if given, is 0 to 1,
+ * as the view stores it or in the 1.x spelling `liftSurface` reads, where
+ * `opacity` is the path a problem names.
+ */
 export function surfaceProblems(surface: unknown): string[] {
+  const legacy = legacyOpacity(surface)
   return surface === undefined
     ? []
-    : isRecord(surface)
+    : !isRecord(surface)
       ? [
-          ...unreadMembers(
-            surface,
-            ['encoding'],
-            'surface',
-            'a member of a surface, which takes an encoding',
-          ),
-          ...(surface.encoding === undefined
-            ? []
-            : surfaceEncodingProblems(surface.encoding)),
-        ]
-      : [
           'surface is an object such as { encoding: { opacity: { value: 0.5 } } }',
         ]
+      : legacy
+        ? [
+            ...opacityValueProblems(legacy.opacity, 'surface.opacity'),
+            ...liftedSurfaceProblems(legacy.others),
+          ]
+        : liftedSurfaceProblems(surface)
 }
 
 function flagProblems(figure: Record<string, unknown>) {
@@ -341,7 +372,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
     ...markProblems(migrated.marks, structures),
     ...distanceProblems(migrated.distances, structures),
     ...cameraProblems(migrated.camera),
-    ...surfaceProblems(migrated.surface),
+    ...surfaceProblems(snapshot.surface),
     ...flagProblems(migrated),
   ]
   if (problems.length > 0) {

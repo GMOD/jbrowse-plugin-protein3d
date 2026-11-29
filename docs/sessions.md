@@ -219,8 +219,9 @@ structure as a figure without a serialized transcript:
   cartoon is; `encoding.opacity.value` is 0 to 1 and defaults to 0.45, the way a
   host display writes a part's constant, as in
   `indels: { encoding: { opacity: { value: 0 } } }`. A 1.x `{ "opacity": 0.55 }`
-  still loads and becomes that. A member the surface does not read is refused by
-  name.
+  still loads and becomes that, but not beside an `encoding`, where `opacity` is
+  refused like any member the surface does not read, by name; a 1.x opacity
+  outside 0 to 1 is reported as `surface.opacity`.
 - `silhouettes`: outlines around every object.
 - `occlusion`: ambient occlusion, which darkens crevices and folds so a cartoon
   reads as depth; with `silhouettes`, Mol\*'s illustrative look.

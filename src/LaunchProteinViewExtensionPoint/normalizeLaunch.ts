@@ -176,10 +176,11 @@ function figureLayerReader(
     problemsOf: (value: unknown) => string[],
     lifted: (value: unknown) => unknown = value => value,
   ) {
-    const value = lifted(fields.get(key))
+    const written = fields.get(key)
+    const value = lifted(written)
     const accepted = value !== undefined && accepts(value) ? value : undefined
     if (value !== undefined && accepted === undefined) {
-      warnings.push(`\`${key}\` was ignored: ${problemsOf(value).join('; ')}`)
+      warnings.push(`\`${key}\` was ignored: ${problemsOf(written).join('; ')}`)
     }
     return accepted
   }
