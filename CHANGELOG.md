@@ -1,3 +1,80 @@
+## [2.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v1.36.2...v2.0.0) (2026-11-29)
+
+### Breaking changes
+
+- The protein view's colour speaks JBrowse's channel grammar. Launch specs and `setColor` take `encoding: { color }` with `field`, `scale` (`type`, `domain`, `range`, `names`, `scheme`, `domainMin`/`domainMax`/`domainMid`, `domainQuantile`, `invalid`, …) and `legend`, plus `transform` lookup steps for joined data. A 1.36 flat `color` or `colorScheme` still opens, converted on load; a session saved in 2.0 does not open in 1.36.
+- Joined data is a `lookup` step. A genome track: `{ "type": "lookup", "from": { "trackId", "filter" }, "ops": [{ "op": "max", "field": "INFO.AF", "as": "af" }] }`, where every op names its column with `as`. Session values: `{ "type": "lookup", "from": { "values": { "248": -2.1 } }, "as": "dms", "default": 0 }`, or rows with `fields`. A 1.36 `field: "track"` or `field: "values"` colour converts to a column named `value`.
+- `surface: { opacity }` is written `surface: { encoding: { opacity: { value } } }`. A 1.36 surface converts on load.
+- A member the view does not read is refused by name instead of ignored: in the colour channel, `scale`, `legend`, `encoding`, lookup steps and `surface`. A lookup column may not take a protein field's name, `residue` or `position`.
+- Colours a 1.36 session sees change:
+  - Open ramp ends follow the data's extremes (1.36 trimmed to the 2nd–98th percentile and rounded), so mixed-sign track scores move their ends.
+  - Chain is dealt from JBrowse's row palette, and bFactor ramps through viridis over the data, where Mol* painted its own.
+  - residueName and secondaryStructure take Mol*'s tables without its lightness and saturation adjustment; secondary structure's ligands are grey.
+  - A pLDDT exactly on 50, 70 or 90 takes the band above in 3D.
+  - A threshold with written cuts loses the preset's interval names.
+  - Genome-track and session values ramp through viridis, and a genome-track threshold the dialog writes samples the default ramp in place of red-to-blue.
+  - Exons are dealt in exon order over the row palette.
+  - The key's no-value row reads "(no value)" and covers only mapped residues with no value.
+
+### Bug Fixes
+
+- What the review of the colour rewrite found ([ceebeb8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ceebeb8824fed036643a31510fe7c9c97fc98f2a))
+- Fail a filter on session values closed when the alignment will not come ([1f4dce8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1f4dce89eb7b72d2788bfa7dc0421caf2ef8c2c8))
+- A default fills every residue even where no value lands, and a failed structure's status keeps its error ([d64803b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d64803ba5171c91925e27d805bca62cc7871744b))
+- Wrap the alignment panel's RowKey in observer for the display-kit lint rule ([5b9184a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5b9184a32f7fdaff9f7e1c57b67e687c40c44165))
+- Write the genome-track dialog's threshold cuts as numbers ([470ed44](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/470ed4412f518f20fd6c3aef9652c7c428837e13))
+- Lift a 1.x surface opacity only when no encoding is written ([438a647](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/438a6474c8cc717634d4fcf355d4b81dd3acb2c0))
+- Say why session values colour nothing, and when there are none ([f121220](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f121220cae10a4ddcd901e7320f7d898857005ee))
+- Drop the painter import the ramp key no longer uses ([8204def](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8204defc3b5d1b6099ca861416af0a18719914e5))
+
+### Documentation
+
+- Spell the color as encoding and lookup steps ([676f1e0](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/676f1e0f50cf72d2222c52ccc215b76a3c39eb48))
+- Complete launches for the one-track and filter examples, fail closed, color by structure ([bffaa28](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/bffaa284e788e4a29cfb17c991c2714fbdb91700))
+- Write threshold cuts as numbers, and name scale.names and the refused members ([1d7a73a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1d7a73a866f1a2747a1112e884413564ace409aa))
+- Record the pre-2.0 spelling pass in the color grammar handoff ([31d80fd](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/31d80fd0cf36e5e5075b94cc4b4ef0deb75d0e80))
+- Record the pre-2.0 final pass in the color grammar handoff ([90c969d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/90c969d74b588de7271b9bb35557eecab48233b5))
+
+### Features
+
+- **BREAKING** The protein view's colour is the host's encoding.color, painted by one painter ([7a5b065](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7a5b0652591ea90c40eed1adf2335e160ff8050f))
+- **BREAKING** Reserve position as a lookup column name ([d3fe91f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d3fe91f02c0a420715cf286728c811b2cfd92438))
+- **BREAKING** Refuse a legend member or encoding channel the view does not read ([39c61a7](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/39c61a705181e94ea2abf81a1902583e6ca2f0f6))
+- **BREAKING** Name the no-value row "(no value)" as the host does ([440c9b6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/440c9b6941a77dcd7dfbb6ece59599a05f539a03))
+- **BREAKING** Values lookups take as and default; rows take an optional key ([3af353d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3af353d94bedffa20ccede9f09990130cbe16a20))
+- **BREAKING** Write a surface's opacity as an encoding channel ([4a23545](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4a2354549108790e233dbe08fffdf41e4849c7ca))
+- **BREAKING** Require as on every track lookup op ([e4cbeae](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e4cbeae0a48c9cd751d63926c714187a36558500))
+- Paint log and symlog ramps and read domainQuantile as the host does ([a91696b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a91696bf4d10274c284218a00c9d428ad24c5626))
+- **BREAKING** Refuse a color channel member the view does not read ([b3bd1bb](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b3bd1bbb1a951569f8ef40648ae169483dfeddcd))
+
+### Other Changes
+
+- Carry the colour-grammar design, data spelling and handoff onto the rewrite branch ([f576436](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f576436fa450b4a20a8c5eb28b543e4ffb0e7328))
+- Carry a pinned copy of the host's colour code and paint through it ([596f236](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/596f2367e4175e3b4dfb4dc5724c01105c10ca99))
+- Spell the protein view's colour as the host's channel: presets, lift, notices ([5ea83d2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5ea83d2eb7250ca448a3f0d9c51b500de5c1d348))
+- Bring the colour-grammar handoff's State, Decisions and Next up to phase 1 ([05836e1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/05836e12ac5e42d2fa4b43d6eecbfe1e6b63238e))
+- Record the review round in the colour-grammar handoff ([10cf491](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/10cf491fb5bf585b93e59d0c6e3f0be839aae541))
+- Refuse a lookup column that two steps give ([139db45](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/139db45fd79fb5aa93daa1e3e5bc4876854edc8e))
+- Key the no-value row for residues a field is defined for but gives no value ([4533b37](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4533b371691b747bd46d736053cb7ed994a488c4))
+- Add a structure field, keyed by the view's own id for each structure ([8de6847](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8de6847b53a175532b28172a0ab53a4d190de955))
+- Keep the view's other lookups when the genome-track dialog writes one ([4127982](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/41279824d0f6f8e14822356704dd998b34363334))
+- Let a structure's filter test the view's lookup columns ([410565a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/410565a2146a3b69f5e9dbe3f2c663ddcdbaba7a))
+- Name the lookup's ops in the message for a track with no score ([b73b391](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b73b391d8137a6c90d992904a0ef5cf7eaa7cdb6))
+- Record phase 2 in the colour-grammar handoff ([106aca5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/106aca524ce5b64abaaa47ccc50c349eab71d87c))
+- Narrow the parked spelling idea to the surface, now that colour speaks encoding.color ([b9af5e8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b9af5e8b886c1866f9416b0ca42d5412149e3f92))
+- Refuse residue as a lookup column name ([69b98ac](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/69b98ac719abd0f30798d727e3aa72efa7c65120))
+- Replace only the column the genome-track dialog's color read ([cb00f73](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/cb00f738826dc561c600f8382f8677ca8972fd60))
+- Say which column and why when a filter draws nothing ([1b4f65d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1b4f65dfb0229c3dcb5d24bd019d5b96c8c14666))
+- Report a refused color, and open a session whose saved color is refused ([866e3bd](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/866e3bd0c737940ec63d0e49dc412681219cd976))
+- Scan only the fields that can lack a value for the no-value row ([869ed44](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/869ed44ef8bbf089a3dd73b9a95d2fe54c121c7b))
+- Remove the comments phase 2 added ([de96095](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/de96095cfb7ece20591ae7bb5ce066f1d8f378f4))
+- Park the 2.0 grammar review's later-major items ([b3d7225](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b3d72256614135103fa620ee7f6eb0f382e09627))
+- Point the colour-grammar handoff at the release's CI step and the parked review items ([02ef7ed](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/02ef7ed33ae23cd0907bb133a2f8d2f3e162855f))
+
+### Tests
+
+- Whole colours resolve as the host resolves them; scripts to re-sync the host copy ([c12e605](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c12e6050501b9452c99d3c8ae341c34d64fc6270))
+
 ## [1.36.2](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v1.36.1...v1.36.2) (2026-11-25)
 
 ### Bug Fixes
