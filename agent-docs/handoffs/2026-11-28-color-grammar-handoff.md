@@ -201,8 +201,12 @@
   after the change do not load in 1.36. The release notes lead with those
   breaking changes (the `feat!` commit's BREAKING CHANGE footer lists every
   colour a 1.36 session sees change); git-cliff groups by type, so move them to
-  the top by hand when the version commit writes CHANGELOG.md.
-- Phase 2 is done on the branch. Left before the release:
+  the top by hand when the version commit writes CHANGELOG.md. `preversion` runs
+  `check-ci`, so push main and let CI pass before `pnpm version major`;
+  `postversion` pushes the tag, which publishes.
+- Phase 2 and the pre-2.0 spelling pass are on main. Later-major items from the
+  2.0 review: `agent-docs/ideas/collections/grammar-after-2-0.md`. Left before
+  the release:
   - `legend.missingLabel` from the vendored grammar once the host promotes it to
     its shared `ColorSlots`, dropping the local extension.
 - Host: carry ramp `names`/`invalid` equality cases at the next devDependency
