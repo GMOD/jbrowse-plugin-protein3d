@@ -396,6 +396,10 @@ function filtered(
   filter: StructureFilter,
   color: object,
   transform: readonly object[] = lookups,
+  alignment: Partial<{
+    pairwiseAlignment: PairwiseAlignment
+    userProvidedTranscriptSequence: string
+  }> = { pairwiseAlignment: ALIGNED },
 ) {
   testSession.views = GENOME
   const parent = TestParent.create({
@@ -404,7 +408,7 @@ function filtered(
         pdbId: '9XYZ',
         connectedViewId: 'lgv',
         feature: transcript,
-        pairwiseAlignment: ALIGNED,
+        ...alignment,
         filter,
       },
     ],
@@ -563,3 +567,62 @@ test.each([
     expect(structure.status).toEqual({ message, severity })
   },
 )
+
+const dmsFilter = [{ field: 'dms', lt: 0 }]
+const dmsLookups = [
+  { type: 'lookup', from: { values: { 1: -1, 4: -2.5 } }, as: 'dms' },
+]
+const unalignedMessage = (reason: string) =>
+  `The filter on dms draws nothing: ${reason}`
+
+test('a filter on a session’s values draws nothing once the alignment is ruled out, and names the column and the reason', () => {
+  const structure = filtered(
+    dmsFilter,
+    { encoding: { color: { field: 'chain' } } },
+    dmsLookups,
+    { userProvidedTranscriptSequence: 'MKVAL' },
+  )
+  expect(structure.filterColumnResidues).toBeUndefined()
+  expect(structure.filterColumnStatuses.dms?.pending).toBe(true)
+  structure.setAlignmentSkipped('This structure has no chain to align')
+  expect(structure.filterColumnStatuses.dms?.pending).toBe(false)
+  expect(structure.filterColumnResidues).toEqual({
+    entityId: '2',
+    labelSeqIds: new Set(),
+  })
+  expect(structure.status).toEqual({
+    message: unalignedMessage('This structure has no chain to align'),
+    severity: 'info',
+  })
+})
+
+test('a filter on a session’s values draws nothing on a structure that failed, and says why', () => {
+  const structure = filtered(
+    dmsFilter,
+    { encoding: { color: { field: 'chain' } } },
+    dmsLookups,
+    { userProvidedTranscriptSequence: 'MKVAL' },
+  )
+  structure.setError(new Error('Could not parse the file'))
+  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set())
+  expect(structure.status).toEqual({
+    message: unalignedMessage('Could not parse the file'),
+    severity: 'error',
+  })
+})
+
+test('a filter on a session’s values draws nothing where the structure has no transcript sequence to align', () => {
+  const structure = filtered(
+    dmsFilter,
+    { encoding: { color: { field: 'chain' } } },
+    dmsLookups,
+    {},
+  )
+  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set())
+  expect(structure.status).toEqual({
+    message: unalignedMessage(
+      'there is no transcript sequence to align this structure to',
+    ),
+    severity: 'info',
+  })
+})

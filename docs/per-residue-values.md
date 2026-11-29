@@ -367,6 +367,11 @@ ExAC allele frequency of 0.01 or more:
   header names the column and the reason, such as
   `The filter on af draws nothing: Could not fetch Genome track scores for ClinVar VCF: HTTP 500`,
   or `no residue has a value` when the track gave nothing under the transcript.
+- A session's values need the structure's alignment to the transcript. A
+  structure that will not get one, because its alignment was skipped, it failed
+  to load, or it has no transcript sequence to align, fails closed the same way:
+  `The filter on dms draws nothing: This structure has no chain to align`. While
+  a chain pick is still aligning after a skip, the skip's reason still stands.
 - A filter on a column the view has no lookup for is refused with the reason,
   and so is a `setColor` that drops a column a structure's filter reads. The
   palette menu and the genome-track dialog report that refusal as a notification

@@ -15,16 +15,19 @@ export interface ResidueValuesStatus {
  * The values a session gives by residue, counted on the transcript's protein,
  * placed on the mapped entity through the structure's alignment to that
  * transcript, each residue the session gives none taking `fallback`. Waits,
- * with no message, for the alignment.
+ * with no message, for the alignment, unless `alignmentFailure` says it will
+ * not come.
  */
 export function residueValuesStatus({
   values,
   fallback,
+  alignmentFailure,
   entity,
   transcriptToStructure,
 }: {
   values: ReadonlyMap<number, ResidueValue> | undefined
   fallback?: ResidueValue
+  alignmentFailure?: string
   entity: { entityId: string; seqIds: readonly number[] } | undefined
   transcriptToStructure: CoordinateMapper['transcriptToStructure'] | undefined
 }): ResidueValuesStatus {
@@ -32,7 +35,7 @@ export function residueValuesStatus({
     return { message: 'No values to color the residues by' }
   }
   if (!entity || !transcriptToStructure) {
-    return {}
+    return alignmentFailure === undefined ? {} : { message: alignmentFailure }
   }
   const placed = placeValues(
     values,

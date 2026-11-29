@@ -38,6 +38,7 @@ import {
 } from 'p2s_mapper'
 
 import { genomeToTranscriptSeqMapping } from '../mappings'
+import { decideAlignment } from './alignmentDecision'
 import {
   alignmentDomainStatus,
   connectedAlignmentDomains,
@@ -1693,6 +1694,22 @@ const Structure = types
   .views(self => ({
     /**
      * #getter
+     * Why no alignment is coming, which a session's values wait on: the
+     * structure failed, its alignment was skipped, or it has loaded its
+     * entities and has no transcript sequence to align them to
+     */
+    get alignmentFailure() {
+      return self.error !== undefined
+        ? errorMessage(self.error)
+        : (self.alignmentSkipped ??
+            (self.entities && decideAlignment(self).kind === 'nothingToAlign'
+              ? 'there is no transcript sequence to align this structure to'
+              : undefined))
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
      * The variant-effect field's values on the mapped entity's residues, by
      * label_seq_id
      */
@@ -1718,7 +1735,7 @@ const Structure = types
      * #getter
      * Where each lookup column this structure's filter tests stands, with
      * its values placed on the mapped entity; a session's values wait for
-     * the alignment
+     * the alignment until it is ruled out, and then fail closed
      */
     get filterColumnStatuses() {
       const { colorSetting } = self.parentView
@@ -1733,6 +1750,7 @@ const Structure = types
                 ? residueValuesStatus({
                     values: valuesByPosition(column.step, name),
                     fallback: column.step.default,
+                    alignmentFailure: self.alignmentFailure,
                     entity: self.mappedEntity,
                     transcriptToStructure:
                       self.coordinateMapper?.transcriptToStructure,
@@ -1808,14 +1826,17 @@ const Structure = types
         c => c.message !== undefined,
       )
       return error === undefined
-        ? (note(self.alignmentSkipped) ??
+        ? (note(filtered?.message, filtered?.severity) ??
+            note(self.alignmentSkipped) ??
             note(self.plddtMissing) ??
             note(variantEffects.message, variantEffects.severity) ??
             note(self.residueValuesStatus?.message) ??
             note(self.exonStatus?.message) ??
-            note(self.alignmentDomainStatus?.message) ??
-            note(filtered?.message, filtered?.severity))
-        : { message: errorMessage(error), severity: 'error' }
+            note(self.alignmentDomainStatus?.message))
+        : {
+            message: filtered?.message ?? errorMessage(error),
+            severity: 'error',
+          }
     },
   }))
   .views(self => ({

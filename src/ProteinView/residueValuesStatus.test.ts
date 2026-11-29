@@ -58,6 +58,25 @@ test('waits for the alignment without a message', () => {
   ).toEqual({})
 })
 
+test('says why when the alignment will not come, and still waits otherwise', () => {
+  expect(
+    residueValuesStatus({
+      values: byPosition({ 1: 1 }),
+      alignmentFailure: 'This structure has no chain to align',
+      entity,
+      transcriptToStructure: undefined,
+    }),
+  ).toEqual({ message: 'This structure has no chain to align' })
+  expect(
+    residueValuesStatus({
+      values: byPosition({ 1: 1 }),
+      alignmentFailure: 'late',
+      entity,
+      transcriptToStructure: toStructure({ 0: 0 }),
+    }).placed?.byLabelSeqId.size,
+  ).toBe(1)
+})
+
 test('says so when no value lands on the structure', () => {
   expect(
     residueValuesStatus({
