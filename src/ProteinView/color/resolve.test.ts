@@ -152,7 +152,7 @@ describe('resolvedColor', () => {
       kind: 'ramp',
       minLabel: 'Hydrophilic',
       maxLabel: 'Hydrophobic',
-      noValue: { label: 'No value', color: '#ff00ff' },
+      noValue: { label: '(no value)', color: '#ff00ff' },
     })
   })
 

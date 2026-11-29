@@ -65,7 +65,7 @@ color the names, and let every other residue fall into one row of the key:
   color.
 - `invalid` is the color of a residue of the mapped chain that has no value,
   here all of KRAS but the three residues named. `legend.missingLabel` names
-  that row in the key; without it the row reads "No value".
+  that row in the key; without it the row reads "(no value)".
 - Other chains and ligands are not part of the field. They keep a fixed grey
   that `invalid` does not change, and the key has no row for them.
 
@@ -248,7 +248,7 @@ lookup column's own scale is linear for numbers and ordinal for names, so
 
 A residue the field is defined for that has no value takes the `invalid` color,
 else a fixed grey. The key then ends in a row for it, named by
-`legend.missingLabel`, else "No value". The row appears when:
+`legend.missingLabel`, else "(no value)". The row appears when:
 
 - `invalid` is written, or
 - a drawn residue has no value: a mapped residue the column places nothing on,
@@ -539,7 +539,7 @@ What looks different:
 - A pLDDT exactly on 50, 70 or 90 takes the band above in 3D.
 - A threshold with written cuts loses the preset's interval names.
 - Exons are dealt in exon order over the host's row palette and its re-lit laps.
-- The key's "No value" row covers only mapped residues with no value, and
+- The key's "(no value)" row covers only mapped residues with no value, and
   `legend.missingLabel` renames it.
 - A view's lookup columns may not share a name, and none may take the name of a
   view field.

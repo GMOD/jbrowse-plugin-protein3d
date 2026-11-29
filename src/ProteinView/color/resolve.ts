@@ -336,7 +336,7 @@ export function colorKeyOf(
   const noValueEntry =
     noValue || paint.invalid
       ? {
-          label: missingLabel ?? 'No value',
+          label: missingLabel ?? '(no value)',
           color: paint.invalid ?? NO_VALUE_CSS,
         }
       : undefined

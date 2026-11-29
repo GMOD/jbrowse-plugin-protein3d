@@ -995,7 +995,7 @@ test('the key is of what the structures were last painted by', () => {
   })
 })
 
-test('a structure that draws a residue its field gives no value puts the No value row in the key', async () => {
+test('a structure that draws a residue its field gives no value puts the (no value) row in the key', async () => {
   const view = makeView()
   const molstarStructure = await parseStructure([
     { asym: 'A', entity: '1', residues: ['MET', 'UNK'] },
@@ -1014,7 +1014,7 @@ test('a structure that draws a residue its field gives no value puts the No valu
   view.setPaintedColor({ ...painted, unvalued: new Set([molstarStructure]) })
   expect(view.colorKey).toMatchObject({
     kind: 'ramp',
-    noValue: { label: 'No value', color: '#cccccc' },
+    noValue: { label: '(no value)', color: '#cccccc' },
   })
 })
 

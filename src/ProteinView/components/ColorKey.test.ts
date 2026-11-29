@@ -22,14 +22,14 @@ test('a ramp key ends with its no-value swatch on the same line', () => {
   render(
     createElement(GradientKey, {
       ...ramp,
-      noValue: { label: 'No value', color: '#cccccc' },
+      noValue: { label: '(no value)', color: '#cccccc' },
     }),
   )
   const key = screen.getByTestId('structure-legend')
   expect(key.textContent).toBe(
-    'AlphaMissense pathogenicity:Likely benignLikely pathogenicNo value',
+    'AlphaMissense pathogenicity:Likely benignLikely pathogenic(no value)',
   )
-  const entry = screen.getByText('No value')
+  const entry = screen.getByText('(no value)')
   expect(entry.parentElement).toBe(key)
   expect(entry.firstElementChild).toHaveProperty(
     'style.background',
