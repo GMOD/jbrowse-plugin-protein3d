@@ -19,7 +19,11 @@ import {
   PROTEIN_FIELD_PRESETS,
   isProteinField,
 } from './presets'
-import { lookupColumns, valuesByPosition } from './setting'
+import {
+  DEFAULT_VALUES_COLUMN,
+  lookupColumns,
+  valuesByPosition,
+} from './setting'
 
 import type {
   FieldPreset,
@@ -70,14 +74,18 @@ function columnPreset(
       }
     : {
         scale: {
-          type: [...valuesByPosition(column.step, column.name).values()].some(
-            value => typeof value === 'string',
-          )
+          type: [
+            ...valuesByPosition(column.step, column.name).values(),
+            column.step.default,
+          ].some(value => typeof value === 'string')
             ? 'ordinal'
             : 'linear',
         },
         legend: {
-          title: column.name === 'value' ? 'Residue values' : column.name,
+          title:
+            column.name === DEFAULT_VALUES_COLUMN
+              ? 'Residue values'
+              : column.name,
         },
       }
 }

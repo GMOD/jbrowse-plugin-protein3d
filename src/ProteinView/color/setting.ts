@@ -35,17 +35,30 @@ export interface TrackLookup {
 
 export type ResidueValue = number | string
 
-/** Keyed by 1-based transcript position: one column compact, several as rows. */
-export interface ValuesLookup {
+export const DEFAULT_VALUES_COLUMN = 'value'
+
+export type ResidueRow = Readonly<Record<string, ResidueValue>>
+
+/**
+ * Keyed by 1-based transcript position: one column compact, named by `as`,
+ * several as rows named by `fields`. `default` is what every residue of the
+ * mapped entity takes for a column the session gives it no value for.
+ */
+export interface ValuesMapLookup {
   type: 'lookup'
-  from:
-    | { values: Readonly<Record<string, ResidueValue>> }
-    | {
-        values: readonly Readonly<Record<string, ResidueValue>>[]
-        key: 'position'
-      }
-  fields: readonly string[]
+  from: { values: Readonly<Record<string, ResidueValue>> }
+  as?: string
+  default?: ResidueValue
 }
+
+export interface ValuesRowsLookup {
+  type: 'lookup'
+  from: { values: readonly ResidueRow[]; key?: 'position' }
+  fields: readonly string[]
+  default?: ResidueValue
+}
+
+export type ValuesLookup = ValuesMapLookup | ValuesRowsLookup
 
 export type LookupStep = TrackLookup | ValuesLookup
 
@@ -94,7 +107,9 @@ export function lookupColumns(
           step,
           aggregate,
         }))
-      : step.fields.map(name => ({ kind: 'values', name, step })),
+      : 'fields' in step
+        ? step.fields.map(name => ({ kind: 'values', name, step }))
+        : [{ kind: 'values', name: step.as ?? DEFAULT_VALUES_COLUMN, step }],
   )
 }
 
@@ -107,17 +122,16 @@ export function colorColumn({ encoding, transform }: ColorSetting) {
 
 export function valuesByPosition(step: ValuesLookup, column: string) {
   const byPosition = new Map<number, ResidueValue>()
-  const { from } = step
-  if ('key' in from) {
-    for (const row of from.values) {
-      const position = row[from.key]
+  if ('fields' in step) {
+    for (const row of step.from.values) {
+      const position = row.position
       const value = row[column]
       if (typeof position === 'number' && value !== undefined) {
         byPosition.set(position - 1, value)
       }
     }
-  } else if (step.fields[0] === column) {
-    for (const [position, value] of Object.entries(from.values)) {
+  } else if ((step.as ?? DEFAULT_VALUES_COLUMN) === column) {
+    for (const [position, value] of Object.entries(step.from.values)) {
       byPosition.set(Number(position) - 1, value)
     }
   }
@@ -273,22 +287,62 @@ function aggregateProblems(aggregate: unknown, where: string) {
       ]
 }
 
-function valuesProblems(
+const STEP_MEMBERS = {
+  track: { step: ['type', 'from', 'ops'], from: ['trackId', 'filter'] },
+  map: { step: ['type', 'from', 'as', 'default'], from: ['values'] },
+  rows: {
+    step: ['type', 'from', 'fields', 'default'],
+    from: ['values', 'key'],
+  },
+}
+
+const STEP_KINDS = {
+  track: 'a lookup of a genome track',
+  map: 'a lookup of values keyed by position',
+  rows: 'a lookup of rows of values',
+}
+
+function unreadProblems(
+  kind: keyof typeof STEP_MEMBERS,
+  step: Record<string, unknown>,
   from: Record<string, unknown>,
-  fields: unknown,
+  where: string,
+) {
+  return [
+    ...Object.keys(step)
+      .filter(key => !STEP_MEMBERS[kind].step.includes(key))
+      .map(key =>
+        kind === 'map' && key === 'fields'
+          ? `${where}.fields is not a member of ${STEP_KINDS[kind]}; \`as\` names its one column, or give rows for several`
+          : `${where}.${key} is not a member of ${STEP_KINDS[kind]}`,
+      ),
+    ...Object.keys(from)
+      .filter(key => !STEP_MEMBERS[kind].from.includes(key))
+      .map(
+        key => `${where}.from.${key} is not a member of ${STEP_KINDS[kind]}`,
+      ),
+  ]
+}
+
+function valuesProblems(
+  step: Record<string, unknown>,
+  from: Record<string, unknown>,
   where: string,
 ) {
   const { values } = from
-  const fieldList = Array.isArray(fields) ? fields : []
   return [
-    ...(Array.isArray(fields) &&
-    fields.length > 0 &&
-    fields.every(f => typeof f === 'string' && f !== '')
+    ...(step.default === undefined || isResidueValue(step.default)
       ? []
-      : [`${where}.fields is a list of column names`]),
+      : [`${where}.default is a number or a name`]),
     ...(Array.isArray(values)
       ? [
-          ...(from.key === 'position'
+          ...unreadProblems('rows', step, from, where),
+          ...(Array.isArray(step.fields) &&
+          step.fields.length > 0 &&
+          step.fields.every(f => typeof f === 'string' && f !== '')
+            ? []
+            : [`${where}.fields is a list of column names`]),
+          ...(from.key === undefined || from.key === 'position'
             ? []
             : [`${where}.from.key is "position" for rows of values`]),
           ...(values.every(
@@ -305,11 +359,11 @@ function valuesProblems(
         ]
       : isRecord(values)
         ? [
-            ...(fieldList.length === 1
+            ...unreadProblems('map', step, from, where),
+            ...(step.as === undefined ||
+            (typeof step.as === 'string' && step.as !== '')
               ? []
-              : [
-                  `${where}.fields names one column for values keyed by position; give rows for several`,
-                ]),
+              : [`${where}.as is a column name`]),
             ...(Object.entries(values).every(
               ([key, v]) => isPosition(key) && isResidueValue(v),
             )
@@ -328,6 +382,7 @@ function stepProblems(step: unknown, i: number) {
     ? [`${where} is a lookup step, { type: 'lookup', from, ops or fields }`]
     : step.from.trackId !== undefined
       ? [
+          ...unreadProblems('track', step, step.from, where),
           ...(typeof step.from.trackId === 'string' && step.from.trackId !== ''
             ? []
             : [`${where}.from.trackId is a track id`]),
@@ -342,7 +397,7 @@ function stepProblems(step: unknown, i: number) {
                 `${where}.ops is a list of reductions, such as [{ op: 'max' }]`,
               ]),
         ]
-      : valuesProblems(step.from, step.fields, where)
+      : valuesProblems(step, step.from, where)
 }
 
 export function columnNamesOf(transform: unknown) {
@@ -354,6 +409,11 @@ export function columnNamesOf(transform: unknown) {
 function stepColumns(step: unknown) {
   const ops = isRecord(step) && Array.isArray(step.ops) ? step.ops : []
   const fields = isRecord(step) && Array.isArray(step.fields) ? step.fields : []
+  const compact =
+    isRecord(step) &&
+    isRecord(step.from) &&
+    isRecord(step.from.values) &&
+    !Array.isArray(step.from.values)
   return [
     ...ops.map(op =>
       isRecord(op)
@@ -364,7 +424,10 @@ function stepColumns(step: unknown) {
             : `${String(op.op)}_${(typeof op.field === 'string' ? op.field : 'score').replaceAll('.', '_')}`
         : '',
     ),
-    ...fields.filter(field => typeof field === 'string'),
+    ...(compact ? [] : fields.filter(field => typeof field === 'string')),
+    ...(compact
+      ? [typeof step.as === 'string' ? step.as : DEFAULT_VALUES_COLUMN]
+      : []),
   ]
 }
 

@@ -170,7 +170,6 @@ describe('review fixes', () => {
       {
         type: 'lookup',
         from: { values: { 1: 'core', 2: 'surface' } },
-        fields: ['value'],
       },
     ])
     const r = resolved(s, { observed: ['core', 'surface'] })!
@@ -229,7 +228,7 @@ describe('review fixes', () => {
     })
   })
 
-  it('- the highlighter idiom: named residues, the rest in invalid, keyed by missingLabel', () => {
+  it('- named residues, the rest in invalid, keyed by missingLabel', () => {
     const s = setting(
       {
         field: 'value',
@@ -246,7 +245,6 @@ describe('review fixes', () => {
           from: {
             values: { 12: 'Residue 12', 60: 'Switch II', 61: 'Switch II' },
           },
-          fields: ['value'],
         },
       ],
     )
@@ -261,5 +259,43 @@ describe('review fixes', () => {
       ],
     })
     expect(colorNotices(s, viewPresets(s))).toEqual([])
+  })
+
+  it('- the highlighter idiom: a default that is an ordinary category, with no no-value row', () => {
+    const s = setting(
+      {
+        field: 'value',
+        scale: {
+          domain: ['Residue 12', 'Switch II', 'KRAS'],
+          range: ['#d1007a', '#3f8fa6', '#d9dde3'],
+        },
+        legend: { title: 'KRAS G12C' },
+      },
+      [
+        {
+          type: 'lookup',
+          from: { values: { 12: 'Residue 12', 60: 'Switch II' } },
+          default: 'KRAS',
+        },
+      ],
+    )
+    expect(viewPresets(s).value?.scale.type).toBe('ordinal')
+    const r = resolved(s, { observed: ['KRAS', 'Residue 12', 'Switch II'] })!
+    expect(colorKeyOf(r)).toEqual({
+      kind: 'table',
+      title: 'KRAS G12C',
+      entries: [
+        { label: 'Residue 12', color: '#d1007a' },
+        { label: 'Switch II', color: '#3f8fa6' },
+        { label: 'KRAS', color: '#d9dde3' },
+      ],
+    })
+  })
+
+  it('- a default that is a name makes a column of numbers ordinal', () => {
+    const s = setting({ field: 'value' }, [
+      { type: 'lookup', from: { values: { 1: 3 } }, default: 'none' },
+    ])
+    expect(viewPresets(s).value?.scale.type).toBe('ordinal')
   })
 })

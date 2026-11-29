@@ -2,6 +2,7 @@ import { isRecord } from '../../LaunchProteinView/utils/isRecord'
 import { numberOf } from './paint'
 import {
   DEFAULT_COLOR_SETTING,
+  DEFAULT_VALUES_COLUMN,
   LOOKUP_OPS,
   aggregateColumn,
   checkedColorSetting,
@@ -83,8 +84,8 @@ function valuesLookup(values: unknown) {
       )
     : values
   return {
-    column: 'value',
-    step: { type: 'lookup', from: { values: byPosition }, fields: ['value'] },
+    column: DEFAULT_VALUES_COLUMN,
+    step: { type: 'lookup', from: { values: byPosition } },
   }
 }
 

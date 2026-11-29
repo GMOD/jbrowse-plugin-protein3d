@@ -243,8 +243,8 @@ export function ordinalPaint(
   )
   return {
     type: 'ordinal',
-    keyed: (closed ? order : [...new Set(observed)]).filter(value =>
-      own.has(value),
+    keyed: order.filter(
+      value => own.has(value) && (closed || observed.includes(value)),
     ),
     colors: Object.fromEntries(
       [...colors].map(([value, color]) => [value, hexOf(color)]),

@@ -22,7 +22,8 @@ structure.
 ## Highlight named residues
 
 The common case is a handful of residues a figure marks. Give each one a name,
-color the names, and let every other residue fall into one row of the key:
+give every other residue of the structure's chain a `default`, and color the
+names:
 
 ```jsonc
 {
@@ -40,18 +41,17 @@ color the names, and let every other residue fall into one row of the key:
               "61": "Switch II",
             },
           },
-          "fields": ["value"],
+          "default": "KRAS",
         },
       ],
       "encoding": {
         "color": {
           "field": "value",
           "scale": {
-            "domain": ["Residue 12", "Switch II"],
-            "range": ["#d1007a", "#3f8fa6"],
-            "invalid": "#d9dde3",
+            "domain": ["Residue 12", "Switch II", "KRAS"],
+            "range": ["#d1007a", "#3f8fa6", "#d9dde3"],
           },
-          "legend": { "title": "KRAS G12C", "missingLabel": "KRAS" },
+          "legend": { "title": "KRAS G12C" },
         },
       },
     },
@@ -59,15 +59,21 @@ color the names, and let every other residue fall into one row of the key:
 }
 ```
 
-- `values` is keyed by 1-based position in the transcript's protein.
+- `values` is keyed by 1-based position in the transcript's protein, and the
+  column is named `value` unless `as` names it.
+- `default` is what every residue of the mapped chain the session gives no value
+  takes, here all of KRAS but the three residues named. It is an ordinary name:
+  it takes a color in `range` and a row in the key like the others, and the key
+  has no no-value row.
 - A column of names paints through an ordinal scale, so `scale.type` is not
   needed. `domain` lists the names in key order and `range` gives each its
   color.
-- `invalid` is the color of a residue of the mapped chain that has no value,
-  here all of KRAS but the three residues named. `legend.missingLabel` names
-  that row in the key; without it the row reads "(no value)".
 - Other chains and ligands are not part of the field. They keep a fixed grey
-  that `invalid` does not change, and the key has no row for them.
+  that `range` does not change, and the key has no row for them.
+
+Leave `default` out to mark the residues alone: a residue of the mapped chain
+with no value then takes `scale.invalid`, and the key ends in a row for it that
+`legend.missingLabel` names.
 
 ## One track under each codon
 
@@ -194,7 +200,7 @@ A lookup column's legend is titled by what a residue shows, such as
 {
   "type": "lookup",
   "from": { "values": { "248": -2.1, "273": -1.8 } },
-  "fields": ["value"],
+  "as": "dms",
 }
 ```
 
@@ -206,19 +212,28 @@ A lookup column's legend is titled by what a residue shows, such as
       { "position": 248, "dms": -2.1, "abundance": 0.4 },
       { "position": 273, "dms": -1.8 },
     ],
-    "key": "position",
   },
   "fields": ["dms", "abundance"],
+  "default": 0,
 }
 ```
 
 - Positions are 1-based and count on the transcript's protein.
-- An object keyed by position gives one column, named by the one entry of
+- An object keyed by position gives one column, named by `as` and `value` when
+  `as` is left out, as a host `formula` step names its output. It takes no
   `fields`. Rows give several: each row names its `position` and the columns it
-  has values for, and `key` is always `"position"`.
-- A value is a number or a name. A column with any name paints through an
-  ordinal scale, and a column of numbers through a linear one.
-- A residue the values leave out has no value.
+  has values for, and `fields` lists the columns. `from.key` may be written as
+  `"position"`, which is also its default and the only value it takes.
+- A value is a number or a name. A column with any name, or a `default` that is
+  a name, paints through an ordinal scale, and a column of numbers through a
+  linear one.
+- `default` is Vega-Lite's lookup member of the same name: the value every
+  residue of the mapped chain takes for each column the step gives when the
+  session gives it none. It is a number or a name, and one value serves every
+  column of the step. Without it a residue the values leave out has no value.
+  The other chains and the ligands stay outside the field either way.
+- `position` is the key's name and is not a column name; a column named
+  `position` is refused.
 
 ### The scale
 
@@ -248,7 +263,9 @@ lookup column's own scale is linear for numbers and ordinal for names, so
 
 A residue the field is defined for that has no value takes the `invalid` color,
 else a fixed grey. The key then ends in a row for it, named by
-`legend.missingLabel`, else "(no value)". The row appears when:
+`legend.missingLabel`, else "(no value)", as the host's keys name it. A
+`default` on a values lookup gives its residues a value, so they are not in this
+row. The row appears when:
 
 - `invalid` is written, or
 - a drawn residue has no value: a mapped residue the column places nothing on,
@@ -285,8 +302,8 @@ color or a structure's `filter` reads:
 - Two steps may not give the same column name. A launch and `setColor` refuse it
   and name both steps; give one of them another name with `as` or `fields`.
 - A column may not take the name of one of the view's own fields (`plddt`,
-  `chain`, `structure`, ...) or `residue`, which a structure's `filter` reads as
-  the author residue number.
+  `chain`, `structure`, ...), `residue`, which a structure's `filter` reads as
+  the author residue number, or `position`, which keys a lookup's rows.
 - A saved session whose setting the view refuses loads with no color, rather
   than not at all. It keeps its lookups when they read on their own, so a filter
   on their columns still works.
@@ -512,7 +529,8 @@ What the lift converts:
   `lookup` step with `ops: [{ op: stat, field: scoreField }]`, and the color's
   `field` the column it makes (`mean_score`, `max_INFO_AF`, `count`).
 - `{ "field": "values", "values" }` becomes a `lookup` step keyed by position,
-  with the column `value`. A list becomes the object keyed by 1-based position.
+  `{ type: 'lookup', from: { values } }`, with the column `value`. A list
+  becomes the object keyed by 1-based position.
 - `scale: "linear"` or `"threshold"` becomes `scale.type`; `domain`, `range`,
   `domainMin`, `domainMax` and `domainMid` move under `scale`; `labels` becomes
   `scale.names`; `title` becomes `legend.title`. A reversed linear (`domainMin`
@@ -521,8 +539,8 @@ What the lift converts:
 
 A 1.36 highlighter that codes residues as numbers and cuts them with a threshold
 still loads and paints as it did. Rewrite it as the
-[highlighter above](#highlight-named-residues), which names the residues and
-needs no codes.
+[highlighter above](#highlight-named-residues), which names the residues, gives
+the rest a `default` and needs no codes.
 
 What looks different:
 
@@ -539,7 +557,7 @@ What looks different:
 - A pLDDT exactly on 50, 70 or 90 takes the band above in 3D.
 - A threshold with written cuts loses the preset's interval names.
 - Exons are dealt in exon order over the host's row palette and its re-lit laps.
-- The key's "(no value)" row covers only mapped residues with no value, and
-  `legend.missingLabel` renames it.
+- The key's no-value row reads "(no value)", as the host's keys do, covers only
+  mapped residues with no value, and `legend.missingLabel` renames it.
 - A view's lookup columns may not share a name, and none may take the name of a
   view field.

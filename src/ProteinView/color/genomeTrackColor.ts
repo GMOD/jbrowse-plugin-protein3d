@@ -1,4 +1,9 @@
-import { aggregateColumn, colorColumn, isTrackLookup } from './setting'
+import {
+  DEFAULT_VALUES_COLUMN,
+  aggregateColumn,
+  colorColumn,
+  isTrackLookup,
+} from './setting'
 
 import type {
   ColorSetting,
@@ -11,19 +16,27 @@ function withoutColumns(
   step: LookupStep,
   names: readonly (string | undefined)[],
 ): LookupStep[] {
-  const ops = isTrackLookup(step)
-    ? step.ops.filter(op => !names.includes(aggregateColumn(op)))
-    : []
-  const fields = isTrackLookup(step)
-    ? []
-    : step.fields.filter(field => !names.includes(field))
   return isTrackLookup(step)
-    ? ops.length > 0
-      ? [{ ...step, ops }]
+    ? step.ops.some(op => !names.includes(aggregateColumn(op)))
+      ? [
+          {
+            ...step,
+            ops: step.ops.filter(op => !names.includes(aggregateColumn(op))),
+          },
+        ]
       : []
-    : fields.length > 0
-      ? [{ ...step, fields }]
-      : []
+    : 'fields' in step
+      ? step.fields.some(field => !names.includes(field))
+        ? [
+            {
+              ...step,
+              fields: step.fields.filter(field => !names.includes(field)),
+            },
+          ]
+        : []
+      : names.includes(step.as ?? DEFAULT_VALUES_COLUMN)
+        ? []
+        : [step]
 }
 
 /**

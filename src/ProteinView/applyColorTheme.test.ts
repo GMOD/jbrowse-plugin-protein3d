@@ -336,7 +336,6 @@ test('invalid paints a mapped residue with no value; another chain keeps its fix
         {
           type: 'lookup',
           from: { values: { 12: 'Residue 12', 60: 'Switch II' } },
-          fields: ['value'],
         },
       ],
     },
@@ -407,7 +406,7 @@ test('numbers a field places paint through an ordinal scale, each its own color'
           {
             type: 'lookup',
             from: { values: { 1: 1, 2: 2 } },
-            fields: ['cluster'],
+            as: 'cluster',
           },
         ],
       },

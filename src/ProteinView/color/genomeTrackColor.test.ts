@@ -77,7 +77,7 @@ describe('trackColorSetting', () => {
     const dms = {
       type: 'lookup',
       from: { values: { 248: -2.1 } },
-      fields: ['dms'],
+      as: 'dms',
     } as const
     const af = {
       type: 'lookup',

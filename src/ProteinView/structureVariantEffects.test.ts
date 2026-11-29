@@ -480,13 +480,32 @@ test('a filter on a session’s values waits for the alignment and passes the re
       {
         type: 'lookup',
         from: { values: { 1: -1, 2: 0.4, 4: -2.5 } },
-        fields: ['dms'],
+        as: 'dms',
       },
     ],
   )
   expect(structure.filterColumnResidues).toEqual({
     entityId: '2',
     labelSeqIds: new Set([2, 4]),
+  })
+})
+
+test('a default gives every residue of the entity the session leaves out a value the filter tests', () => {
+  const structure = filtered(
+    [{ field: 'dms', lt: 0 }],
+    { encoding: { color: { field: 'chain' } } },
+    [
+      {
+        type: 'lookup',
+        from: { values: { 1: -1, 2: 0.4, 4: -2.5 } },
+        as: 'dms',
+        default: -9,
+      },
+    ],
+  )
+  expect(structure.filterColumnResidues).toEqual({
+    entityId: '2',
+    labelSeqIds: new Set([1, 2, 4, 5]),
   })
 })
 

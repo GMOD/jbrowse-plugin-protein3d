@@ -14,14 +14,17 @@ export interface ResidueValuesStatus {
 /**
  * The values a session gives by residue, counted on the transcript's protein,
  * placed on the mapped entity through the structure's alignment to that
- * transcript. Waits, with no message, for the alignment.
+ * transcript, each residue the session gives none taking `fallback`. Waits,
+ * with no message, for the alignment.
  */
 export function residueValuesStatus({
   values,
+  fallback,
   entity,
   transcriptToStructure,
 }: {
   values: ReadonlyMap<number, ResidueValue> | undefined
+  fallback?: ResidueValue
   entity: { entityId: string; seqIds: readonly number[] } | undefined
   transcriptToStructure: CoordinateMapper['transcriptToStructure'] | undefined
 }): ResidueValuesStatus {
@@ -37,6 +40,19 @@ export function residueValuesStatus({
     entity,
   )
   return placed.byLabelSeqId.size > 0
-    ? { placed }
+    ? {
+        placed:
+          fallback === undefined
+            ? placed
+            : {
+                entityId: placed.entityId,
+                byLabelSeqId: new Map(
+                  entity.seqIds.map(id => [
+                    id,
+                    placed.byLabelSeqId.get(id) ?? fallback,
+                  ]),
+                ),
+              },
+      }
     : { message: "None of the values fall on this structure's residues" }
 }

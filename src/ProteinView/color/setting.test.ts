@@ -39,17 +39,113 @@ describe('settingRefusals', () => {
       settingRefusals({
         transform: [
           { type: 'lookup', from: { trackId: '' }, ops: [{ op: 'median' }] },
-          { type: 'lookup', from: { values: { 0: 1 } }, fields: ['a', 'b'] },
+          { type: 'lookup', from: { values: { 0: 1 } } },
           { type: 'filter' },
         ],
       }),
     ).toEqual([
       'transform[0].from.trackId is a track id',
       'transform[0].ops[0].op is one of mean, max, min, count',
-      'transform[1].fields names one column for values keyed by position; give rows for several',
       'transform[1].from.values is numbers or names keyed by 1-based transcript position',
       "transform[2] is a lookup step, { type: 'lookup', from, ops or fields }",
     ])
+  })
+
+  it('- refuses fields on values keyed by position, naming as', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['value'] },
+        ],
+      }),
+    ).toEqual([
+      'transform[0].fields is not a member of a lookup of values keyed by position; `as` names its one column, or give rows for several',
+    ])
+  })
+
+  it('- takes rows with or without key, and refuses another key', () => {
+    const rows = [{ position: 1, dms: 2 }]
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { values: rows }, fields: ['dms'] },
+          {
+            type: 'lookup',
+            from: { values: rows, key: 'position' },
+            fields: ['abundance'],
+          },
+        ],
+      }),
+    ).toEqual([])
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { values: rows, key: 'residue' },
+            fields: ['dms'],
+          },
+        ],
+      }),
+    ).toEqual(['transform[0].from.key is "position" for rows of values'])
+  })
+
+  it('- refuses rows with no fields, and as on rows', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { values: [{ position: 1, dms: 2 }] },
+            as: 'dms',
+          },
+        ],
+      }),
+    ).toEqual([
+      'transform[0].as is not a member of a lookup of rows of values',
+      'transform[0].fields is a list of column names',
+    ])
+  })
+
+  it('- takes a default on either form, a number or a name, and refuses another', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { values: { 1: 'a' } }, default: 'rest' },
+          {
+            type: 'lookup',
+            from: { values: [{ position: 1, dms: 2 }] },
+            fields: ['dms'],
+            default: 0,
+          },
+        ],
+      }),
+    ).toEqual([])
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { values: { 1: 1 } }, default: [0] },
+          {
+            type: 'lookup',
+            from: { trackId: 't' },
+            ops: [{ op: 'count' }],
+            default: 0,
+          },
+        ],
+      }),
+    ).toEqual([
+      'transform[0].default is a number or a name',
+      'transform[1].default is not a member of a lookup of a genome track',
+    ])
+  })
+
+  it('- names the one column of values keyed by position value, or by as', () => {
+    expect(
+      lookupColumns([
+        { type: 'lookup', from: { values: { 1: 2 } } },
+        { type: 'lookup', from: { values: { 1: 2 } }, as: 'dms' },
+      ]).map(c => c.name),
+    ).toEqual(['value', 'dms'])
   })
 
   it('- takes a setting the host grammar would only notice', () => {
@@ -123,17 +219,19 @@ describe('lookup columns', () => {
     const compact: ValuesLookup = {
       type: 'lookup',
       from: { values: { 2: 0.5 } },
-      fields: ['value'],
     }
+    const named: ValuesLookup = { ...compact, as: 'dms' }
     const rows: ValuesLookup = {
       type: 'lookup',
       from: {
         values: [{ position: 2, dms: 0.5, abundance: 3 }],
-        key: 'position',
       },
       fields: ['dms', 'abundance'],
     }
     expect([...valuesByPosition(compact, 'value')]).toEqual([[1, 0.5]])
+    expect([...valuesByPosition(compact, 'dms')]).toEqual([])
+    expect([...valuesByPosition(named, 'dms')]).toEqual([[1, 0.5]])
+    expect([...valuesByPosition(named, 'value')]).toEqual([])
     expect([...valuesByPosition(rows, 'abundance')]).toEqual([[1, 3]])
   })
 })
@@ -148,7 +246,7 @@ describe('lookup columns and the view’s fields', () => {
             from: { trackId: 't' },
             ops: [{ op: 'max', as: 'plddt' }],
           },
-          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['exon'] },
+          { type: 'lookup', from: { values: { 1: 2 } }, as: 'exon' },
         ],
       }),
     ).toEqual([
@@ -161,7 +259,7 @@ describe('lookup columns and the view’s fields', () => {
     expect(
       settingRefusals({
         transform: [
-          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['residue'] },
+          { type: 'lookup', from: { values: { 1: 2 } }, as: 'residue' },
         ],
       }),
     ).toEqual([
@@ -175,7 +273,7 @@ describe('lookup columns and the view’s fields', () => {
     expect(
       settingRefusals({
         transform: [
-          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['position'] },
+          { type: 'lookup', from: { values: { 1: 2 } }, as: 'position' },
         ],
       }),
     ).toEqual([refusal])
@@ -206,7 +304,7 @@ describe('lookup columns and the view’s fields', () => {
             from: { trackId: 'b' },
             ops: [{ op: 'max', field: 'INFO.AF' }],
           },
-          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['value'] },
+          { type: 'lookup', from: { values: { 1: 2 } } },
           {
             type: 'lookup',
             from: { values: [{ position: 1, value: 3 }], key: 'position' },
@@ -244,7 +342,7 @@ describe('lookup columns and the view’s fields', () => {
       settingRefusals({
         transform: [
           { type: 'lookup', from: { trackId: 'a' }, ops: [{ op: 'count' }] },
-          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['value'] },
+          { type: 'lookup', from: { values: { 1: 2 } } },
         ],
       }),
     ).toEqual([])

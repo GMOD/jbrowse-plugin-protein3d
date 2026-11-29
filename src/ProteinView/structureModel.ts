@@ -1567,6 +1567,7 @@ const Structure = types
       return column?.kind === 'values'
         ? residueValuesStatus({
             values: valuesByPosition(column.step, column.name),
+            fallback: column.step.default,
             entity: self.mappedEntity,
             transcriptToStructure: self.coordinateMapper?.transcriptToStructure,
           })
@@ -1731,6 +1732,7 @@ const Structure = types
               column?.kind === 'values'
                 ? residueValuesStatus({
                     values: valuesByPosition(column.step, name),
+                    fallback: column.step.default,
                     entity: self.mappedEntity,
                     transcriptToStructure:
                       self.coordinateMapper?.transcriptToStructure,

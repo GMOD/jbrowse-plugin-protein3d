@@ -118,7 +118,6 @@ describe('liftColor', () => {
           {
             type: 'lookup',
             from: { values: { 1: 0.5, 3: -2 } },
-            fields: ['value'],
           },
         ],
       })
