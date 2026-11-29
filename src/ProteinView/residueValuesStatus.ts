@@ -6,6 +6,8 @@ import type { ResidueValue } from './color/setting'
 import type { PlacedValues } from './variantEffects'
 import type { CoordinateMapper } from 'p2s_mapper'
 
+const NO_VALUES = 'No values to color the residues by'
+
 export interface ResidueValuesStatus {
   placed?: PlacedValues<ResidueValue>
   message?: string
@@ -25,14 +27,14 @@ export function residueValuesStatus({
   entity,
   transcriptToStructure,
 }: {
-  values: ReadonlyMap<number, ResidueValue> | undefined
+  values: ReadonlyMap<number, ResidueValue>
   fallback?: ResidueValue
   alignmentFailure?: string
   entity: { entityId: string; seqIds: readonly number[] } | undefined
   transcriptToStructure: CoordinateMapper['transcriptToStructure'] | undefined
 }): ResidueValuesStatus {
-  if (!values) {
-    return { message: 'No values to color the residues by' }
+  if (values.size === 0 && fallback === undefined) {
+    return { message: NO_VALUES }
   }
   if (!entity || !transcriptToStructure) {
     return alignmentFailure === undefined ? {} : { message: alignmentFailure }
@@ -45,7 +47,9 @@ export function residueValuesStatus({
   const message =
     placed.byLabelSeqId.size > 0
       ? undefined
-      : "None of the values fall on this structure's residues"
+      : values.size === 0
+        ? NO_VALUES
+        : "None of the values fall on this structure's residues"
   return fallback === undefined
     ? message === undefined
       ? { placed }

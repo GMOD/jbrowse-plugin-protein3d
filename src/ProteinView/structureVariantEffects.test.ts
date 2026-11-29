@@ -626,3 +626,30 @@ test('a filter on a session’s values draws nothing where the structure has no 
     severity: 'info',
   })
 })
+
+test('coloring by a session’s values on a structure whose alignment will not come says why', () => {
+  const noSequence = filtered(
+    [],
+    { encoding: { color: { field: 'dms' } } },
+    dmsLookups,
+    {},
+  )
+  expect(noSequence.residueValuesStatus?.message).toBe(
+    'there is no transcript sequence to align this structure to',
+  )
+  expect(noSequence.status).toEqual({
+    message: 'there is no transcript sequence to align this structure to',
+    severity: 'info',
+  })
+  const skipped = filtered(
+    [],
+    { encoding: { color: { field: 'dms' } } },
+    dmsLookups,
+    { userProvidedTranscriptSequence: 'MKVAL' },
+  )
+  expect(skipped.residueValuesStatus?.message).toBeUndefined()
+  skipped.setAlignmentSkipped('This structure has no chain to align')
+  expect(skipped.residueValuesStatus?.message).toBe(
+    'This structure has no chain to align',
+  )
+})

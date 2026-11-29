@@ -87,11 +87,33 @@ test('says so when no value lands on the structure', () => {
       transcriptToStructure: toStructure({ 0: 0 }),
     }).message,
   ).toMatch(/None of the values/)
+})
+
+test('says there are no values when the session gives none, whatever the alignment', () => {
+  const values = new Map<number, number | string>()
   expect(
     residueValuesStatus({
-      values: undefined,
+      values,
       entity,
-      transcriptToStructure: toStructure({}),
+      transcriptToStructure: toStructure({ 0: 0 }),
     }).message,
-  ).toMatch(/No values/)
+  ).toBe('No values to color the residues by')
+  expect(
+    residueValuesStatus({
+      values,
+      entity: undefined,
+      transcriptToStructure: undefined,
+    }).message,
+  ).toBe('No values to color the residues by')
+})
+
+test('says there are no values, and still fills the fallback, when the session gives none', () => {
+  const status = residueValuesStatus({
+    values: new Map(),
+    fallback: 0,
+    entity,
+    transcriptToStructure: toStructure({ 0: 0 }),
+  })
+  expect(status.message).toBe('No values to color the residues by')
+  expect([...status.placed!.byLabelSeqId.values()]).toEqual([0, 0, 0, 0])
 })

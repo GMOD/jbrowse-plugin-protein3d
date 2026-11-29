@@ -38,7 +38,6 @@ import {
 } from 'p2s_mapper'
 
 import { genomeToTranscriptSeqMapping } from '../mappings'
-import { decideAlignment } from './alignmentDecision'
 import {
   alignmentDomainStatus,
   connectedAlignmentDomains,
@@ -1479,6 +1478,22 @@ const Structure = types
   .views(self => ({
     /**
      * #getter
+     * Why no alignment is coming, which a session's values wait on: the
+     * structure failed, its alignment was skipped, or it has loaded its
+     * entities and has no transcript sequence to align them to
+     */
+    get alignmentFailure() {
+      return self.error !== undefined
+        ? errorMessage(self.error)
+        : (self.alignmentSkipped ??
+            (self.entities && !self.userProvidedTranscriptSequence
+              ? 'there is no transcript sequence to align this structure to'
+              : undefined))
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
      * The standing of the request the view's color reads, and its values
      * placed on the mapped entity
      */
@@ -1569,6 +1584,7 @@ const Structure = types
         ? residueValuesStatus({
             values: valuesByPosition(column.step, column.name),
             fallback: column.step.default,
+            alignmentFailure: self.alignmentFailure,
             entity: self.mappedEntity,
             transcriptToStructure: self.coordinateMapper?.transcriptToStructure,
           })
@@ -1689,22 +1705,6 @@ const Structure = types
       return self.showHighlight && covered
         ? toLabelSeqIds(entity, Object.keys(covered).map(Number))
         : []
-    },
-  }))
-  .views(self => ({
-    /**
-     * #getter
-     * Why no alignment is coming, which a session's values wait on: the
-     * structure failed, its alignment was skipped, or it has loaded its
-     * entities and has no transcript sequence to align them to
-     */
-    get alignmentFailure() {
-      return self.error !== undefined
-        ? errorMessage(self.error)
-        : (self.alignmentSkipped ??
-            (self.entities && decideAlignment(self).kind === 'nothingToAlign'
-              ? 'there is no transcript sequence to align this structure to'
-              : undefined))
     },
   }))
   .views(self => ({

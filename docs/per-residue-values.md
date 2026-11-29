@@ -75,6 +75,12 @@ Leave `default` out to mark the residues alone: a residue of the mapped chain
 with no value then takes `scale.invalid`, and the key ends in a row for it that
 `legend.missingLabel` names.
 
+Values that cannot be placed leave the structure grey and say why beside its
+label: `No values to color the residues by` for an empty `values`,
+`None of the values fall on this structure's residues` when none lands, and the
+alignment's own reason when the structure has no alignment to the transcript
+coming, such as `This structure has no chain to align`.
+
 ## One track under each codon
 
 Join the genome track with a `lookup`, then color by the column it makes. This
