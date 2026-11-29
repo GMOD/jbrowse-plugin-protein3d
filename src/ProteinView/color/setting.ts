@@ -361,7 +361,10 @@ function stepColumns(step: unknown) {
   ]
 }
 
-const FILTER_FIELDS = ['residue']
+const RESERVED_COLUMNS: Record<string, string> = {
+  residue: "which a structure's filter reads as the author residue number",
+  position: 'which keys a lookup by 1-based transcript position',
+}
 
 function shadowProblems(steps: readonly unknown[]) {
   return steps.flatMap((step, i) =>
@@ -370,9 +373,9 @@ function shadowProblems(steps: readonly unknown[]) {
         ? [
             `transform[${i}] names a column ${name}, the view's own field; give it another name with \`as\` or \`fields\``,
           ]
-        : FILTER_FIELDS.includes(name)
+        : Object.hasOwn(RESERVED_COLUMNS, name)
           ? [
-              `transform[${i}] names a column ${name}, which a structure's filter reads as the author residue number; give it another name with \`as\` or \`fields\``,
+              `transform[${i}] names a column ${name}, ${RESERVED_COLUMNS[name]}; give it another name with \`as\` or \`fields\``,
             ]
           : [],
     ),

@@ -169,6 +169,29 @@ describe('lookup columns and the view’s fields', () => {
     ])
   })
 
+  it('- refuses a column named position, the lookup’s key space', () => {
+    const refusal =
+      'transform[0] names a column position, which keys a lookup by 1-based transcript position; give it another name with `as` or `fields`'
+    expect(
+      settingRefusals({
+        transform: [
+          { type: 'lookup', from: { values: { 1: 2 } }, fields: ['position'] },
+        ],
+      }),
+    ).toEqual([refusal])
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { trackId: 't' },
+            ops: [{ op: 'max', as: 'position' }],
+          },
+        ],
+      }),
+    ).toEqual([refusal])
+  })
+
   it('- refuses a column two steps both give', () => {
     expect(
       settingRefusals({
