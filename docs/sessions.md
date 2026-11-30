@@ -238,12 +238,13 @@ structure as a figure without a serialized transcript:
   draws the label alone. A `site` is an address in the structure's own
   numbering, the one `distances` and figure anchors use, not a field predicate.
   A session written with the older `style` and string `color` (1.23 and 1.24)
-  loads in this spelling; one whose marks or distances still do not read is
-  refused with the reason. A launch or `applyFigure` whose mark or distance
-  names a structure the view lacks is refused too, while a saved session drops
-  that mark or distance: before 1.26.1 removing a structure left the indices
-  after it unchanged. A site the loaded structure does not have draws nothing
-  and shows a notice above the view.
+  loads in this spelling, the string color joining an `encoding` beside it
+  unless that encoding has a color of its own; one whose marks or distances
+  still do not read is refused with the reason. A launch or `applyFigure` whose
+  mark or distance names a structure the view lacks is refused too, while a
+  saved session drops that mark or distance: before 1.26.1 removing a structure
+  left the indices after it unchanged. A site the loaded structure does not have
+  draws nothing and shows a notice above the view.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session

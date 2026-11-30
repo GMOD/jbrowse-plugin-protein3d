@@ -174,9 +174,18 @@ export function distanceProblems(
   })
 }
 
+function withLegacyColor(encoding: unknown, color: string) {
+  return encoding === undefined
+    ? { color: { value: color } }
+    : isRecord(encoding) && encoding.color === undefined
+      ? { ...encoding, color: { value: color } }
+      : encoding
+}
+
 /**
  * A mark or distance written the way 1.23 and 1.24 read it, `style` and a
- * string `color`, in the encoding spelling; any other entry as it is.
+ * string `color`, in the encoding spelling, the string joining an `encoding`
+ * that has no color of its own; any other entry as it is.
  */
 function migratedLayer(entry: unknown) {
   if (!isRecord(entry)) {
@@ -187,9 +196,7 @@ function migratedLayer(entry: unknown) {
     ...rest,
     ...(rest.mark === undefined && style !== undefined ? { mark: style } : {}),
     ...(typeof color === 'string'
-      ? rest.encoding === undefined
-        ? { encoding: { color: { value: color } } }
-        : {}
+      ? { encoding: withLegacyColor(rest.encoding, color) }
       : color === undefined
         ? {}
         : { color }),

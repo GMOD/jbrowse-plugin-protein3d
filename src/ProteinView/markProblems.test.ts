@@ -48,6 +48,62 @@ test('the spelling 1.24 read is migrated to the encoding spelling', () => {
   })
 })
 
+test("a mark's 1.24 string color joins an encoding that has no color, and loses to one that does", () => {
+  expect(
+    checkedFigure(
+      {
+        marks: [
+          {
+            site: 'A:78',
+            color: '#d62728',
+            encoding: { size: { value: 0.5 } },
+          },
+          {
+            site: 'A:79',
+            color: '#d62728',
+            encoding: { color: { value: '#1f77b4' } },
+          },
+        ],
+      },
+      [{}],
+    ),
+  ).toEqual({
+    marks: [
+      {
+        site: 'A:78',
+        encoding: { size: { value: 0.5 }, color: { value: '#d62728' } },
+      },
+      { site: 'A:79', encoding: { color: { value: '#1f77b4' } } },
+    ],
+  })
+})
+
+test("a distance's 1.24 string color joins an encoding that has no color", () => {
+  expect(
+    checkedFigure(
+      {
+        distances: [
+          {
+            a: 'A:46',
+            b: 'A:80',
+            color: '#111111',
+            encoding: { strokeWidth: { value: 2 } },
+          },
+        ],
+      },
+      [{}],
+    ),
+  ).toEqual({
+    distances: [
+      {
+        a: 'A:46',
+        b: 'A:80',
+        encoding: { strokeWidth: { value: 2 }, color: { value: '#111111' } },
+      },
+    ],
+  })
+})
+
 test('a color that is not a string is left for the check to name', () => {
   expect(
     markProblems([{ site: 'A:1', color: { value: '#d1007a' } }], [{}]),
