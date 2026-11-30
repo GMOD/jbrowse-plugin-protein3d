@@ -1,3 +1,12 @@
+## [2.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v2.0.0...v2.1.0) (2026-11-30)
+
+### Other Changes
+
+- The colour-grammar handoff after the 2.0.0 release ([6c272f8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6c272f82db9262e2f32fc2a9497743dc7e1529e0))
+- The colour-grammar handoff: store, website and panels are on 2.0 ([a72893a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a72893a6cd8e1c9ce516df5c35355161e4c36236))
+- Name a mark's color in the key with `legend` ([719b559](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/719b559f4ead2fbf788637e13719c076afc996ef))
+- Format the mark legend docs and model ([c6161b6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c6161b67edad9359619dcebe505aa34a0f73df87))
+
 ## [2.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v1.36.2...v2.0.0) (2026-11-29)
 
 ### Breaking changes
