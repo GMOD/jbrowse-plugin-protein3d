@@ -33,6 +33,7 @@ import { applyFigureStyle } from './figureStyle'
 import { makeSelectionFramer, structuresSettled } from './frameSelection'
 import loadMolstar from './loadMolstar'
 import { makeLociChannel } from './lociChannel'
+import { markLegend } from './markLegend'
 import { checkedFigureChange, checkedStoredFigure } from './markProblems'
 import { measurementNotices, syncMeasurements } from './measurements'
 import { defaultDisplayName } from './proteinViewSpec'
@@ -43,7 +44,6 @@ import {
   reportPluginFailure,
 } from './reportPluginFailure'
 import { checkedStructureFilters, filterProblems } from './residueFilter'
-import { markLegend } from './markLegend'
 import { syncResidueMarks, unmatchedMarkNotices } from './residueMarks'
 import { applySavedCamera, keepSavedCamera, liveCamera } from './savedCamera'
 import {
