@@ -7,7 +7,36 @@ export interface ConstantEncoding {
   color?: { value: string }
 }
 
+/**
+ * A unitless multiple of a layer's default thickness, where the host's `size`
+ * and `strokeWidth` are px: 0.5 draws the layer half as thick.
+ */
+export interface ThicknessChannel {
+  value: number
+}
+
+/** A mark's constants: its color, and `size` scaling its geometry. */
+export interface MarkEncoding extends ConstantEncoding {
+  size?: ThicknessChannel
+}
+
+/** A distance line's constants: its color, and `strokeWidth` scaling it. */
+export interface LineEncoding extends ConstantEncoding {
+  strokeWidth?: ThicknessChannel
+}
+
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+export const MAX_THICKNESS = 10
+
+export function isThickness(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= MAX_THICKNESS
+  )
+}
 
 export function encodedColor(
   encoding: ConstantEncoding | undefined,
@@ -15,4 +44,9 @@ export function encodedColor(
 ) {
   const value = encoding?.color?.value
   return value && HEX_COLOR.test(value) ? value : fallback
+}
+
+export function encodedThickness(channel: ThicknessChannel | undefined) {
+  const value = channel?.value
+  return isThickness(value) ? value : 1
 }

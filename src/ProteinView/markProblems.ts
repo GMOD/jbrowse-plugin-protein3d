@@ -1,3 +1,4 @@
+import { MAX_THICKNESS, isThickness } from './markEncoding'
 import { narrowsChains } from './residueFilter'
 import { parseSite } from './residueSpec'
 
@@ -8,12 +9,42 @@ function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x)
 }
 
-function encodingProblems(where: string, entry: Record<string, unknown>) {
-  const value = isRecord(entry.encoding)
-    ? isRecord(entry.encoding.color)
-      ? entry.encoding.color.value
-      : undefined
-    : undefined
+function shown(value: unknown) {
+  return typeof value === 'number' || value === undefined
+    ? String(value)
+    : JSON.stringify(value)
+}
+
+function thicknessProblems(
+  where: string,
+  name: 'size' | 'strokeWidth',
+  channel: unknown,
+) {
+  const path = `${where}.encoding.${name}`
+  return !isRecord(channel)
+    ? [`${path} is an object such as { value: 0.5 }`]
+    : [
+        ...unreadMembers(
+          channel,
+          ['value'],
+          path,
+          `a member of a ${name}, which takes a value`,
+        ),
+        ...(isThickness(channel.value)
+          ? []
+          : [
+              `${path}.value is a number above 0 and at most ${MAX_THICKNESS}, a multiple of the default thickness, not ${shown(channel.value)}`,
+            ]),
+      ]
+}
+
+function encodingProblems(
+  where: string,
+  entry: Record<string, unknown>,
+  thickness: 'size' | 'strokeWidth',
+) {
+  const encoding = isRecord(entry.encoding) ? entry.encoding : {}
+  const value = isRecord(encoding.color) ? encoding.color.value : undefined
   return [
     ...('color' in entry
       ? [`${where}.color is now encoding: { color: { value: '#rrggbb' } }`]
@@ -24,6 +55,9 @@ function encodingProblems(where: string, entry: Record<string, unknown>) {
           `${where}.encoding.color.value is a #rrggbb color, not ${JSON.stringify(value)}`,
         ]
       : []),
+    ...(encoding[thickness] === undefined
+      ? []
+      : thicknessProblems(where, thickness, encoding[thickness])),
   ]
 }
 
@@ -56,9 +90,9 @@ interface DrawnBy {
 /**
  * Why `marks` would draw something other than what it says: a site or mark
  * type that does not parse, a structure index the view does not have, a color
- * that is not #rrggbb, or a cartoon over a chain the structure already draws
- * whole. `structures` are the view's, whose `chains` and `filter` say what is
- * drawn.
+ * that is not #rrggbb, a size not above 0 and at most 10, or a cartoon over a
+ * chain the structure already draws whole. `structures` are the view's, whose `chains`
+ * and `filter` say what is drawn.
  */
 export function markProblems(
   marks: unknown,
@@ -100,7 +134,7 @@ export function markProblems(
             `${where}.legend is the text for the key, not ${JSON.stringify(mark.legend)}`,
           ]
         : []),
-      ...encodingProblems(where, mark),
+      ...encodingProblems(where, mark, 'size'),
       ...(mark.mark === 'cartoon' &&
       site?.kind === 'chain' &&
       !narrowsChains(structure) &&
@@ -115,7 +149,7 @@ export function markProblems(
 
 /**
  * The same check for `distances`: two sites, a structure the view has and a
- * constant encoding.
+ * constant encoding, whose `strokeWidth` is checked as a mark's `size` is.
  */
 export function distanceProblems(
   distances: unknown,
@@ -134,7 +168,7 @@ export function distanceProblems(
           ...siteProblems(where, 'a', d.a),
           ...siteProblems(where, 'b', d.b),
           ...structureProblems(where, d.structure, structures.length),
-          ...encodingProblems(where, d),
+          ...encodingProblems(where, d, 'strokeWidth'),
         ]
       : [`${where} is an object such as { a: 'A:46@NZ', b: 'A:80@NZ' }`]
   })
@@ -260,7 +294,7 @@ function unreadMembers(
 function opacityValueProblems(value: unknown, where: string) {
   return isFiniteNumber(value) && value >= 0 && value <= 1
     ? []
-    : [`${where} is a number from 0 to 1, not ${JSON.stringify(value)}`]
+    : [`${where} is a number from 0 to 1, not ${shown(value)}`]
 }
 
 function opacityProblems(opacity: unknown) {

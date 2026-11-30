@@ -93,7 +93,12 @@ interface ResidueLocation {
   exon?: number
 }
 interface MolstarCell {
-  transform: { ref: string; parent: string; tags?: string[] }
+  transform: {
+    ref: string
+    parent: string
+    tags?: string[]
+    params?: { type?: { params?: { sizeFactor?: number } } }
+  }
   obj?: { type: { name: string }; data?: { elementCount?: number } }
   state: { isHidden?: boolean }
 }
@@ -1002,8 +1007,8 @@ export async function structureCellsHidden(
 // Open a session spec on the test instance, the way a shared link does.
 /**
  * The residue marks the protein view drew: the atoms each mark's component
- * holds, and how many representations draw them. A mark whose site matched
- * nothing builds neither.
+ * holds, and the size factor of each representation that draws them. A mark
+ * whose site matched nothing builds neither.
  */
 export async function residueMarkCells(page: Page) {
   return page.evaluate(() => {
@@ -1020,9 +1025,11 @@ export async function residueMarkCells(page: Page) {
           ? [cell.obj.data?.elementCount ?? 0]
           : [],
       ),
-      representations: marks.filter(
-        cell => cell.obj?.type.name === 'Structure 3D',
-      ).length,
+      sizeFactors: marks.flatMap(cell =>
+        cell.obj?.type.name === 'Structure 3D'
+          ? [cell.transform.params?.type?.params?.sizeFactor]
+          : [],
+      ),
     }
   })
 }

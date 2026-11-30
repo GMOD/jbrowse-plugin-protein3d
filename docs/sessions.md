@@ -244,8 +244,37 @@ structure as a figure without a serialized transcript:
   that mark or distance: before 1.26.1 removing a structure left the indices
   after it unchanged. A site the loaded structure does not have draws nothing
   and shows a notice above the view.
+  - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
+    cartoon. It is a unitless multiple of the default thickness, not px as a
+    host display's `size` is, so 1, the default, draws the mark as a session
+    without `size` does, and 0.5 draws it half as thick, such as a residue small
+    enough for the cartoon behind it to show. A `none` mark draws no geometry,
+    so its size changes nothing.
+  - The value is a number above 0 and at most 10. Another value, or a member of
+    `size` other than `value`, is refused by name, the way a surface's opacity
+    is. A mark does not read `strokeWidth`.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
+  - `encoding.strokeWidth.value` scales the line's thickness. It is the same
+    unitless multiple as a mark's `size`, not px as a host display's
+    `strokeWidth` is, checked the same way. A distance does not read `size`.
+
+A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
+them stays visible:
+
+```jsonc
+{
+  "type": "ProteinView",
+  "gene": "TP53",
+  "marks": [
+    {
+      "site": "A:248",
+      "mark": "spheres",
+      "encoding": { "color": { "value": "#d62728" }, "size": { "value": 0.5 } },
+    },
+  ],
+}
+```
 
 ### Composing a figure from a script
 
@@ -268,9 +297,10 @@ view.applyFigure({
   not name. A key given as `undefined` clears it: `{ marks: undefined }` draws
   no marks, `{ silhouettes: undefined }` turns the outlines off.
 - The change is checked the way a snapshot is, and refused whole, naming every
-  reason, if any of it does not read: a mark site that does not parse, a camera
-  point that is not three numbers, a surface opacity outside 0 to 1, a key that
-  is not one of the six.
+  reason, if any of it does not read: a mark site that does not parse, a size or
+  strokeWidth that is not above 0 and at most 10, a camera point that is not
+  three numbers, a surface opacity outside 0 to 1, a key that is not one of the
+  six.
 - Each property is a session property, so a change is saved with the session,
   shared in its link, and undone like any other edit.
 - The camera moves when `camera` changes, not only at load, and Reset Zoom

@@ -343,8 +343,8 @@ spec entry or from code.
 | `filter`                         | No       | Which residues to draw, as field predicates; see [sessions](sessions.md#structure-properties)                                                         |
 | `camera`                         | No       | A fixed camera, `{ position, target, up }`; see [figures](sessions.md#figures)                                                                        |
 | `surface`                        | No       | A translucent molecular surface, `{ encoding: { opacity: { value } } }`; see [figures](sessions.md#figures)                                           |
-| `marks`                          | No       | Sites drawn as spheres, sticks or a cartoon, with an optional `label` and a `legend` that names the color in the key, such as `[{ "site": "A:248" }]` |
-| `distances`                      | No       | Dashed distances between two sites, such as `[{ "a": "A:46", "b": "A:80" }]`                                                                          |
+| `marks`                          | No       | Sites drawn as spheres, sticks or a cartoon, with `encoding` color and size, a `label` and a key `legend`; see [figures](sessions.md#view-properties) |
+| `distances`                      | No       | Dashed distances between two sites, with `encoding` color and strokeWidth, such as `[{ "a": "A:46", "b": "A:80" }]`                                   |
 | `silhouettes`                    | No       | Outlines around every object, for a figure                                                                                                            |
 | `occlusion`                      | No       | Ambient occlusion, for a figure                                                                                                                       |
 
@@ -353,6 +353,12 @@ spec entry or from code.
 finds the transcript, the AlphaFold model and the genome view itself, and takes
 any of the others as an override. Without `gene`, `transcriptId` and a
 `connectedView` link the structure to the genome.
+
+A mark's `encoding.size.value` and a distance's `encoding.strokeWidth.value` are
+unitless multiples of the default thickness, so 0.5 draws half as thick; in a
+host display the same channels are px. A launch whose size or strokeWidth is not
+above 0 and at most 10 is refused with the reason, as a mark that does not parse
+is.
 
 The launch warns about a key it does not take (`ignored unknown key(s): hieght`)
 and a setting of the wrong type (`` `height` is not a number ``), drops it, and

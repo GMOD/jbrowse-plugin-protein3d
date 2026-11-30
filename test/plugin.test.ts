@@ -1071,7 +1071,7 @@ describe('Protein3d Plugin E2E', () => {
           {
             site: 'A:248',
             mark: 'spheres',
-            encoding: { color: { value: '#d1007a' } },
+            encoding: { color: { value: '#d1007a' }, size: { value: 0.5 } },
           },
         ],
       })
@@ -1081,11 +1081,15 @@ describe('Protein3d Plugin E2E', () => {
       .toSatisfy(
         ({
           atoms,
-          representations,
+          sizeFactors,
         }: {
           atoms: number[]
-          representations: number
-        }) => atoms.length === 1 && atoms[0]! > 0 && representations === 1,
+          sizeFactors: (number | undefined)[]
+        }) =>
+          atoms.length === 1 &&
+          atoms[0]! > 0 &&
+          sizeFactors.length === 1 &&
+          sizeFactors[0] === 0.5,
       )
     await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('15-figure-at-runtime'))

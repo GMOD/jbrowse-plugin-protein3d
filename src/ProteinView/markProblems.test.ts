@@ -175,6 +175,73 @@ test('a legend is text for the key', () => {
   ])
 })
 
+test("a mark's size above 0 and at most 10 passes, and any other is named", () => {
+  const sized = (value: unknown) => ({
+    site: 'A:1',
+    encoding: { color: { value: '#d62728' }, size: { value } },
+  })
+  const refusal = (i: number, value: string) =>
+    `marks[${i}].encoding.size.value is a number above 0 and at most 10, a multiple of the default thickness, not ${value}`
+  expect(
+    markProblems(
+      [
+        sized(0.5),
+        sized(10),
+        sized(0),
+        sized(-1),
+        sized('0.5'),
+        sized(10.5),
+        sized(Infinity),
+        sized(NaN),
+        sized(null),
+        { site: 'A:1', encoding: { size: 0.5 } },
+        { site: 'A:1', encoding: { size: { value: 0.5, factor: 2 } } },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    refusal(2, '0'),
+    refusal(3, '-1'),
+    refusal(4, '"0.5"'),
+    refusal(5, '10.5'),
+    refusal(6, 'Infinity'),
+    refusal(7, 'NaN'),
+    refusal(8, 'null'),
+    'marks[9].encoding.size is an object such as { value: 0.5 }',
+    'marks[10].encoding.size.factor is not a member of a size, which takes a value',
+  ])
+})
+
+test("a distance line's strokeWidth is checked the way a mark's size is", () => {
+  expect(
+    distanceProblems(
+      [
+        {
+          a: 'A:46@NZ',
+          b: 'A:80@NZ',
+          encoding: { color: { value: '#111111' }, strokeWidth: { value: 2 } },
+        },
+        { a: 'A:46@NZ', b: 'A:80@NZ', encoding: { strokeWidth: { value: 0 } } },
+        { a: 'A:46@NZ', b: 'A:80@NZ', encoding: { strokeWidth: { width: 2 } } },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    'distances[1].encoding.strokeWidth.value is a number above 0 and at most 10, a multiple of the default thickness, not 0',
+    'distances[2].encoding.strokeWidth.width is not a member of a strokeWidth, which takes a value',
+    'distances[2].encoding.strokeWidth.value is a number above 0 and at most 10, a multiple of the default thickness, not undefined',
+  ])
+})
+
+test('checkedFigure refuses a mark size that is not above 0', () => {
+  expect(() =>
+    checkedFigure(
+      { marks: [{ site: 'A:78', encoding: { size: { value: 0 } } }] },
+      [{}],
+    ),
+  ).toThrow('marks[0].encoding.size.value is a number above 0')
+})
+
 test('a 1.x surface opacity lifts, keeping the members beside it for the check to refuse', () => {
   expect(liftSurface({ opacity: 0.5 })).toEqual({
     encoding: { opacity: { value: 0.5 } },
