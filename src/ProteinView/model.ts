@@ -43,6 +43,7 @@ import {
   reportPluginFailure,
 } from './reportPluginFailure'
 import { checkedStructureFilters, filterProblems } from './residueFilter'
+import { markLegend } from './markLegend'
 import { syncResidueMarks, unmatchedMarkNotices } from './residueMarks'
 import { applySavedCamera, keepSavedCamera, liveCamera } from './savedCamera'
 import {
@@ -1210,6 +1211,13 @@ function stateModelFactory() {
                   : undefined,
             })
           : undefined
+      },
+      /**
+       * #getter
+       * The key entries of the marks that name their color with `legend`
+       */
+      get markKey() {
+        return markLegend(self.marks)
       },
       /**
        * #getter

@@ -343,7 +343,7 @@ spec entry or from code.
 | `filter`                         | No       | Which residues to draw, as field predicates; see [sessions](sessions.md#structure-properties)                     |
 | `camera`                         | No       | A fixed camera, `{ position, target, up }`; see [figures](sessions.md#figures)                                    |
 | `surface`                        | No       | A translucent molecular surface, `{ encoding: { opacity: { value } } }`; see [figures](sessions.md#figures)       |
-| `marks`                          | No       | Sites drawn as spheres, sticks or a cartoon, with an optional `label`, such as `[{ "site": "A:248" }]`            |
+| `marks`                          | No       | Sites drawn as spheres, sticks or a cartoon, with an optional `label` and a `legend` that names the color in the key, such as `[{ "site": "A:248" }]`            |
 | `distances`                      | No       | Dashed distances between two sites, such as `[{ "a": "A:46", "b": "A:80" }]`                                      |
 | `silhouettes`                    | No       | Outlines around every object, for a figure                                                                        |
 | `occlusion`                      | No       | Ambient occlusion, for a figure                                                                                   |
