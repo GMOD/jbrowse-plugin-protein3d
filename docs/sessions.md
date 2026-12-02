@@ -230,10 +230,10 @@ structure as a figure without a serialized transcript:
 - `marks`: sites drawn on their own, on any chain. A site is a residue (`B:11`),
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
   (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks` or
-  `cartoon`, and `encoding.color.value` its color, any CSS color, the mark
-  display's spelling. A `cartoon` mark of a chain left out of `chains` draws a
-  partner protein, such as a virus's envelope protein, in its own color: its
-  polymer only, where a chain site drawn as `spheres` or `sticks` takes the
+  `cartoon`, and `encoding.color.value` its color, any CSS color painted opaque,
+  the mark display's spelling. A `cartoon` mark of a chain left out of `chains`
+  draws a partner protein, such as a virus's envelope protein, in its own color:
+  its polymer only, where a chain site drawn as `spheres` or `sticks` takes the
   chain's glycans and waters too. A bare `G` is the component, every guanine.
   `label` writes text beside the site, in the mark's color on a white ground,
   such as a gene's name on its chain
@@ -264,6 +264,10 @@ structure as a figure without a serialized transcript:
     unitless multiple as a mark's `size`, not px as a host display's
     `strokeWidth` is, checked the same way. A distance reads `color` and
     `strokeWidth` alone, so `size` is refused.
+  - A launch or `applyFigure` refuses these encodings; a saved session drops
+    them instead, since 2.1 and earlier ignored them, and opens as it drew: a
+    channel or color member the view does not read, a size or strokeWidth out of
+    range or on a `none` mark, and a 1.24 `color` beside an encoding color.
 
 A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
 them stays visible:

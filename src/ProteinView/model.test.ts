@@ -870,7 +870,7 @@ test('a 1.x surface opacity lifts to the channel when a session loads', () => {
   expect(view.surface).toEqual({ encoding: { opacity: { value: 0.3 } } })
 })
 
-test('applyFigure and a saved session refuse a thickness not above 0 and at most 10', () => {
+test('applyFigure refuses a thickness not above 0 and at most 10, and a saved session drops it', () => {
   const view = makeView()
   expect(() => {
     view.applyFigure({
@@ -878,17 +878,15 @@ test('applyFigure and a saved session refuse a thickness not above 0 and at most
     })
   }).toThrow('marks[0].encoding.size.value is a number above 0')
   expect(view.marks).toBeUndefined()
-  expect(() =>
+  expect(
     ProteinView.create({
       type: 'ProteinView',
       structures: [{ url: 'a.cif' }],
       distances: [
         { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 11 } } },
       ],
-    }),
-  ).toThrow(
-    'distances[0].encoding.strokeWidth.value is a number above 0 and at most 10, a multiple of the default thickness, not 11',
-  )
+    }).distances,
+  ).toEqual([{ a: 'A:1', b: 'A:2' }])
 })
 
 test('a surface member the view does not read is refused by name', () => {

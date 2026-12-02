@@ -492,10 +492,66 @@ function withinStructures(list: unknown, count: number) {
     : list
 }
 
+function storedColor(color: unknown) {
+  return isRecord(color) && color.value !== undefined
+    ? { color: { value: color.value } }
+    : {}
+}
+
+function storedThickness(
+  encoding: Record<string, unknown>,
+  thickness: 'size' | 'strokeWidth',
+) {
+  const channel = encoding[thickness]
+  return isRecord(channel) && isThickness(channel.value)
+    ? { [thickness]: { value: channel.value } }
+    : {}
+}
+
+/**
+ * A stored mark or distance with only the encoding the view reads: 2.1 and
+ * earlier ignored any other channel or member, an out-of-range or misplaced
+ * size, and a 1.24 `color` beside an encoding color, so a session saved then
+ * opens as it drew.
+ */
+function storedRecord(
+  entry: Record<string, unknown>,
+  thickness: 'size' | 'strokeWidth',
+) {
+  const { encoding, color, ...rest } = entry
+  const read = isRecord(encoding)
+    ? {
+        ...storedColor(encoding.color),
+        ...(rest.mark === 'none' ? {} : storedThickness(encoding, thickness)),
+      }
+    : undefined
+  return {
+    ...rest,
+    ...(color === undefined || read?.color !== undefined ? {} : { color }),
+    ...(read && Object.keys(read).length > 0 ? { encoding: read } : {}),
+  }
+}
+
+function storedLayer(entry: unknown, thickness: 'size' | 'strokeWidth') {
+  return isRecord(entry) ? storedRecord(entry, thickness) : entry
+}
+
+function storedList(
+  list: unknown,
+  count: number,
+  thickness: 'size' | 'strokeWidth',
+) {
+  const within = withinStructures(list, count)
+  return Array.isArray(within)
+    ? within.map(entry => storedLayer(entry, thickness))
+    : within
+}
+
 /**
  * checkedFigure for a saved session, less each mark or distance whose
- * structure index is past the view's structures: before 1.26.1 removing a
- * structure left the later ones' indices as they were, so a session saved
+ * structure index is past the view's structures, and less what an earlier
+ * release ignored in their encodings (`storedLayer`): before 1.26.1 removing
+ * a structure left the later ones' indices as they were, so a session saved
  * then may carry one, and a view that refused it would not open at all.
  */
 export function checkedStoredFigure<T extends Record<string, unknown>>(
@@ -507,11 +563,15 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
       ...snapshot,
       ...(snapshot.marks === undefined
         ? {}
-        : { marks: withinStructures(snapshot.marks, structures.length) }),
+        : { marks: storedList(snapshot.marks, structures.length, 'size') }),
       ...(snapshot.distances === undefined
         ? {}
         : {
-            distances: withinStructures(snapshot.distances, structures.length),
+            distances: storedList(
+              snapshot.distances,
+              structures.length,
+              'strokeWidth',
+            ),
           }),
     },
     structures,

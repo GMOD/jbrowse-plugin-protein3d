@@ -411,3 +411,63 @@ test('a mark takes any CSS color, as the view color does', () => {
     ),
   ).toEqual([])
 })
+
+test('a saved session opens as 2.1 drew it, less what the view does not read', () => {
+  expect(
+    checkedStoredFigure(
+      {
+        marks: [
+          {
+            site: 'A:1',
+            encoding: {
+              color: { value: '#d62728', legend: { title: 'x' } },
+              opacity: { value: 0.5 },
+              size: { value: 12 },
+            },
+          },
+          {
+            site: 'A:2',
+            mark: 'none',
+            label: 'x',
+            encoding: { size: { value: 2 } },
+          },
+          {
+            site: 'A:3',
+            color: '#111111',
+            encoding: { color: { value: '#222222' } },
+          },
+          { site: 'A:4', encoding: null },
+          { site: 'A:5', encoding: { color: {} } },
+        ],
+        distances: [
+          {
+            a: 'A:1',
+            b: 'A:2',
+            encoding: { size: { value: 3 }, strokeWidth: { value: 2 } },
+          },
+        ],
+      },
+      [{}],
+    ),
+  ).toEqual({
+    marks: [
+      { site: 'A:1', encoding: { color: { value: '#d62728' } } },
+      { site: 'A:2', mark: 'none', label: 'x' },
+      { site: 'A:3', encoding: { color: { value: '#222222' } } },
+      { site: 'A:4' },
+      { site: 'A:5' },
+    ],
+    distances: [
+      { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 2 } } },
+    ],
+  })
+})
+
+test('a launch refuses what a saved session drops', () => {
+  expect(() =>
+    checkedFigure(
+      { marks: [{ site: 'A:1', encoding: { opacity: { value: 0.5 } } }] },
+      [{}],
+    ),
+  ).toThrow('marks[0].encoding.opacity is not a channel of a mark')
+})
