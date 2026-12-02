@@ -228,37 +228,40 @@ structure as a figure without a serialized transcript:
 - `marks`: sites drawn on their own, on any chain. A site is a residue (`B:11`),
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
   (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks` or
-  `cartoon`, and `encoding.color.value` its color, the mark display's spelling.
-  A `cartoon` mark of a chain left out of `chains` draws a partner protein, such
-  as a virus's envelope protein, in its own color: its polymer only, where a
-  chain site drawn as `spheres` or `sticks` takes the chain's glycans and waters
-  too. A bare `G` is the component, every guanine. `label` writes text beside
-  the site, in the mark's color on a white ground, such as a gene's name on its
-  chain (`{ "site": "A:*", "mark": "none", "label": "VHL" }`); `mark: "none"`
-  draws the label alone. A `site` is an address in the structure's own
-  numbering, the one `distances` and figure anchors use, not a field predicate.
-  A session written with the older `style` and string `color` (1.23 and 1.24)
-  loads in this spelling, the string color joining an `encoding` beside it
-  unless that encoding has a color of its own; one whose marks or distances
-  still do not read is refused with the reason. A launch or `applyFigure` whose
-  mark or distance names a structure the view lacks is refused too, while a
-  saved session drops that mark or distance: before 1.26.1 removing a structure
-  left the indices after it unchanged. A site the loaded structure does not have
+  `cartoon`, and `encoding.color.value` its color, any CSS color, the mark
+  display's spelling. A `cartoon` mark of a chain left out of `chains` draws a
+  partner protein, such as a virus's envelope protein, in its own color: its
+  polymer only, where a chain site drawn as `spheres` or `sticks` takes the
+  chain's glycans and waters too. A bare `G` is the component, every guanine.
+  `label` writes text beside the site, in the mark's color on a white ground,
+  such as a gene's name on its chain
+  (`{ "site": "A:*", "mark": "none", "label": "VHL" }`); `mark: "none"` draws
+  the label alone. A `site` is an address in the structure's own numbering, the
+  one `distances` and figure anchors use, not a field predicate. A session
+  written with the older `style` and string `color` (1.23 and 1.24) loads in
+  this spelling, the string color joining an `encoding` beside it and refused
+  beside one that has a color of its own; one whose marks or distances still do
+  not read is refused with the reason. A launch or `applyFigure` whose mark or
+  distance names a structure the view lacks is refused too, while a saved
+  session drops that mark or distance: before 1.26.1 removing a structure left
+  the indices after it unchanged. A site the loaded structure does not have
   draws nothing and shows a notice above the view.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
     without `size` does, and 0.5 draws it half as thick, such as a residue small
     enough for the cartoon behind it to show. A `none` mark draws no geometry,
-    so its size changes nothing.
+    so a size on one is refused.
   - The value is a number above 0 and at most 10. Another value, or a member of
     `size` other than `value`, is refused by name, the way a surface's opacity
-    is. A mark does not read `strokeWidth`.
+    is. A mark reads `color` and `size` alone, so `strokeWidth`, `opacity` or
+    any other channel is refused by name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same
     unitless multiple as a mark's `size`, not px as a host display's
-    `strokeWidth` is, checked the same way. A distance does not read `size`.
+    `strokeWidth` is, checked the same way. A distance reads `color` and
+    `strokeWidth` alone, so `size` is refused.
 
 A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
 them stays visible:

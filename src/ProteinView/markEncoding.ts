@@ -1,3 +1,7 @@
+import { isCssColor } from '@jbrowse/core/util/colorBits'
+
+import { hexOf } from './color/paint'
+
 /**
  * The encoding of a layer drawn in one color: a mark or a distance line. The
  * shape is the mark display's (`encoding: { color: { value: '#2e9e6b' } }`),
@@ -25,7 +29,9 @@ export interface LineEncoding extends ConstantEncoding {
   strokeWidth?: ThicknessChannel
 }
 
-const HEX_COLOR = /^#[0-9a-f]{6}$/i
+export function isMarkColor(value: unknown): value is string {
+  return typeof value === 'string' && isCssColor(value)
+}
 
 export const MAX_THICKNESS = 10
 
@@ -43,7 +49,7 @@ export function encodedColor(
   fallback: string,
 ) {
   const value = encoding?.color?.value
-  return value && HEX_COLOR.test(value) ? value : fallback
+  return isMarkColor(value) ? hexOf(value) : fallback
 }
 
 export function encodedThickness(channel: ThicknessChannel | undefined) {

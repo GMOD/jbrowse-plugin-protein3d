@@ -1,9 +1,8 @@
-import { MAX_THICKNESS, isThickness } from './markEncoding'
+import { MAX_THICKNESS, isMarkColor, isThickness } from './markEncoding'
 import { narrowsChains } from './residueFilter'
 import { parseSite } from './residueSpec'
 
 const MARK_TYPES = ['spheres', 'sticks', 'cartoon', 'none']
-const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -38,26 +37,60 @@ function thicknessProblems(
       ]
 }
 
+function colorProblems(where: string, color: unknown) {
+  const path = `${where}.encoding.color`
+  return !isRecord(color)
+    ? [`${path} is an object such as { value: '#2e9e6b' }`]
+    : [
+        ...unreadMembers(
+          color,
+          ['value'],
+          path,
+          'a member of a constant color, which takes a value',
+        ),
+        ...(isMarkColor(color.value)
+          ? []
+          : [`${path}.value is a CSS color, not ${shown(color.value)}`]),
+      ]
+}
+
+function channelProblems(
+  where: string,
+  encoding: Record<string, unknown>,
+  thickness: 'size' | 'strokeWidth',
+) {
+  return [
+    ...unreadMembers(
+      encoding,
+      ['color', thickness],
+      `${where}.encoding`,
+      `a channel of a ${thickness === 'size' ? 'mark' : 'distance'}, which reads color and ${thickness}`,
+    ),
+    ...(encoding.color === undefined
+      ? []
+      : colorProblems(where, encoding.color)),
+    ...(encoding[thickness] === undefined
+      ? []
+      : thicknessProblems(where, thickness, encoding[thickness])),
+  ]
+}
+
 function encodingProblems(
   where: string,
   entry: Record<string, unknown>,
   thickness: 'size' | 'strokeWidth',
 ) {
-  const encoding = isRecord(entry.encoding) ? entry.encoding : {}
-  const value = isRecord(encoding.color) ? encoding.color.value : undefined
   return [
     ...('color' in entry
-      ? [`${where}.color is now encoding: { color: { value: '#rrggbb' } }`]
+      ? [`${where}.color is now encoding: { color: { value: '#2e9e6b' } }`]
       : []),
-    ...(value !== undefined &&
-    (typeof value !== 'string' || !HEX_COLOR.test(value))
-      ? [
-          `${where}.encoding.color.value is a #rrggbb color, not ${JSON.stringify(value)}`,
-        ]
-      : []),
-    ...(encoding[thickness] === undefined
+    ...(entry.encoding === undefined
       ? []
-      : thicknessProblems(where, thickness, encoding[thickness])),
+      : isRecord(entry.encoding)
+        ? channelProblems(where, entry.encoding, thickness)
+        : [
+            `${where}.encoding is an object such as { color: { value: '#2e9e6b' } }`,
+          ]),
   ]
 }
 
@@ -89,8 +122,9 @@ interface DrawnBy {
 
 /**
  * Why `marks` would draw something other than what it says: a site or mark
- * type that does not parse, a structure index the view does not have, a color
- * that is not #rrggbb, a size not above 0 and at most 10, or a cartoon over a
+ * type that does not parse, a structure index the view does not have, an
+ * encoding channel it does not read, a color that is not a CSS color, a size
+ * not above 0 and at most 10, or a size on a none mark, or a cartoon over a
  * chain the structure already draws whole. `structures` are the view's, whose `chains`
  * and `filter` say what is drawn.
  */
@@ -117,9 +151,16 @@ export function markProblems(
     return [
       ...siteProblems(where, 'site', mark.site),
       ...structureProblems(where, mark.structure, structures.length),
-      ...(mark.mark !== undefined && !MARK_TYPES.includes(mark.mark as string)
+      ...(mark.mark !== undefined && !MARK_TYPES.some(t => t === mark.mark)
         ? [
             `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
+          ]
+        : []),
+      ...(mark.mark === 'none' &&
+      isRecord(mark.encoding) &&
+      mark.encoding.size !== undefined
+        ? [
+            `${where}.encoding.size is refused: a none mark draws no geometry to size`,
           ]
         : []),
       ...(mark.label !== undefined &&
@@ -174,18 +215,18 @@ export function distanceProblems(
   })
 }
 
-function withLegacyColor(encoding: unknown, color: string) {
-  return encoding === undefined
-    ? { color: { value: color } }
-    : isRecord(encoding) && encoding.color === undefined
-      ? { ...encoding, color: { value: color } }
-      : encoding
+function joinsEncoding(encoding: unknown) {
+  return (
+    encoding === undefined ||
+    (isRecord(encoding) && encoding.color === undefined)
+  )
 }
 
 /**
  * A mark or distance written the way 1.23 and 1.24 read it, `style` and a
  * string `color`, in the encoding spelling, the string joining an `encoding`
- * that has no color of its own; any other entry as it is.
+ * that has no color of its own; any other entry as it is, so a `color` beside
+ * an encoding color is refused.
  */
 function migratedLayer(entry: unknown) {
   if (!isRecord(entry)) {
@@ -195,8 +236,13 @@ function migratedLayer(entry: unknown) {
   return {
     ...rest,
     ...(rest.mark === undefined && style !== undefined ? { mark: style } : {}),
-    ...(typeof color === 'string'
-      ? { encoding: withLegacyColor(rest.encoding, color) }
+    ...(typeof color === 'string' && joinsEncoding(rest.encoding)
+      ? {
+          encoding: {
+            ...(isRecord(rest.encoding) ? rest.encoding : {}),
+            color: { value: color },
+          },
+        }
       : color === undefined
         ? {}
         : { color }),

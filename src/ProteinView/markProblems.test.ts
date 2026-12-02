@@ -48,7 +48,7 @@ test('the spelling 1.24 read is migrated to the encoding spelling', () => {
   })
 })
 
-test("a mark's 1.24 string color joins an encoding that has no color, and loses to one that does", () => {
+test("a mark's 1.24 string color joins an encoding that has no color, and is refused beside one that does", () => {
   expect(
     checkedFigure(
       {
@@ -57,11 +57,6 @@ test("a mark's 1.24 string color joins an encoding that has no color, and loses 
             site: 'A:78',
             color: '#d62728',
             encoding: { size: { value: 0.5 } },
-          },
-          {
-            site: 'A:79',
-            color: '#d62728',
-            encoding: { color: { value: '#1f77b4' } },
           },
         ],
       },
@@ -73,9 +68,22 @@ test("a mark's 1.24 string color joins an encoding that has no color, and loses 
         site: 'A:78',
         encoding: { size: { value: 0.5 }, color: { value: '#d62728' } },
       },
-      { site: 'A:79', encoding: { color: { value: '#1f77b4' } } },
     ],
   })
+  expect(() =>
+    checkedFigure(
+      {
+        marks: [
+          {
+            site: 'A:79',
+            color: '#d62728',
+            encoding: { color: { value: '#1f77b4' } },
+          },
+        ],
+      },
+      [{}],
+    ),
+  ).toThrow("marks[0].color is now encoding: { color: { value: '#2e9e6b' } }")
 })
 
 test("a distance's 1.24 string color joins an encoding that has no color", () => {
@@ -107,7 +115,7 @@ test("a distance's 1.24 string color joins an encoding that has no color", () =>
 test('a color that is not a string is left for the check to name', () => {
   expect(
     markProblems([{ site: 'A:1', color: { value: '#d1007a' } }], [{}]),
-  ).toEqual(["marks[0].color is now encoding: { color: { value: '#rrggbb' } }"])
+  ).toEqual(["marks[0].color is now encoding: { color: { value: '#2e9e6b' } }"])
 })
 
 test('a site, mark or color that does not parse is named', () => {
@@ -115,14 +123,14 @@ test('a site, mark or color that does not parse is named', () => {
     markProblems(
       [
         { site: 'not a site!', mark: { type: 'cartoon' } },
-        { site: 'A:12', encoding: { color: { value: 'green' } } },
+        { site: 'A:12', encoding: { color: { value: 'not a color' } } },
       ],
       [{}],
     ),
   ).toEqual([
     'marks[0].site is a site such as A:248, A:248@NH2, MOV or G:*, not not a site!',
     'marks[0].mark is one of spheres, sticks, cartoon, none, not {"type":"cartoon"}',
-    'marks[1].encoding.color.value is a #rrggbb color, not "green"',
+    'marks[1].encoding.color.value is a CSS color, not "not a color"',
   ])
 })
 
@@ -337,4 +345,51 @@ test('a surface, its encoding and its opacity are objects, not lists', () => {
   expect(surfaceProblems({ encoding: { opacity: [] } })).toEqual([
     'surface.encoding.opacity is an object such as { value: 0.5 }',
   ])
+})
+
+test('a mark or distance names a channel it does not read', () => {
+  expect(
+    markProblems(
+      [
+        { site: 'A:1', encoding: { strokeWidth: { value: 3 } } },
+        { site: 'A:2', encoding: { opacity: { value: 0.5 } } },
+        { site: 'A:3', encoding: 'big' },
+        { site: 'A:4', encoding: { color: { field: 'plddt' } } },
+        {
+          site: 'A:5',
+          mark: 'none',
+          label: 'x',
+          encoding: { size: { value: 2 } },
+        },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    'marks[0].encoding.strokeWidth is not a channel of a mark, which reads color and size',
+    'marks[1].encoding.opacity is not a channel of a mark, which reads color and size',
+    "marks[2].encoding is an object such as { color: { value: '#2e9e6b' } }",
+    'marks[3].encoding.color.field is not a member of a constant color, which takes a value',
+    'marks[3].encoding.color.value is a CSS color, not undefined',
+    'marks[4].encoding.size is refused: a none mark draws no geometry to size',
+  ])
+  expect(
+    distanceProblems(
+      [{ a: 'A:46', b: 'A:80', encoding: { size: { value: 3 } } }],
+      [{}],
+    ),
+  ).toEqual([
+    'distances[0].encoding.size is not a channel of a distance, which reads color and strokeWidth',
+  ])
+})
+
+test('a mark takes any CSS color, as the view color does', () => {
+  expect(
+    markProblems(
+      [
+        { site: 'A:1', encoding: { color: { value: 'crimson' } } },
+        { site: 'A:2', encoding: { color: { value: 'rgb(0, 128, 0)' } } },
+      ],
+      [{}],
+    ),
+  ).toEqual([])
 })
