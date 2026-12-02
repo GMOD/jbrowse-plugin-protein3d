@@ -265,9 +265,10 @@ structure as a figure without a serialized transcript:
     `strokeWidth` is, checked the same way. A distance reads `color` and
     `strokeWidth` alone, so `size` is refused.
   - A launch or `applyFigure` refuses these encodings; a saved session drops
-    them instead, since 2.1 and earlier ignored them, and opens as it drew: a
-    channel or color member the view does not read, a size or strokeWidth out of
-    range or on a `none` mark, and a 1.24 `color` beside an encoding color.
+    them instead, since 2.1 and earlier ignored them, so it opens; an in-range
+    size or strokeWidth that 2.1 ignored now draws. What it drops: a channel or
+    color member the view does not read, a size or strokeWidth out of range or
+    on a `none` mark, and a 1.24 `color` beside an encoding color.
 
 A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
 them stays visible:

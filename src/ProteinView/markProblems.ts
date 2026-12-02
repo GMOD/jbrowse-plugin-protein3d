@@ -522,7 +522,9 @@ function storedRecord(
   const read = isRecord(encoding)
     ? {
         ...storedColor(encoding.color),
-        ...(rest.mark === 'none' ? {} : storedThickness(encoding, thickness)),
+        ...((rest.mark ?? rest.style) === 'none'
+          ? {}
+          : storedThickness(encoding, thickness)),
       }
     : undefined
   return {

@@ -438,6 +438,12 @@ test('a saved session opens as 2.1 drew it, less what the view does not read', (
           },
           { site: 'A:4', encoding: null },
           { site: 'A:5', encoding: { color: {} } },
+          {
+            site: 'A:6',
+            style: 'none',
+            label: 'y',
+            encoding: { size: { value: 2 } },
+          },
         ],
         distances: [
           {
@@ -456,6 +462,7 @@ test('a saved session opens as 2.1 drew it, less what the view does not read', (
       { site: 'A:3', encoding: { color: { value: '#222222' } } },
       { site: 'A:4' },
       { site: 'A:5' },
+      { site: 'A:6', mark: 'none', label: 'y' },
     ],
     distances: [
       { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 2 } } },

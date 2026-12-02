@@ -8,6 +8,7 @@ import stateModelFactory from './model'
 import { removeMolstarStructure } from './removeStructure'
 import { PERSISTED_SETTINGS } from './storedSettings'
 
+import type { ValuesMapLookup } from './color/setting'
 import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
 import type { PersistedSetting, PersistedSettings } from './storedSettings'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
@@ -773,6 +774,37 @@ test('a color that drops a column a structure’s filter tests is refused', () =
     encoding: { color: { field: 'af' } },
   })
   expect(view.encoding.color?.field).toBe('af')
+})
+
+test('a snapshot and setColor refuse valid on a column a default fills', () => {
+  const site: ValuesMapLookup = {
+    type: 'lookup',
+    from: { values: { 12: 'G12C' } },
+    as: 'site',
+  }
+  const structures = [
+    { url: 'a.cif', filter: [{ field: 'site', valid: false }] },
+  ]
+  const message =
+    'structures[0].filter[0].valid is refused: site always has a value'
+  expect(() =>
+    ProteinView.create({
+      type: 'ProteinView',
+      structures,
+      transform: [{ ...site, default: 'other' }],
+    }),
+  ).toThrow(message)
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures,
+    transform: [site],
+  })
+  expect(() => {
+    view.setColor({
+      transform: [{ ...site, default: 'other' }],
+      encoding: { color: { field: 'site' } },
+    })
+  }).toThrow(message)
 })
 
 test('a snapshot whose filter does not read is refused with the reason', () => {
