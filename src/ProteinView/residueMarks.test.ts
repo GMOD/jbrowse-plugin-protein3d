@@ -96,7 +96,7 @@ test('a mark whose site selects nothing is reported, one still loading is not', 
       marks: [
         { site: 'A:12', mark: 'sticks' },
         { site: 'A:999', mark: 'spheres' },
-        { site: 'Z:*', mark: 'none', label: 'gone' },
+        { site: 'Z:*', mark: 'text', encoding: { text: { value: 'gone' } } },
         { site: 'A:999', structure: 1 },
       ],
       labels: false,
@@ -140,13 +140,15 @@ test('a mark draws on every model of an NMR ensemble', async () => {
   })
 })
 
-test('a label with mark none draws no geometry of its own', async () => {
+test('a text mark draws no geometry of its own', async () => {
   await withTemporaryMolstarPlugin(async plugin => {
     const { structure } = await loadPocket(plugin)
     await syncResidueMarks({
       plugin,
       structures: [[structure]],
-      marks: [{ site: 'A:*', mark: 'none', label: 'VHL' }],
+      marks: [
+        { site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } },
+      ],
       labels: false,
     })
     expect(

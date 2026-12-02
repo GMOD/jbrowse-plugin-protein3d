@@ -1093,6 +1093,49 @@ test('applyFigure refuses the whole change when any of it does not read', () => 
   expect(view.silhouettes).toBe(false)
 })
 
+const TWO_X_MARKS = [
+  { site: 'A:*', mark: 'none', label: 'VHL' },
+  {
+    site: 'A:12',
+    mark: 'spheres',
+    label: 'G12',
+    encoding: { color: { value: '#d62728' } },
+  },
+  { site: 'A:13', mark: 'none' },
+]
+
+test('a 2.x session’s labelled marks load as text marks and save that way', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }],
+    // @ts-expect-error the 2.x spelling, which the type no longer has
+    marks: TWO_X_MARKS,
+  })
+  expect(view.marks).toEqual([
+    { site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } },
+    {
+      site: 'A:12',
+      mark: 'spheres',
+      encoding: { color: { value: '#d62728' } },
+    },
+    {
+      site: 'A:12',
+      mark: 'text',
+      encoding: { text: { value: 'G12' }, color: { value: '#d62728' } },
+    },
+  ])
+  const snapshot = getSnapshot(view)
+  expect(getSnapshot(ProteinView.create(snapshot)).marks).toEqual(
+    snapshot.marks,
+  )
+  // @ts-expect-error the 2.x spelling, which the type no longer has
+  view.applyFigure({ marks: [{ site: 'A:1', mark: 'sticks', label: 'x' }] })
+  expect(view.marks).toEqual([
+    { site: 'A:1', mark: 'sticks' },
+    { site: 'A:1', mark: 'text', encoding: { text: { value: 'x' } } },
+  ])
+})
+
 test('applyFigure checks a mark against the structure it draws on', () => {
   const view = ProteinView.create({
     type: 'ProteinView',

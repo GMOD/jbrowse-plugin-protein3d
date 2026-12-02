@@ -131,7 +131,7 @@ test('a site, mark or color that does not parse is named', () => {
     ),
   ).toEqual([
     'marks[0].site is a site such as A:248, A:248@NH2, MOV or G:*, not not a site!',
-    'marks[0].mark is one of spheres, sticks, cartoon, none, not {"type":"cartoon"}',
+    'marks[0].mark is one of spheres, sticks, cartoon, text, not {"type":"cartoon"}',
     'marks[1].encoding.color.value is a CSS color, not "not a color"',
   ])
 })
@@ -195,7 +195,7 @@ test('checkedFigure throws every problem at once', () => {
       [{}],
     ),
   ).toThrow(
-    'marks[0].mark is one of spheres, sticks, cartoon, none, not "balls"; distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??',
+    'marks[0].mark is one of spheres, sticks, cartoon, text, not "balls"; distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??',
   )
 })
 
@@ -257,11 +257,146 @@ test('a saved session drops a mark or distance past its structures, and refuses 
   )
 })
 
-test('a label is text to write', () => {
-  expect(markProblems([{ site: 'A:*', label: 'VHL' }], [{}])).toEqual([])
-  expect(markProblems([{ site: 'A:*', label: ' ' }], [{}])).toEqual([
-    'marks[0].label is the text to write, not " "',
+const TEXT_EXAMPLE =
+  "{ site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } }"
+
+test('a text mark writes its encoding.text, in its color and size', () => {
+  expect(
+    markProblems(
+      [
+        {
+          site: 'A:*',
+          mark: 'text',
+          encoding: {
+            text: { value: 'VHL' },
+            color: { value: '#d62728' },
+            size: { value: 2 },
+          },
+          legend: 'VHL',
+        },
+      ],
+      [{}],
+    ),
+  ).toEqual([])
+})
+
+test('a text mark needs its text, and a geometry mark writes none', () => {
+  expect(
+    markProblems(
+      [
+        { site: 'A:*', mark: 'text' },
+        { site: 'A:*', mark: 'text', encoding: { text: { value: ' ' } } },
+        { site: 'A:*', mark: 'text', encoding: { text: 'VHL' } },
+        {
+          site: 'A:*',
+          mark: 'text',
+          encoding: { text: { value: 'VHL', field: 'gene' } },
+        },
+        { site: 'A:1', mark: 'sticks', encoding: { text: { value: 'x' } } },
+        { site: 'A:1', encoding: { text: { value: 'x' } } },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    `marks[0] is a text mark with no encoding.text: write its text as ${TEXT_EXAMPLE}`,
+    'marks[1].encoding.text.value is the text to write, not " "',
+    "marks[2].encoding.text is an object such as { value: 'VHL' }",
+    'marks[3].encoding.text.field is not a member of a text, which takes a value',
+    `marks[4].encoding.text is refused: a sticks mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
+    `marks[5].encoding.text is refused: a spheres mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
   ])
+})
+
+test('a 2.x label lifts to the text mark it is, and a round trip is stable', () => {
+  const lifted = checkedFigure(
+    {
+      marks: [
+        {
+          site: 'A:*',
+          mark: 'none',
+          label: 'VHL',
+          legend: 'VHL',
+          encoding: { color: { value: '#1f77b4' } },
+        },
+        {
+          site: 'B:12',
+          structure: 1,
+          mark: 'spheres',
+          label: 'G12',
+          legend: 'hotspot',
+          encoding: { color: { value: '#d62728' }, size: { value: 0.5 } },
+        },
+        { site: 'B:61', mark: 'sticks' },
+      ],
+    },
+    [{}, {}],
+  )
+  expect(lifted).toEqual({
+    marks: [
+      {
+        site: 'A:*',
+        mark: 'text',
+        legend: 'VHL',
+        encoding: { text: { value: 'VHL' }, color: { value: '#1f77b4' } },
+      },
+      {
+        site: 'B:12',
+        structure: 1,
+        mark: 'spheres',
+        legend: 'hotspot',
+        encoding: { color: { value: '#d62728' }, size: { value: 0.5 } },
+      },
+      { site: 'B:61', mark: 'sticks' },
+      {
+        site: 'B:12',
+        structure: 1,
+        mark: 'text',
+        encoding: { text: { value: 'G12' }, color: { value: '#d62728' } },
+      },
+    ],
+  })
+  expect(checkedFigure(lifted, [{}, {}])).toEqual(lifted)
+  expect(checkedStoredFigure(lifted, [{}, {}])).toEqual(lifted)
+})
+
+test('applyFigure refuses a none mark with no label, and a label beside a text mark, by name', () => {
+  expect(() =>
+    checkedFigure({ marks: [{ site: 'A:1', mark: 'none' }] }, [{}]),
+  ).toThrow(
+    `marks[0].mark is one of spheres, sticks, cartoon, text, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
+  )
+  expect(() =>
+    checkedFigure(
+      {
+        marks: [
+          {
+            site: 'A:1',
+            mark: 'text',
+            label: 'x',
+            encoding: { text: { value: 'x' } },
+          },
+        ],
+      },
+      [{}],
+    ),
+  ).toThrow(
+    `marks[0].label is now a text mark at the same site, such as ${TEXT_EXAMPLE}, not "x"`,
+  )
+})
+
+test('a saved session drops a none mark with no label, which drew nothing', () => {
+  expect(
+    checkedStoredFigure(
+      {
+        marks: [
+          { site: 'A:1', mark: 'none' },
+          { site: 'A:2', style: 'none', label: '' },
+          { site: 'A:3', mark: 'sticks' },
+        ],
+      },
+      [{}],
+    ),
+  ).toEqual({ marks: [{ site: 'A:3', mark: 'sticks' }] })
 })
 
 test('a legend is text for the key', () => {
@@ -406,12 +541,6 @@ test('a mark or distance names a channel it does not read', () => {
         { site: 'A:2', encoding: { opacity: { value: 0.5 } } },
         { site: 'A:3', encoding: 'big' },
         { site: 'A:4', encoding: { color: { field: 'plddt' } } },
-        {
-          site: 'A:5',
-          mark: 'none',
-          label: 'x',
-          encoding: { size: { value: 2 } },
-        },
       ],
       [{}],
     ),
@@ -421,7 +550,6 @@ test('a mark or distance names a channel it does not read', () => {
     "marks[2].encoding is an object such as { color: { value: '#2e9e6b' } }",
     'marks[3].encoding.color.field is not a member of a constant color, which takes a value',
     'marks[3].encoding.color.value is a CSS color, not undefined',
-    'marks[4].encoding.size is refused: a none mark draws no geometry to size',
   ])
   expect(
     distanceProblems(
@@ -491,11 +619,11 @@ test('a saved session opens as 2.1 drew it, less what the view does not read', (
   ).toEqual({
     marks: [
       { site: 'A:1', encoding: { color: { value: '#d62728' } } },
-      { site: 'A:2', mark: 'none', label: 'x' },
+      { site: 'A:2', mark: 'text', encoding: { text: { value: 'x' } } },
       { site: 'A:3', encoding: { color: { value: '#222222' } } },
       { site: 'A:4' },
       { site: 'A:5' },
-      { site: 'A:6', mark: 'none', label: 'y' },
+      { site: 'A:6', mark: 'text', encoding: { text: { value: 'y' } } },
     ],
     distances: [
       { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 2 } } },
@@ -512,7 +640,7 @@ test('applyFigure refuses what a saved session drops', () => {
   ).toThrow('marks[0].encoding.opacity is not a channel of a mark')
 })
 
-test('a launch names the size it drops from a 1.24 none mark, and drops a 1.24 color that does not parse beside an encoding', () => {
+test('a launch writes a 1.24 none mark as its text, drops one with no label, and drops a 1.24 color that does not parse beside an encoding', () => {
   expect(
     readableLayers('marks', [
       {
@@ -522,13 +650,24 @@ test('a launch names the size it drops from a 1.24 none mark, and drops a 1.24 c
         encoding: { size: { value: 2 } },
       },
       { site: 'A:2', color: 'zzz', encoding: { opacity: { value: 0.5 } } },
+      { site: 'A:3', mark: 'none' },
+      { site: 'A:4', mark: 'sticks', label: 'y', color: '#123456' },
     ]),
   ).toEqual({
-    readable: [{ site: 'A:1', style: 'none', label: 'x' }, { site: 'A:2' }],
+    readable: [
+      { site: 'A:1', mark: 'text', encoding: { text: { value: 'x' } } },
+      { site: 'A:2' },
+      { site: 'A:4', mark: 'sticks', color: '#123456' },
+      {
+        site: 'A:4',
+        mark: 'text',
+        encoding: { text: { value: 'y' }, color: { value: '#123456' } },
+      },
+    ],
     dropped: [
-      'marks[0].encoding.size is refused: a none mark draws no geometry to size',
       "marks[1].color is now encoding: { color: { value: '#2e9e6b' } }",
       'marks[1].encoding.opacity is not a channel of a mark, which reads color and size',
+      'marks[2] is a none mark with no label, which draws nothing',
     ],
   })
 })

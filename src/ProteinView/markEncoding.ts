@@ -24,6 +24,12 @@ export interface MarkEncoding extends ConstantEncoding {
   size?: ThicknessChannel
 }
 
+/** A text mark's constants: the text it writes, its color, and `size`
+ * scaling the text. */
+export interface TextEncoding extends MarkEncoding {
+  text: { value: string }
+}
+
 /** A distance line's constants: its color, and `strokeWidth` scaling it. */
 export interface LineEncoding extends ConstantEncoding {
   strokeWidth?: ThicknessChannel

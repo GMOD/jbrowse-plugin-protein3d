@@ -234,39 +234,43 @@ structure as a figure without a serialized transcript:
   reads as depth; with `silhouettes`, Mol\*'s illustrative look.
 - `marks`: sites drawn on their own, on any chain. A site is a residue (`B:11`),
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
-  (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks` or
-  `cartoon`, and `encoding.color.value` its color, any CSS color painted opaque,
-  the mark display's spelling. A `cartoon` mark of a chain the structure's
-  `chain` predicates leave out draws a partner protein, such as a virus's
-  envelope protein, in its own color: its polymer only, where a chain site drawn
-  as `spheres` or `sticks` takes the chain's glycans and waters too. A bare `G`
-  is the component, every guanine. `label` writes text beside the site, in the
-  mark's color on a white ground, such as a gene's name on its chain
-  (`{ "site": "A:*", "mark": "none", "label": "VHL" }`); `mark: "none"` draws
-  the label alone. `legend` is text for the view's key: one entry for each
-  distinct text, in the color of the first mark that has it, such as
-  `"legend": "hotspots"` on every mark of an active site. It is a string, not
-  the object a color channel's `legend` is. A `site` is an address in the
-  structure's own numbering, the one `distances` and figure anchors use, not a
-  field predicate; write a residue with its chain, `A:248`, since a bare `R248`
-  reads as a component id. A session written with the older `style` and string
-  `color` (1.23 and 1.24) loads in this spelling, the string color joining an
-  `encoding` beside it; one whose marks or distances still do not read is
-  refused with the reason. A launch or `applyFigure` whose mark or distance
-  names a structure the view lacks is refused too, while a saved session drops
-  that mark or distance: before 1.26.1 removing a structure left the indices
-  after it unchanged. A site the loaded structure does not have draws nothing
-  and shows a notice above the view.
+  (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks`,
+  `cartoon` or `text`, and `encoding.color.value` its color, any CSS color
+  painted opaque, the mark display's spelling. A `cartoon` mark of a chain the
+  structure's `chain` predicates leave out draws a partner protein, such as a
+  virus's envelope protein, in its own color: its polymer only, where a chain
+  site drawn as `spheres` or `sticks` takes the chain's glycans and waters too.
+  A bare `G` is the component, every guanine. A `text` mark writes
+  `encoding.text.value` beside the site, in its color on a white ground, such as
+  a gene's name on its chain,
+  `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
+  the mark display's spelling of text. It needs its text, a non-blank string,
+  and a `spheres`, `sticks` or `cartoon` mark refuses `encoding.text`: to name a
+  residue drawn as spheres, write a sphere mark and a text mark at the same
+  site. `legend` is text for the view's key: one entry for each distinct text,
+  in the color of the first mark that has it, such as `"legend": "hotspots"` on
+  every mark of an active site. It is a string, not the object a color channel's
+  `legend` is. A `site` is an address in the structure's own numbering, the one
+  `distances` and figure anchors use, not a field predicate; write a residue
+  with its chain, `A:248`, since a bare `R248` reads as a component id. A
+  session written with the older `style` and string `color` (1.23 and 1.24)
+  loads in this spelling, the string color joining an `encoding` beside it; one
+  whose marks or distances still do not read is refused with the reason. A
+  launch or `applyFigure` whose mark or distance names a structure the view
+  lacks is refused too, while a saved session drops that mark or distance:
+  before 1.26.1 removing a structure left the indices after it unchanged. A site
+  the loaded structure does not have draws nothing and shows a notice above the
+  view.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
     without `size` does, and 0.5 draws it half as thick, such as a residue small
-    enough for the cartoon behind it to show. A `none` mark draws no geometry,
-    so a size on one is refused.
+    enough for the cartoon behind it to show. On a `text` mark it scales the
+    text the same way.
   - The value is a number above 0 and at most 10. Another value, or a member of
-    `size` other than `value`, is refused by name. A mark reads `color` and
-    `size` alone, so `strokeWidth`, `opacity` or any other channel is refused by
-    name.
+    `size` other than `value`, is refused by name. A mark reads `color`, `size`
+    and, on a text mark, `text`, so `strokeWidth`, `opacity` or any other
+    channel is refused by name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same
@@ -276,10 +280,9 @@ structure as a figure without a serialized transcript:
 
 `applyFigure` refuses, by name, a mark or distance encoding the view does not
 read: a channel or color member it does not take, a size or strokeWidth out of
-range or on a `none` mark, and a 1.24 `color` beside an encoding color. 2.1 and
-earlier ignored these, so a saved session drops them and opens, and a launch
-drops them with a warning naming each; an in-range size or strokeWidth that 2.1
-ignored now draws.
+range, and a 1.24 `color` beside an encoding color. 2.1 and earlier ignored
+these, so a saved session drops them and opens, and a launch drops them with a
+warning naming each; an in-range size or strokeWidth that 2.1 ignored now draws.
 
 A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
 them stays visible:
@@ -436,3 +439,16 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
   A saved session whose `chain` predicate draws a chain whole still draws a
   `cartoon` mark of that chain over it, as 2.x did; a launch or `applyFigure`
   refuses that mark, as 2.x refused it beside `chains`.
+- A mark's `label` becomes a text mark, and `mark: "none"` leaves the spelling:
+  - `{ "site": "A:*", "mark": "none", "label": "VHL" }` becomes
+    `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`
+    in its place, keeping its color, `structure` and `legend`. A size on it,
+    which 2.x read on no `none` mark, is dropped.
+  - A `spheres`, `sticks` or `cartoon` mark with a `label` keeps its place
+    without it, and a text mark at the same site and structure, in the same
+    color, joins the end of `marks`, so every mark keeps the index a problem
+    names it by. The `legend` stays on the geometry mark alone.
+  - A `none` mark with no label drew nothing: a saved session drops it, a launch
+    drops it with a warning, and `applyFigure` refuses it by name.
+  - A `label` beside a `text` mark, or one that is not text, is refused by name
+    with the text mark's spelling.

@@ -58,8 +58,12 @@ const figures = {
       {
         site: 'B:6',
         mark: 'spheres',
-        label: 'Val6',
         encoding: { color: { value: '#f28e2b' } },
+      },
+      {
+        site: 'B:6',
+        mark: 'text',
+        encoding: { text: { value: 'Val6' }, color: { value: '#f28e2b' } },
       },
       {
         site: 'D:6',
@@ -75,14 +79,17 @@ const figures = {
     structures: [{ pdbId: '6OIM' }],
     transcriptId: 'NM_004985.5',
     marks: [
-      { site: 'A:12', label: 'G12' },
-      { site: 'A:13', label: 'G13' },
-      { site: 'A:61', label: 'Q61' },
-    ].map(m => ({
-      ...m,
-      mark: 'spheres',
-      encoding: { color: { value: '#f28e2b' } },
-    })),
+      ['A:12', 'G12'],
+      ['A:13', 'G13'],
+      ['A:61', 'Q61'],
+    ].flatMap(([site, text]) => [
+      { site, mark: 'spheres', encoding: { color: { value: '#f28e2b' } } },
+      {
+        site,
+        mark: 'text',
+        encoding: { text: { value: text }, color: { value: '#f28e2b' } },
+      },
+    ]),
     connectedView: gene('hg38', 'chr12:25,245,270-25,245,400'),
   },
   // The 1D view: UniProt's features for KRAS aligned to the gene.

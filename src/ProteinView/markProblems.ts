@@ -4,7 +4,10 @@ import { parseSite } from './residueSpec'
 
 import type { FilterPredicate } from './residueFilter'
 
-const MARK_TYPES = ['spheres', 'sticks', 'cartoon', 'none']
+const MARK_TYPES = ['spheres', 'sticks', 'cartoon', 'text']
+
+const TEXT_EXAMPLE =
+  "{ site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } }"
 
 function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x)
@@ -82,18 +85,53 @@ function encodingProblems(
   entry: Record<string, unknown>,
   thickness: 'size' | 'strokeWidth',
 ) {
+  const { text, ...channels } = isRecord(entry.encoding) ? entry.encoding : {}
+  const writes = entry.mark === 'text'
   return [
     ...('color' in entry
       ? [`${where}.color is now encoding: { color: { value: '#2e9e6b' } }`]
       : []),
-    ...(entry.encoding === undefined
+    ...(entry.encoding === undefined || isRecord(entry.encoding)
       ? []
-      : isRecord(entry.encoding)
-        ? channelProblems(where, entry.encoding, thickness)
-        : [
-            `${where}.encoding is an object such as { color: { value: '#2e9e6b' } }`,
-          ]),
+      : [
+          `${where}.encoding is an object such as { color: { value: '#2e9e6b' } }`,
+        ]),
+    ...(thickness === 'size' && writes
+      ? textProblems(where, text)
+      : thickness === 'size' && text !== undefined
+        ? [
+            `${where}.encoding.text is refused: a ${String(entry.mark ?? 'spheres')} mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
+          ]
+        : []),
+    ...channelProblems(
+      where,
+      thickness === 'size' || text === undefined
+        ? channels
+        : { ...channels, text },
+      thickness,
+    ),
   ]
+}
+
+function textProblems(where: string, text: unknown) {
+  const path = `${where}.encoding.text`
+  return text === undefined
+    ? [
+        `${where} is a text mark with no encoding.text: write its text as ${TEXT_EXAMPLE}`,
+      ]
+    : !isRecord(text)
+      ? [`${path} is an object such as { value: 'VHL' }`]
+      : [
+          ...unreadMembers(
+            text,
+            ['value'],
+            path,
+            'a member of a text, which takes a value',
+          ),
+          ...(typeof text.value === 'string' && text.value.trim() !== ''
+            ? []
+            : [`${path}.value is the text to write, not ${shown(text.value)}`]),
+        ]
 }
 
 function siteProblems(where: string, key: string, site: unknown) {
@@ -162,24 +200,20 @@ export function markProblems(
     return [
       ...siteProblems(where, 'site', mark.site),
       ...structureProblems(where, mark.structure, structures.length),
-      ...(mark.mark !== undefined && !MARK_TYPES.some(t => t === mark.mark)
+      ...(mark.mark === 'none'
         ? [
-            `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
+            `${where}.mark is one of ${MARK_TYPES.join(', ')}, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
           ]
-        : []),
-      ...((mark.mark ?? mark.style) === 'none' &&
-      isRecord(mark.encoding) &&
-      mark.encoding.size !== undefined
-        ? [
-            `${where}.encoding.size is refused: a none mark draws no geometry to size`,
-          ]
-        : []),
-      ...(mark.label !== undefined &&
-      (typeof mark.label !== 'string' || mark.label.trim() === '')
-        ? [
-            `${where}.label is the text to write, not ${JSON.stringify(mark.label)}`,
-          ]
-        : []),
+        : mark.mark !== undefined && !MARK_TYPES.some(t => t === mark.mark)
+          ? [
+              `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
+            ]
+          : []),
+      ...(mark.label === undefined
+        ? []
+        : [
+            `${where}.label is now a text mark at the same site, such as ${TEXT_EXAMPLE}, not ${JSON.stringify(mark.label)}`,
+          ]),
       ...(mark.legend !== undefined &&
       (typeof mark.legend !== 'string' || mark.legend.trim() === '')
         ? [
@@ -262,6 +296,98 @@ function migratedLayer(entry: unknown) {
 
 function migratedList(list: unknown) {
   return Array.isArray(list) ? list.map(migratedLayer) : list
+}
+
+function liftedLabel(mark: unknown) {
+  return isRecord(mark) &&
+    mark.mark !== 'text' &&
+    typeof mark.label === 'string' &&
+    mark.label.trim() !== ''
+    ? { mark, label: mark.label }
+    : undefined
+}
+
+function isNoneMark(mark: Record<string, unknown>) {
+  return (mark.mark ?? mark.style) === 'none'
+}
+
+function colorOf({ encoding, color }: Record<string, unknown>) {
+  return isRecord(encoding) && encoding.color !== undefined
+    ? encoding.color
+    : typeof color === 'string'
+      ? { value: color }
+      : undefined
+}
+
+function textMark(mark: Record<string, unknown>, label: string) {
+  const color = colorOf(mark)
+  return {
+    site: mark.site,
+    ...(mark.structure === undefined ? {} : { structure: mark.structure }),
+    mark: 'text',
+    encoding: {
+      text: { value: label },
+      ...(color === undefined ? {} : { color }),
+    },
+  }
+}
+
+function withoutLabel({ label: _label, ...rest }: Record<string, unknown>) {
+  return rest
+}
+
+// a none mark drew no geometry, so 2.x read no size on it
+function noneAsText(
+  {
+    style: _style,
+    color: _color,
+    encoding: _encoding,
+    ...rest
+  }: Record<string, unknown>,
+  label: string,
+  color: unknown,
+) {
+  return {
+    ...withoutLabel(rest),
+    mark: 'text',
+    encoding: {
+      text: { value: label },
+      ...(color === undefined ? {} : { color }),
+    },
+  }
+}
+
+/**
+ * 2.x marks' `label` as the text marks they are. A `none` mark with a label
+ * is the text mark, in its place, color and legend kept. A geometry mark with
+ * a label keeps its place without it, and a text mark at its site and
+ * structure, in its color, joins the end of the list, so every mark keeps the
+ * index it was written at and a problem names the mark as written. A label
+ * that is not text, or beside a text mark, stays for the check to refuse.
+ */
+function liftedLabels(list: unknown) {
+  return Array.isArray(list)
+    ? [
+        ...list.map(mark => {
+          const lifted = liftedLabel(mark)
+          return !lifted
+            ? mark
+            : isNoneMark(lifted.mark)
+              ? noneAsText(lifted.mark, lifted.label, colorOf(lifted.mark))
+              : withoutLabel(lifted.mark)
+        }),
+        ...list.flatMap(mark => {
+          const lifted = liftedLabel(mark)
+          return lifted && !isNoneMark(lifted.mark)
+            ? [textMark(lifted.mark, lifted.label)]
+            : []
+        }),
+      ]
+    : list
+}
+
+function migratedMarks(list: unknown) {
+  return liftedLabels(migratedList(list))
 }
 
 function isFiniteNumber(x: unknown): x is number {
@@ -471,7 +597,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
       : { surface: liftSurface(snapshot.surface) }),
     ...(snapshot.marks === undefined
       ? {}
-      : { marks: migratedList(snapshot.marks) }),
+      : { marks: migratedMarks(snapshot.marks) }),
     ...(snapshot.distances === undefined
       ? {}
       : { distances: migratedList(snapshot.distances) }),
@@ -537,6 +663,7 @@ function storedRecord(
         ...((rest.mark ?? rest.style) === 'none'
           ? {}
           : storedThickness(encoding, thickness)),
+        ...(rest.mark === 'text' ? { text: encoding.text } : {}),
       }
     : undefined
   return {
@@ -561,13 +688,32 @@ function storedLayer(entry: unknown, thickness: 'size' | 'strokeWidth') {
  */
 export function readableLayers(key: 'marks' | 'distances', list: unknown[]) {
   const thickness = key === 'marks' ? 'size' : 'strokeWidth'
-  const problemsOf = key === 'marks' ? markProblems : distanceProblems
-  const readable = list.map(entry => storedLayer(entry, thickness))
-  const left = new Set(problemsOf(readable, []))
+  const problemsOf = (entry: unknown, i: number) =>
+    (key === 'marks' ? markProblems : distanceProblems)([entry], []).map(
+      problem => problem.replace(`${key}[0]`, `${key}[${i}]`),
+    )
+  const stored = list
+    .filter(entry => !drawsNothing(entry))
+    .map(entry => storedLayer(entry, thickness))
+  const lifted = key === 'marks' ? liftedLabels(stored) : stored
   return {
-    readable,
-    dropped: problemsOf(list, []).filter(problem => !left.has(problem)),
+    readable: Array.isArray(lifted) ? lifted : stored,
+    dropped: list.flatMap((entry, i) => {
+      const left = new Set(problemsOf(storedLayer(entry, thickness), i))
+      return drawsNothing(entry)
+        ? [`${key}[${i}] is a none mark with no label, which draws nothing`]
+        : problemsOf(entry, i).filter(problem => !left.has(problem))
+    }),
   }
+}
+
+/** A 2.x `none` mark with no label, which drew nothing. */
+function drawsNothing(entry: unknown) {
+  return (
+    isRecord(entry) &&
+    (entry.mark ?? entry.style) === 'none' &&
+    !liftedLabel(entry)
+  )
 }
 
 function storedList(
@@ -577,7 +723,9 @@ function storedList(
 ) {
   const within = withinStructures(list, count)
   return Array.isArray(within)
-    ? within.map(entry => storedLayer(entry, thickness))
+    ? within
+        .filter(entry => !drawsNothing(entry))
+        .map(entry => storedLayer(entry, thickness))
     : within
 }
 

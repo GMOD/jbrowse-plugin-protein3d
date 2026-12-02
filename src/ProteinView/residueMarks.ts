@@ -8,7 +8,7 @@ import {
   structureRootCell,
 } from './structureCells'
 
-import type { MarkEncoding } from './markEncoding'
+import type { MarkEncoding, TextEncoding } from './markEncoding'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 
@@ -21,28 +21,37 @@ export { RESIDUE_MARKS_TAG } from './structureCells'
  * component id (`MOV`) or a whole chain (`G:*`); `structure` indexes the
  * view's structures, the first by default. `mark` is the geometry,
  * `encoding.color.value` its color, as in a mark display's `marks`, and
- * `encoding.size.value` a multiple of the geometry's own size. A
- * `cartoon` mark of a chain the structure's `chain` predicates leave out draws that
+ * `encoding.size.value` a multiple of the geometry's own size. A `cartoon`
+ * mark of a chain the structure's `chain` predicates leave out draws that
  * chain's polymer, a partner protein say, in its own color; as spheres or
  * sticks a chain site takes every residue of the chain, its glycans and
- * waters included. `label` writes its text beside the site, a gene's name on
- * its chain say; `mark: 'none'` draws the label alone. `legend` names the
- * mark's color in the view's key, as "active site" for red spheres; marks with
- * the same `legend` share one entry. markProblems checks a snapshot's marks.
+ * waters included. `legend` names the mark's color in the view's key, as
+ * "active site" for red spheres; marks with the same `legend` share one
+ * entry. markProblems checks a snapshot's marks.
  */
-export interface ResidueMark {
+export interface GeometryMark {
   site: string
   structure?: number
-  mark?: 'spheres' | 'sticks' | 'cartoon' | 'none'
-  label?: string
+  mark?: MarkGeometry
   legend?: string
   encoding?: MarkEncoding
 }
 
-function markRepresentation(
-  mark: Exclude<ResidueMark['mark'], 'none'>,
-  size: number,
-) {
+/** A mark that writes `encoding.text.value` beside its site, in its color on
+ * a white ground, a gene's name on its chain say; `size` scales the text. */
+export interface TextMark {
+  site: string
+  structure?: number
+  mark: 'text'
+  legend?: string
+  encoding: TextEncoding
+}
+
+export type MarkGeometry = 'spheres' | 'sticks' | 'cartoon'
+
+export type ResidueMark = GeometryMark | TextMark
+
+function markRepresentation(mark: MarkGeometry | undefined, size: number) {
   return mark === 'sticks'
     ? {
         type: 'ball-and-stick' as const,
@@ -117,7 +126,7 @@ export function syncResidueMarks({
         )
       ) {
         unmatched.push(mark)
-      } else if (mark.mark !== 'none') {
+      } else if (mark.mark !== 'text') {
         const color = encodedColor(mark.encoding, DEFAULT_MARK_COLOR)
         for (const structure of models) {
           const root = structureRootCell(plugin, molstar, structure)
@@ -157,7 +166,7 @@ export function syncResidueMarks({
       for (const mark of marks) {
         const structure = structures[mark.structure ?? 0]?.[0]
         const site = parseSite(mark.site)
-        if (mark.label && structure && site) {
+        if (mark.mark === 'text' && structure && site) {
           const loci = StructureSelection.toLociWithSourceUnits(
             Script.getStructureSelection(siteExpression(MS, site), structure),
           )
@@ -165,11 +174,11 @@ export function syncResidueMarks({
             selectionTags: [RESIDUE_MARKS_TAG],
             reprTags: [RESIDUE_MARKS_TAG],
             labelParams: {
-              customText: mark.label,
+              customText: mark.encoding.text.value,
               textColor: Color.fromHexStyle(
                 encodedColor(mark.encoding, DEFAULT_MARK_COLOR),
               ),
-              textSize: 0.14,
+              textSize: 0.14 * encodedThickness(mark.encoding.size),
               borderWidth: 0,
               offsetZ: 4,
               background: true,
