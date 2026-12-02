@@ -51,7 +51,7 @@ export function isThickness(value: unknown): value is number {
 }
 
 export function encodedColor(
-  encoding: ConstantEncoding | undefined,
+  encoding: { color?: { value?: string } } | undefined,
   fallback: string,
 ) {
   const value = encoding?.color?.value

@@ -1,5 +1,13 @@
+import { isColorField } from './color/presets'
+import { settingRefusals } from './color/setting'
+import { SOURCE_COLORS, isSourceColor, sourceName } from './color/sources'
 import { MAX_THICKNESS, isMarkColor, isThickness } from './markEncoding'
-import { drawnChains, narrowsWithinChains } from './residueFilter'
+import {
+  drawnChains,
+  filterProblems,
+  filterProblemsOfAnyColumn,
+  narrowsWithinChains,
+} from './residueFilter'
 import { parseSite } from './residueSpec'
 
 import type { FilterPredicate } from './residueFilter'
@@ -59,11 +67,50 @@ function colorProblems(where: string, color: unknown) {
       ]
 }
 
+/**
+ * A filter mark's color: a constant, or the view color's own channel over a
+ * field of the residue table or a lookup column, checked as the view's color
+ * is. A site mark draws one color.
+ */
+function fieldColorProblems(
+  where: string,
+  color: Record<string, unknown>,
+  filtered: boolean,
+  columns: readonly string[] | undefined,
+) {
+  const { field } = color
+  return !filtered
+    ? [
+        `${where}.encoding.color.field is refused: a site mark draws one color, { value }; a mark with a filter colors by a field`,
+      ]
+    : [
+        ...settingRefusals({ encoding: { color } }).map(
+          problem => `${where}.${problem}`,
+        ),
+        ...(field === 'alignmentDomain'
+          ? [
+              `${where}.encoding.color.field is refused: alignmentDomain colors the view alone, whose layers draw the alignment's domains and sites`,
+            ]
+          : typeof field !== 'string' ||
+              isColorField(field) ||
+              columns === undefined ||
+              columns.includes(field)
+            ? []
+            : [
+                `${where}.encoding.color.field is a field of the view or a lookup column${columns.length > 0 ? ` (${columns.join(', ')})` : ''}, not ${JSON.stringify(field)}${isSourceColor(field) ? `: ${field} is the column of a lookup of ${sourceName(SOURCE_COLORS[field].step.from.source)}, which the view lacks; write that lookup in transform` : ''}`,
+              ]),
+      ]
+}
+
 function channelProblems(
   where: string,
   encoding: Record<string, unknown>,
   thickness: 'size' | 'strokeWidth',
+  reading: { filtered: boolean; columns?: readonly string[] } = {
+    filtered: false,
+  },
 ) {
+  const { color } = encoding
   return [
     ...unreadMembers(
       encoding,
@@ -71,9 +118,11 @@ function channelProblems(
       `${where}.encoding`,
       `a channel of a ${thickness === 'size' ? 'mark' : 'distance'}, which reads color and ${thickness}`,
     ),
-    ...(encoding.color === undefined
+    ...(color === undefined
       ? []
-      : colorProblems(where, encoding.color)),
+      : thickness === 'size' && isRecord(color) && color.field !== undefined
+        ? fieldColorProblems(where, color, reading.filtered, reading.columns)
+        : colorProblems(where, color)),
     ...(encoding[thickness] === undefined
       ? []
       : thicknessProblems(where, thickness, encoding[thickness])),
@@ -84,6 +133,7 @@ function encodingProblems(
   where: string,
   entry: Record<string, unknown>,
   thickness: 'size' | 'strokeWidth',
+  columns?: readonly string[],
 ) {
   const { text, ...channels } = isRecord(entry.encoding) ? entry.encoding : {}
   const writes = entry.mark === 'text'
@@ -109,6 +159,7 @@ function encodingProblems(
         ? channels
         : { ...channels, text },
       thickness,
+      { filtered: entry.filter !== undefined, columns },
     ),
   ]
 }
@@ -170,18 +221,59 @@ function drawsWhole(structure: DrawnBy | undefined, chain: string) {
 }
 
 /**
- * Why `marks` would draw something other than what it says: a site or mark
- * type that does not parse, a structure index the view does not have, an
- * encoding channel it does not read, a color that is not a CSS color, a size
- * not above 0 and at most 10, or a size on a none mark, or, while
- * `coverChecked`, a cartoon over a chain the structure already draws whole.
- * `structures` are the view's, whose `filter` says what is drawn.
+ * How a check reads the marks: `coverChecked` refuses a cartoon over a chain
+ * the structure already draws whole, and `columns` and `valued` are the
+ * view's lookup columns a mark's filter reads, unknown before the view lifts
+ * its color, when a name that is no field of the view reads as a column.
+ */
+export interface MarkReading {
+  coverChecked?: boolean
+  columns?: readonly string[]
+  valued?: Readonly<Record<string, string>>
+}
+
+const FILTER_EXAMPLE =
+  "{ mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] }"
+
+function placementProblems(
+  where: string,
+  mark: Record<string, unknown>,
+  { columns, valued = {} }: MarkReading,
+) {
+  return mark.site === undefined && mark.filter === undefined
+    ? [
+        `${where} names no site or filter: a mark draws at a site such as { site: 'A:248' }, or on the residues a filter passes, such as ${FILTER_EXAMPLE}`,
+      ]
+    : mark.filter === undefined
+      ? siteProblems(where, 'site', mark.site)
+      : mark.site !== undefined
+        ? [
+            `${where} names both a site and a filter: a mark draws at a site, or on the residues a filter passes, not both`,
+          ]
+        : mark.mark === 'text'
+          ? [
+              `${where} is a text mark with a filter: text on each residue a filter passes needs encoding.text.field, which the view does not read yet; write a text mark at each site`,
+            ]
+          : columns
+            ? filterProblems(mark.filter, `${where}.filter`, columns, valued)
+            : filterProblemsOfAnyColumn(mark.filter, `${where}.filter`)
+}
+
+/**
+ * Why `marks` would draw something other than what it says: no site or
+ * filter, or both, a site, filter or mark type that does not parse, a
+ * structure index the view does not have, an encoding channel it does not
+ * read, a color that is not a CSS color or, on a filter mark, a color channel
+ * that does not read, a size not above 0 and at most 10, or a cartoon over a
+ * chain the structure already draws whole. `structures` are the view's, whose
+ * `filter` says what is drawn.
  */
 export function markProblems(
   marks: unknown,
   structures: readonly DrawnBy[],
-  coverChecked = true,
+  reading: MarkReading = {},
 ): string[] {
+  const { coverChecked = true } = reading
   if (marks === undefined) {
     return []
   }
@@ -197,8 +289,12 @@ export function markProblems(
       typeof mark.site === 'string' ? parseSite(mark.site) : undefined
     const structure =
       structures[typeof mark.structure === 'number' ? mark.structure : 0]
+    const fieldColored =
+      isRecord(mark.encoding) &&
+      isRecord(mark.encoding.color) &&
+      mark.encoding.color.field !== undefined
     return [
-      ...siteProblems(where, 'site', mark.site),
+      ...placementProblems(where, mark, reading),
       ...structureProblems(where, mark.structure, structures.length),
       ...(mark.mark === 'none'
         ? [
@@ -214,14 +310,20 @@ export function markProblems(
         : [
             `${where}.label is now a text mark at the same site, such as ${TEXT_EXAMPLE}, not ${JSON.stringify(mark.label)}`,
           ]),
-      ...(mark.legend !== undefined &&
-      (typeof mark.legend !== 'string' || mark.legend.trim() === '')
-        ? [
-            `${where}.legend is the text for the key, not ${JSON.stringify(mark.legend)}`,
-          ]
-        : []),
-      ...encodingProblems(where, mark, 'size'),
+      ...(mark.legend === undefined
+        ? []
+        : typeof mark.legend !== 'string' || mark.legend.trim() === ''
+          ? [
+              `${where}.legend is the text for the key, not ${JSON.stringify(mark.legend)}`,
+            ]
+          : fieldColored
+            ? [
+                `${where}.legend is refused beside a color field, whose key encoding.color.legend titles`,
+              ]
+            : []),
+      ...encodingProblems(where, mark, 'size', reading.columns),
       ...(coverChecked &&
+      mark.filter === undefined &&
       mark.mark === 'cartoon' &&
       site?.kind === 'chain' &&
       drawsWhole(structure, site.chain)
@@ -588,7 +690,7 @@ const FIGURE_KEY_SET: ReadonlySet<string> = new Set(FIGURE_KEYS)
 export function checkedFigure<T extends Record<string, unknown>>(
   snapshot: T,
   structures: readonly DrawnBy[],
-  coverChecked = true,
+  reading: MarkReading = {},
 ): T {
   const migrated = {
     ...snapshot,
@@ -603,7 +705,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
       : { distances: migratedList(snapshot.distances) }),
   }
   const problems = [
-    ...markProblems(migrated.marks, structures, coverChecked),
+    ...markProblems(migrated.marks, structures, reading),
     ...distanceProblems(migrated.distances, structures),
     ...cameraProblems(migrated.camera),
     ...surfaceProblems(snapshot.surface),
@@ -659,7 +761,11 @@ function storedRecord(
   const { encoding, color, ...rest } = entry
   const read = isRecord(encoding)
     ? {
-        ...storedColor(encoding.color),
+        ...(rest.filter !== undefined &&
+        isRecord(encoding.color) &&
+        encoding.color.field !== undefined
+          ? { color: encoding.color }
+          : storedColor(encoding.color)),
         ...((rest.mark ?? rest.style) === 'none'
           ? {}
           : storedThickness(encoding, thickness)),
@@ -742,6 +848,7 @@ function storedList(
 export function checkedStoredFigure<T extends Record<string, unknown>>(
   snapshot: T,
   structures: readonly DrawnBy[],
+  reading: MarkReading = {},
 ): T {
   return checkedFigure(
     {
@@ -760,7 +867,7 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
           }),
     },
     structures,
-    false,
+    { ...reading, coverChecked: false },
   )
 }
 
@@ -771,6 +878,7 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
 export function checkedFigureChange<T extends Record<string, unknown>>(
   change: T,
   structures: readonly DrawnBy[],
+  reading: MarkReading = {},
 ): T {
   const unknownKeys = Object.keys(change).filter(
     key => !FIGURE_KEY_SET.has(key),
@@ -780,5 +888,5 @@ export function checkedFigureChange<T extends Record<string, unknown>>(
       `a figure sets ${FIGURE_KEYS.join(', ')}, not ${unknownKeys.join(', ')}`,
     )
   }
-  return checkedFigure(change, structures)
+  return checkedFigure(change, structures, reading)
 }

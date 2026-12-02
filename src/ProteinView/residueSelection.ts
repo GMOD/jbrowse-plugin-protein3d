@@ -8,7 +8,7 @@ import { StructureElement, Unit } from 'molstar/lib/mol-model/structure'
 import { SyncRuntimeContext } from 'molstar/lib/mol-task/execution/synchronous'
 import { AssetManager } from 'molstar/lib/mol-util/assets'
 
-import { OFF_FIELD, fieldReader } from './color/proteinColorTheme'
+import { OFF_FIELD, colorReader, fieldReader } from './color/proteinColorTheme'
 import { passesPredicate } from './featureFields'
 import { isPlacedField } from './residueFilter'
 
@@ -54,6 +54,70 @@ async function attachReadFields(
   }
 }
 
+function tableContext(table: ResidueTable, field: string) {
+  return {
+    entityId: table.entityId,
+    confident: () => table.confidence,
+    placed: () => table.placed[field],
+    levels: [],
+    mark: 'backbone' as const,
+  }
+}
+
+// each residue of the structure once, its first atom at `l`; an assembly's
+// copies of a chain share their residues
+function forEachResidue(
+  structure: Structure,
+  visit: (l: StructureElement.Location, residue: number) => void,
+) {
+  const read = new Set<number>()
+  const l = StructureElement.Location.create(structure)
+  for (const unit of structure.units) {
+    if (Unit.isAtomic(unit) && !read.has(unit.invariantId)) {
+      read.add(unit.invariantId)
+      l.unit = unit
+      let previous: number | undefined
+      OrderedSet.forEach(unit.elements, element => {
+        const residue = unit.residueIndex[element]
+        if (residue !== undefined && residue !== previous) {
+          previous = residue
+          l.element = element
+          visit(l, residue)
+        }
+      })
+    }
+  }
+}
+
+/**
+ * The values `field` takes on the residues `keys` names, as the color reads
+ * them, for a mark's scale: each name once, first seen first, every number,
+ * and whether one of them has no value, which the key gives a row.
+ */
+export async function residueColorValues(
+  structure: Structure,
+  keys: ReadonlySet<number>,
+  field: string,
+  table: ResidueTable,
+) {
+  await attachReadFields(structure, [field])
+  const read = colorReader(field, structure, tableContext(table, field))
+  const observed = new Set<string>()
+  const numbers: number[] = []
+  let missing = false
+  forEachResidue(structure, (l, residue) => {
+    const value = keys.has(residue) ? read(l) : OFF_FIELD
+    if (typeof value === 'number') {
+      numbers.push(value)
+    } else if (typeof value === 'string') {
+      observed.add(value)
+    } else if (keys.has(residue)) {
+      missing = true
+    }
+  })
+  return { observed: [...observed], numbers, missing }
+}
+
 /**
  * Mol*'s residue index (MolScript's `residueKey`) of every residue of
  * `structure` that every predicate passes, each field read as the color
@@ -74,41 +138,27 @@ export async function residuesPassing(
   )
   const tests = predicates.map(predicate => ({
     predicate,
-    read: fieldReader(predicate.field, structure, {
-      entityId: table.entityId,
-      confident: () => table.confidence,
-      placed: () => table.placed[predicate.field],
-      levels: [],
-      mark: 'backbone',
-    }),
+    read: fieldReader(
+      predicate.field,
+      structure,
+      tableContext(table, predicate.field),
+    ),
   }))
   const unplaced = predicates.some(
     p => isPlacedField(p.field) && !table.placed[p.field]?.byLabelSeqId.size,
   )
   const passing = new Set<number>()
-  const read = new Set<number>()
-  const l = StructureElement.Location.create(structure)
-  for (const unit of unplaced ? [] : structure.units) {
-    if (Unit.isAtomic(unit) && !read.has(unit.invariantId)) {
-      read.add(unit.invariantId)
-      l.unit = unit
-      let previous: number | undefined
-      OrderedSet.forEach(unit.elements, element => {
-        const residue = unit.residueIndex[element]
-        if (residue !== undefined && residue !== previous) {
-          previous = residue
-          l.element = element
-          if (
-            tests.every(({ predicate, read: valueAt }) => {
-              const value = valueAt(l)
-              return value !== OFF_FIELD && passesPredicate(value, predicate)
-            })
-          ) {
-            passing.add(residue)
-          }
-        }
-      })
-    }
+  if (!unplaced) {
+    forEachResidue(structure, (l, residue) => {
+      if (
+        tests.every(({ predicate, read }) => {
+          const value = read(l)
+          return value !== OFF_FIELD && passesPredicate(value, predicate)
+        })
+      ) {
+        passing.add(residue)
+      }
+    })
   }
   return passing
 }

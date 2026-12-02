@@ -109,6 +109,7 @@ import type {
 } from './loadStructureData'
 import type { ProteinStructureSpec } from './proteinViewSpec'
 import type { StructureFilter } from './residueFilter'
+import type { FilterMark, MarkTable } from './residueMarks'
 import type { SelectionTarget } from './residueRanges'
 import type { ResidueTable } from './residueSelection'
 import type { ResidueMark } from './sessionHighlights'
@@ -201,6 +202,7 @@ export interface ParentProteinView {
   addNotice: (notice: unknown) => void
   resizeTracks: (distance: number) => void
   clearSelection: () => void
+  filterMarksOn: (structure: unknown) => readonly FilterMark[]
 }
 
 // one instance, so a residue change under a genome or MSA hover leaves
@@ -1389,11 +1391,22 @@ const Structure = types
     /**
      * #getter
      * The lookup columns the view reads of this structure's residues: the
-     * color's, and each one this structure's filter tests
+     * color's, each one this structure's filter tests, and each one a filter
+     * mark drawn on it tests or colors by
      */
     get readColumns() {
       const { colorSetting } = self.parentView
-      const tested = filterColumns(self.filter)
+      const tested = [
+        ...filterColumns(self.filter),
+        ...self.parentView
+          .filterMarksOn(self)
+          .flatMap(mark => [
+            ...filterColumns(mark.filter),
+            ...(mark.encoding?.color?.field === undefined
+              ? []
+              : [mark.encoding.color.field]),
+          ]),
+      ]
       return [
         ...new Set([colorColumn(colorSetting)?.name, ...tested].filter(n => n)),
       ].flatMap(name =>
@@ -1865,6 +1878,44 @@ const Structure = types
               statuses.map(([name, status]) => [name, status.placed]),
             ),
           }
+    },
+    /**
+     * #method
+     * What a filter mark reads on this structure: the residue table over its
+     * fields, its color field's and this structure's filter's, once each is
+     * known, or why a field its filter tests cannot be read, which draws the
+     * mark nothing here
+     */
+    markTable(mark: FilterMark): MarkTable {
+      const tested = tablePredicates(mark.filter).map(p => p.field)
+      const color = mark.encoding?.color?.field
+      const statuses = [
+        ...new Set([
+          ...tablePredicates(self.filter).map(p => p.field),
+          ...tested,
+          ...(color === undefined ? [] : [color]),
+        ]),
+      ].map((name): [string, ColumnStatus] => [
+        name,
+        self.tableFieldStatus(name),
+      ])
+      const failure = statuses.find(
+        ([name, status]) => tested.includes(name) && status.message,
+      )?.[1].message
+      return failure !== undefined
+        ? { pending: false, failure }
+        : statuses.some(([, status]) => status.pending)
+          ? { pending: true }
+          : {
+              pending: false,
+              table: {
+                entityId: self.mappedEntity?.entityId ?? '',
+                confidence: !!self.structureConfidence,
+                placed: Object.fromEntries(
+                  statuses.map(([name, status]) => [name, status.placed]),
+                ),
+              },
+            }
     },
     /**
      * #getter

@@ -862,6 +862,52 @@ test('a color that drops a column a structure’s filter tests is refused', () =
   expect(view.encoding.color?.field).toBe('af')
 })
 
+test('a color that drops a column a mark’s filter or color reads is refused', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }],
+    transform: [AF_LOOKUP],
+    marks: [
+      { mark: 'sticks', filter: [{ field: 'af', gte: 0.01 }] },
+      {
+        mark: 'spheres',
+        filter: [{ field: 'plddt', lt: 50 }],
+        encoding: { color: { field: 'af' } },
+      },
+    ],
+  })
+  expect(() => {
+    view.setColor({ encoding: { color: { field: 'chain' } } })
+  }).toThrow(
+    'marks[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"; marks[1].encoding.color.field is a field of the view or a lookup column, not "af"',
+  )
+  expect(() => {
+    view.applyFigure({
+      marks: [{ mark: 'sticks', filter: [{ field: 'gnomad', gte: 0.01 }] }],
+    })
+  }).toThrow('marks[0].filter[0].field is one of')
+})
+
+test('a filter mark that names no structure draws on every one, and outlives a removal', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }, { url: 'b.cif' }],
+    marks: [
+      { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] },
+      { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }], structure: 1 },
+      { site: 'A:1' },
+    ],
+  })
+  const [first, second] = view.structures
+  expect(view.filterMarksOn(first)).toHaveLength(1)
+  expect(view.filterMarksOn(second)).toHaveLength(2)
+  view.removeStructure(first!)
+  expect(view.marks).toEqual([
+    { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] },
+    { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }], structure: 0 },
+  ])
+})
+
 test('a snapshot and setColor refuse valid on a column a default fills', () => {
   const site: ValuesMapLookup = {
     type: 'lookup',

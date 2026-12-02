@@ -272,25 +272,34 @@ function colorContext(props: PD.Values<Params>): ReaderContext {
   return {
     entityId: props.entityId,
     confident: carriesConfidence,
-    placed: model => placedValuesOf('color', model),
+    placed: model => placedValuesOf(props.placed, model),
     levels: props.levels,
     mark: props.mark,
   }
 }
 
-// an exon's number is a name to the color, which deals each its own
-function readerOf(
+/** A field as the color reads it: an exon's number is a name to the color,
+ * which deals each its own. */
+export function colorReader(
   field: string,
   structure: Structure | undefined,
-  props: PD.Values<Params>,
+  context: ReaderContext,
 ): Reader {
-  const read = fieldReader(field, structure, colorContext(props))
+  const read = fieldReader(field, structure, context)
   return field === 'exon'
     ? l => {
         const exon = read(l)
         return typeof exon === 'number' ? String(exon) : exon
       }
     : read
+}
+
+function readerOf(
+  field: string,
+  structure: Structure | undefined,
+  props: PD.Values<Params>,
+) {
+  return colorReader(field, structure, colorContext(props))
 }
 
 // The resolved scale is a few members, so it rides in the params; values
@@ -302,6 +311,9 @@ const Params = {
   field: PD.Text('', { isHidden: true }),
   paint: PD.Value<ScalePaint>(constantPaint(), { isHidden: true }),
   entityId: PD.Text('', { isHidden: true }),
+  /** the registry key of the values a placed field reads: the view color's,
+   * or a mark's own */
+  placed: PD.Text('color', { isHidden: true }),
   levels: PD.Value<readonly string[]>([], { isHidden: true }),
   mark: PD.Select<DomainMark>(
     'backbone',

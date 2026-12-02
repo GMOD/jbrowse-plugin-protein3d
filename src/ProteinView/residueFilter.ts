@@ -87,7 +87,7 @@ function alwaysValuedReason(field: string) {
 }
 
 function grammarOf(
-  columns: readonly string[],
+  columns: readonly string[] | undefined,
   valued: Readonly<Record<string, string>>,
 ): PredicateGrammar {
   const names = Object.keys(TABLE_FIELDS).join(', ')
@@ -104,13 +104,15 @@ function grammarOf(
     kindOf: field =>
       isTableField(field)
         ? TABLE_FIELDS[field].kind
-        : typeof field === 'string' && columns.includes(field)
+        : typeof field === 'string' &&
+            (columns
+              ? columns.includes(field)
+              : !Object.hasOwn(COLOR_ONLY, field))
           ? 'string or number'
           : undefined,
-    fields:
-      columns.length > 0
-        ? `one of ${names} or a lookup column (${columns.join(', ')})`
-        : `one of ${names}`,
+    fields: columns?.length
+      ? `one of ${names} or a lookup column (${columns.join(', ')})`
+      : `one of ${names}`,
     example: "{ field: 'residue', lte: 184 }",
   }
 }
@@ -123,6 +125,16 @@ export function filterProblems(
   valued: Readonly<Record<string, string>> = {},
 ) {
   return predicateListProblems(filter, where, grammarOf(columns, valued))
+}
+
+/**
+ * The same, for a filter checked before the view's columns are known, as a
+ * launch's marks are before the view lifts its color: a name that is no field
+ * of the view reads as a column, which the view checks against its transform
+ * once it has one.
+ */
+export function filterProblemsOfAnyColumn(filter: unknown, where: string) {
+  return predicateListProblems(filter, where, grammarOf(undefined, {}))
 }
 
 function chainsProblems(chains: unknown, where: string) {

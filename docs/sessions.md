@@ -261,6 +261,33 @@ structure as a figure without a serialized transcript:
   before 1.26.1 removing a structure left the indices after it unchanged. A site
   the loaded structure does not have draws nothing and shows a notice above the
   view.
+  - A mark takes a `site` or a `filter`, never both and never neither. A
+    `filter` is the field predicates a structure's `filter` takes, over the same
+    residue table, and the mark draws on every residue they pass:
+    `{ "mark": "sticks", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "color": { "value": "#d62728" } } }`
+    draws sticks on every residue with a pathogenic ClinVar substitution, once
+    `transform` gives that column (see
+    [per-residue values](per-residue-values.md#mark-the-residues-the-table-selects)).
+    A filter mark with no `structure` draws on every structure of the view, and
+    with one on that structure alone, where a site mark draws on the first,
+    since a site is an address in one structure's numbering. It draws only
+    residues its structure draws, the structure's own filter applying first,
+    where a site mark can draw a chain the structure leaves out.
+  - Its columns are fetched as a structure filter's are, and it draws once they
+    arrive. A column that cannot load draws nothing for that mark and says so in
+    a notice above the view, naming the mark and the structure, and so does a
+    filter no residue passes. A `setColor` that drops a column a mark reads is
+    refused, as for a structure's filter.
+  - A filter mark's `encoding.color` takes `{ value }`, or the view color's own
+    channel, `{ field, scale, legend }`, resolved as the view color is:
+    `{ "mark": "spheres", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
+    colors each sphere by its residue's AlphaMissense score, its lookup written
+    in `transform`, and its key joins the view's legend under its own title.
+    `alignmentDomain` colors the view alone and is refused there, and a string
+    `legend` beside a field color is refused, since `encoding.color.legend`
+    titles that key. A site mark takes `{ value }` alone, and a text mark takes
+    no filter: a text per residue needs `encoding.text.field`, which the view
+    does not read yet.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session

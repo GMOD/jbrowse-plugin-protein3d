@@ -1,4 +1,4 @@
-import { types } from '@jbrowse/mobx-state-tree'
+import { type Instance, getParent, types } from '@jbrowse/mobx-state-tree'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 import { colorParentOf } from '../test_data/colorSetting'
@@ -8,6 +8,7 @@ import { residuesPassing } from './residueSelection'
 import Structure from './structureModel'
 
 import type { StructureFilter } from './residueFilter'
+import type { FilterMark } from './residueMarks'
 import type { ResidueTable } from './residueSelection'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
@@ -136,18 +137,27 @@ beforeEach(() => {
 
 const TestParent = types
   .model({ structures: types.array(Structure) })
-  .volatile(() => colorParentOf({}))
-  .views(() => ({
+  .volatile(() => ({
+    ...colorParentOf({}),
+    marks: new Array<FilterMark>(),
+  }))
+  .views(self => ({
     get alignmentAlgorithm(): AlignmentAlgorithm {
       return 'needleman_wunsch'
     },
     get molstarPluginContext() {
       return undefined
     },
+    filterMarksOn(): readonly FilterMark[] {
+      return self.marks
+    },
   }))
   .actions(self => ({
     setColor(color: unknown) {
       Object.assign(self, colorParentOf(color))
+    },
+    setMarks(marks: FilterMark[]) {
+      self.marks = marks
     },
     addNotice(e: unknown) {
       throw e
@@ -779,6 +789,60 @@ test('a filter on pLDDT draws nothing on an experimental structure, saying why, 
   })
   expect(structure.residueTable?.confidence).toBe(true)
   expect(structure.status).toBeUndefined()
+})
+
+test('a filter mark’s columns are asked for on the structure it draws on, and its table waits for them', async () => {
+  const structure = filtered([{ field: 'residue', gte: 2 }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  const mark: FilterMark = {
+    mark: 'sticks',
+    filter: [{ field: 'af', gte: 0.1 }],
+    encoding: { color: { field: 'conservation' } },
+  }
+  getParent<Instance<typeof TestParent>>(structure, 2).setMarks([mark])
+  expect(Object.keys(structure.variantEffectAsks)).toEqual([
+    'af',
+    'conservation',
+  ])
+  expect(structure.markTable(mark)).toEqual({ pending: true })
+  await vi.waitFor(() => {
+    expect(structure.variantEffectsPending).toBe(false)
+  })
+  const { table } = structure.markTable(mark)
+  expect(table?.placed.conservation?.byLabelSeqId.size).toBeGreaterThan(0)
+  const { residues } = FILTERED_CRYSTAL.model.atomicHierarchy
+  const marked = table
+    ? await residuesPassing(
+        FILTERED_CRYSTAL,
+        [...(structure.filter ?? []), ...mark.filter],
+        table,
+      )
+    : new Set<number>()
+  // af passes 2 and 5; the structure draws residues 2 and up
+  expect(
+    new Set([...marked].map(key => residues.label_seq_id.value(key))),
+  ).toEqual(new Set([2, 5]))
+})
+
+test('a filter mark on a column that cannot load says why and draws nothing there', async () => {
+  const structure = filtered([], { encoding: { color: { field: 'chain' } } }, [
+    {
+      type: 'lookup',
+      from: { trackId: 'broken' },
+      ops: [{ op: 'max', as: 'bad' }],
+    },
+  ])
+  const mark: FilterMark = { filter: [{ field: 'bad', gte: 0 }] }
+  getParent<Instance<typeof TestParent>>(structure, 2).setMarks([mark])
+  await vi.waitFor(() => {
+    expect(structure.variantEffectsPending).toBe(false)
+  })
+  expect(structure.markTable(mark)).toEqual({
+    pending: false,
+    failure:
+      'The filter on bad draws nothing: Could not fetch Genome track scores for broken: HTTP 500',
+  })
 })
 
 test('a filter on exon reads the exon numbers placed on the mapped entity', async () => {

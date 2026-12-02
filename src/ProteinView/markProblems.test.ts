@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 
+import { columnNamesOf, settingRefusals } from './color/setting'
 import {
   checkedFigure,
   checkedStoredFigure,
@@ -548,8 +549,7 @@ test('a mark or distance names a channel it does not read', () => {
     'marks[0].encoding.strokeWidth is not a channel of a mark, which reads color and size',
     'marks[1].encoding.opacity is not a channel of a mark, which reads color and size',
     "marks[2].encoding is an object such as { color: { value: '#2e9e6b' } }",
-    'marks[3].encoding.color.field is not a member of a constant color, which takes a value',
-    'marks[3].encoding.color.value is a CSS color, not undefined',
+    'marks[3].encoding.color.field is refused: a site mark draws one color, { value }; a mark with a filter colors by a field',
   ])
   expect(
     distanceProblems(
@@ -670,4 +670,166 @@ test('a launch writes a 1.24 none mark as its text, drops one with no label, and
       'marks[2] is a none mark with no label, which draws nothing',
     ],
   })
+})
+
+const FILTER_EXAMPLE =
+  "{ mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] }"
+
+const pathogenic = [{ field: 'clinvarPathogenicCount', gte: 1 }]
+
+test('a mark draws at a site or on the residues a filter passes, never both and never neither', () => {
+  expect(
+    markProblems(
+      [
+        { mark: 'sticks' },
+        { site: 'A:12', filter: pathogenic, mark: 'sticks' },
+        { mark: 'text', filter: pathogenic },
+        { mark: 'sticks', filter: pathogenic },
+      ],
+      [{}],
+      { columns: ['clinvarPathogenicCount'] },
+    ),
+  ).toEqual([
+    `marks[0] names no site or filter: a mark draws at a site such as { site: 'A:248' }, or on the residues a filter passes, such as ${FILTER_EXAMPLE}`,
+    'marks[1] names both a site and a filter: a mark draws at a site, or on the residues a filter passes, not both',
+    'marks[2] is a text mark with a filter: text on each residue a filter passes needs encoding.text.field, which the view does not read yet; write a text mark at each site',
+    `marks[2] is a text mark with no encoding.text: write its text as ${TEXT_EXAMPLE}`,
+  ])
+})
+
+test('a mark’s filter reads the residue table a structure’s filter reads, columns included', () => {
+  const marks = [
+    { mark: 'spheres', filter: [{ field: 'plddt', lt: 50 }] },
+    { mark: 'sticks', filter: [{ field: 'af', gte: 0.01 }] },
+    { mark: 'sticks', filter: [{ field: 'structure', equal: 'x' }] },
+  ]
+  expect(markProblems(marks, [{}], { columns: ['af'] })).toEqual([
+    'marks[2].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon or a lookup column (af), not "structure": structure is a color field: a structure\'s filter reads its own residues, and a mark names its structure with structure',
+  ])
+  expect(markProblems(marks.slice(0, 2), [{}], { columns: [] })).toEqual([
+    'marks[1].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+  ])
+  // before the view lifts its color, a launch's columns are not known yet
+  expect(markProblems(marks.slice(0, 2), [{}])).toEqual([])
+})
+
+test('a filter mark colors by a field through the view color’s channel, and a site mark by one color', () => {
+  expect(
+    markProblems(
+      [
+        {
+          mark: 'spheres',
+          filter: pathogenic,
+          encoding: {
+            color: {
+              field: 'alphaMissense',
+              scale: { type: 'linear' },
+              legend: { title: 'AlphaMissense' },
+            },
+          },
+        },
+        {
+          mark: 'spheres',
+          filter: pathogenic,
+          encoding: { color: { field: 'residue' } },
+        },
+        {
+          mark: 'spheres',
+          filter: pathogenic,
+          encoding: { color: { field: 'gnomad', scale: { type: 'bent' } } },
+        },
+        {
+          mark: 'sticks',
+          filter: pathogenic,
+          encoding: { color: { field: 'alignmentDomain' } },
+        },
+        {
+          mark: 'sticks',
+          filter: pathogenic,
+          legend: 'pathogenic',
+          encoding: { color: { field: 'plddt' } },
+        },
+        {
+          mark: 'sticks',
+          filter: pathogenic,
+          legend: 'pathogenic',
+          encoding: { color: { value: '#d62728' } },
+        },
+      ],
+      [{}],
+      { columns: ['clinvarPathogenicCount', 'alphaMissense'] },
+    ),
+  ).toEqual([
+    'marks[2].encoding.color.scale.type is one of ordinal, linear, log, symlog, threshold',
+    'marks[2].encoding.color.field is a field of the view or a lookup column (clinvarPathogenicCount, alphaMissense), not "gnomad"',
+    "marks[3].encoding.color.field is refused: alignmentDomain colors the view alone, whose layers draw the alignment's domains and sites",
+    'marks[4].legend is refused beside a color field, whose key encoding.color.legend titles',
+  ])
+})
+
+test('a cartoon on the residues a filter passes is no chain the structure covers', () => {
+  expect(
+    markProblems(
+      [{ mark: 'cartoon', filter: [{ field: 'chain', equal: 'G' }] }],
+      [{}],
+    ),
+  ).toEqual([])
+})
+
+test('a saved filter mark keeps its field color, and a round trip is stable', () => {
+  const marks = [
+    {
+      mark: 'spheres',
+      filter: [{ field: 'af', gte: 0.01 }],
+      structure: 1,
+      encoding: {
+        color: { field: 'af', legend: { title: 'Allele frequency' } },
+        size: { value: 0.5 },
+      },
+    },
+  ]
+  const reading = { columns: ['af'] }
+  const stored = checkedStoredFigure({ marks }, [{}, {}], reading)
+  expect(stored).toEqual({ marks })
+  expect(checkedFigure(stored, [{}, {}], reading)).toEqual(stored)
+})
+
+const PATHOGENIC_STICKS = {
+  mark: 'sticks',
+  filter: [{ field: 'pathogenic', gte: 1 }],
+  encoding: { color: { field: 'alphaMissense' } },
+}
+
+test('a mark colored by a source field reads the column its lookup gives, and names the lookup when the view lacks it', () => {
+  // per-residue-values.md, "Mark the residues the table selects"
+  const transform = [
+    {
+      type: 'lookup',
+      from: {
+        source: 'clinvar',
+        filter: [
+          { field: 'category', oneOf: ['pathogenic', 'likely pathogenic'] },
+        ],
+      },
+      ops: [{ op: 'distinct', field: 'substitution', as: 'pathogenic' }],
+    },
+    {
+      type: 'lookup',
+      from: { source: 'alphaMissense' },
+      ops: [{ op: 'mean', field: 'score', as: 'alphaMissense' }],
+    },
+  ]
+  expect(settingRefusals({ transform })).toEqual([])
+  expect(
+    markProblems([PATHOGENIC_STICKS], [{}], {
+      columns: columnNamesOf(transform),
+    }),
+  ).toEqual([])
+  expect(
+    markProblems([PATHOGENIC_STICKS], [{}], {
+      columns: columnNamesOf(transform.slice(0, 1)),
+    }),
+  ).toEqual([
+    'marks[0].encoding.color.field is a field of the view or a lookup column (pathogenic), not "alphaMissense": alphaMissense is the column of a lookup of AlphaMissense, which the view lacks; write that lookup in transform',
+  ])
 })

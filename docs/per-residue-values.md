@@ -484,6 +484,56 @@ A lookup column reads the same way. This launch draws only the residues of
   palette menu and the genome-track dialog report that refusal as a notification
   and leave the color as it was.
 
+### Mark the residues the table selects
+
+A mark takes the same `filter` and draws on the residues it passes, among those
+its structure draws, so the residue table can pick out residues to draw over the
+cartoon rather than residues to leave out. This view keeps the whole of p53's
+model and draws sticks on every residue with a pathogenic ClinVar substitution,
+colored by AlphaMissense:
+
+```jsonc
+{
+  "type": "ProteinView",
+  "gene": "TP53",
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "source": "clinvar",
+        "filter": [
+          { "field": "category", "oneOf": ["pathogenic", "likely pathogenic"] },
+        ],
+      },
+      "ops": [
+        { "op": "distinct", "field": "substitution", "as": "pathogenic" },
+      ],
+    },
+    {
+      "type": "lookup",
+      "from": { "source": "alphaMissense" },
+      "ops": [{ "op": "mean", "field": "score", "as": "alphaMissense" }],
+    },
+  ],
+  "marks": [
+    {
+      "mark": "sticks",
+      "filter": [{ "field": "pathogenic", "gte": 1 }],
+      "encoding": { "color": { "field": "alphaMissense" } },
+    },
+  ],
+}
+```
+
+- A mark reads the columns `transform` gives. Only the view's color lifts a
+  field that names a source to its lookup, so a mark colored or filtered by
+  `alphaMissense` needs the step written, as here; without it the mark is
+  refused, naming the step to write. The column keeps the field's title and
+  scale, and its key joins the view's legend.
+- The columns a mark reads are fetched with the rest, and a column that cannot
+  load draws nothing for that mark and names it in a notice above the view.
+  [Sessions](sessions.md#view-properties) has the mark's other members.
+
 ### Color by structure
 
 `structure` is one of the view's own fields. It colors each structure of a view

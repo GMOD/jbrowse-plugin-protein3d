@@ -1,5 +1,9 @@
+import { proteinColorThemeParams } from './applyColorTheme'
+import { colorKeyOf, resolvedColor } from './color/resolve'
+import { proteinColorThemeOf } from './color/themeNames'
 import loadMolstar from './loadMolstar'
 import { encodedColor, encodedThickness } from './markEncoding'
+import { markPlacedKey } from './placedValueRegistry'
 import { parseSite, siteExpression } from './residueSpec'
 import { serialPerPlugin } from './serialPerPlugin'
 import {
@@ -8,9 +12,16 @@ import {
   structureRootCell,
 } from './structureCells'
 
+import type { FieldPresets } from '../vendor/jbrowse-color/colorScale'
+import type { ColorKey } from './color/resolve'
+import type { ColorChannel, LookupStep } from './color/setting'
 import type { MarkEncoding, TextEncoding } from './markEncoding'
+import type { FilterPredicate, StructureFilter } from './residueFilter'
+import type { ResidueTable } from './residueSelection'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
+import type { Expression } from 'molstar/lib/mol-script/language/expression'
+import type { StateObjectCell } from 'molstar/lib/mol-state'
 
 export { RESIDUE_MARKS_TAG } from './structureCells'
 
@@ -29,13 +40,35 @@ export { RESIDUE_MARKS_TAG } from './structureCells'
  * "active site" for red spheres; marks with the same `legend` share one
  * entry. markProblems checks a snapshot's marks.
  */
-export interface GeometryMark {
+export interface SiteMark {
   site: string
   structure?: number
   mark?: MarkGeometry
   legend?: string
   encoding?: MarkEncoding
 }
+
+/**
+ * A mark on every residue its `filter` passes, read over the residue table a
+ * structure's filter reads, among the residues the structure draws: on every
+ * structure of the view, or on `structures[structure]`. Its color is a
+ * constant or the view color's own channel over a field, `{ field, scale,
+ * legend }`, which keys it in the view's legend.
+ */
+export interface FilterMark {
+  filter: FilterPredicate[]
+  structure?: number
+  mark?: MarkGeometry
+  legend?: string
+  encoding?: FilterMarkEncoding
+}
+
+export interface FilterMarkEncoding {
+  color?: ColorChannel
+  size?: MarkEncoding['size']
+}
+
+export type GeometryMark = SiteMark | FilterMark
 
 /** A mark that writes `encoding.text.value` beside its site, in its color on
  * a white ground, a gene's name on its chain say; `size` scales the text. */
@@ -51,6 +84,10 @@ export type MarkGeometry = 'spheres' | 'sticks' | 'cartoon'
 
 export type ResidueMark = GeometryMark | TextMark
 
+export function isFilterMark(mark: ResidueMark): mark is FilterMark {
+  return 'filter' in mark
+}
+
 function markRepresentation(mark: MarkGeometry | undefined, size: number) {
   return mark === 'sticks'
     ? {
@@ -64,12 +101,44 @@ function markRepresentation(mark: MarkGeometry | undefined, size: number) {
 }
 export const DEFAULT_MARK_COLOR = '#f28e2b'
 
+/** What a filter mark reads on one structure: its residue table once every
+ * field the mark and the structure's filter read is known, or why a field of
+ * the mark's cannot be read. */
+export interface MarkTable {
+  pending: boolean
+  table?: ResidueTable
+  failure?: string
+}
+
+/** A view structure as its marks read it: its Mol* structures, one per model
+ * of an NMR ensemble, what it draws, and each filter mark's table on it, by
+ * the mark's index, absent for a mark that does not draw on it. */
+export interface MarkedStructure {
+  molstarStructures: readonly Structure[]
+  filter?: StructureFilter
+  tables?: readonly (MarkTable | undefined)[]
+}
+
+/** The key of a filter mark colored by a field. */
+export interface MarkColorKey {
+  index: number
+  key: ColorKey
+}
+
+/** What a filter mark's color resolves through: the view's lookups and its
+ * fields' presets, as the view color's does. */
+export interface MarkColorContext {
+  transform: readonly LookupStep[]
+  presets: FieldPresets
+}
+
 /**
- * One line for each mark whose site selects nothing in its loaded structure,
- * naming the structure as `structures[i]` in a view of `structureCount` > 1.
+ * One line for each site mark whose site selects nothing in its loaded
+ * structure, naming the structure as `structures[i]` in a view of
+ * `structureCount` > 1.
  */
 export function unmatchedMarkNotices(
-  unmatched: readonly ResidueMark[],
+  unmatched: readonly (SiteMark | TextMark)[],
   structureCount: number,
 ) {
   return unmatched.map(
@@ -78,22 +147,52 @@ export function unmatchedMarkNotices(
   )
 }
 
+function onWhich(j: number, structureCount: number) {
+  return structureCount > 1 ? `structures[${j}]` : 'the structure'
+}
+
+/** Whether a filter mark draws on `structures[j]`: every structure of the
+ * view, unless it names one. */
+export function drawsOn(mark: FilterMark, j: number) {
+  return mark.structure === undefined || mark.structure === j
+}
+
+function fieldColorOf(mark: FilterMark) {
+  const channel = mark.encoding?.color
+  const field = channel?.field
+  return channel && field !== undefined ? { channel, field } : undefined
+}
+
+let revision = 0
+
+interface Marked {
+  root: StateObjectCell
+  structure: Structure
+  keys: ReadonlySet<number>
+  table: ResidueTable
+}
+
 /**
- * Draws `marks` in place of the ones drawn before, and resolves to the marks
- * whose site selects nothing in a structure that has loaded. Each entry of
- * `structures` holds a view structure's Mol* structures, one per model of an
- * NMR ensemble: a mark draws on every model, its label beside the first.
+ * Draws `marks` in place of the ones drawn before. Resolves to the site marks
+ * whose site selects nothing in a structure that has loaded, the figure
+ * notices of the filter marks, and the keys of those colored by a field.
+ * Each entry of `structures` holds a view structure's Mol* structures, one per
+ * model of an NMR ensemble: a mark draws on every model, its text beside the
+ * first. A filter mark draws once its table on a structure is known, on the
+ * residues the structure's filter and its own both pass.
  */
 export function syncResidueMarks({
   plugin,
   structures,
   marks,
+  color = { transform: [], presets: {} },
   labels = true,
 }: {
   plugin: PluginContext
-  structures: readonly (readonly Structure[] | undefined)[]
+  structures: readonly MarkedStructure[]
   marks: readonly ResidueMark[]
-  /** the text beside each labelled site; Node has no canvas to draw it in tests */
+  color?: MarkColorContext
+  /** the text of each text mark; Node has no canvas to draw it in tests */
   labels?: boolean
 }) {
   return serialPerPlugin(plugin, async () => {
@@ -105,91 +204,216 @@ export function syncResidueMarks({
       StateSelection,
       StructureSelection,
       StateTransforms,
+      createStructureColorThemeParams,
       createStructureRepresentationParams,
+      registerPlacedValues,
+      residueColorValues,
+      residuesPassing,
     } = molstar
+    revision++
     const update = plugin.state.data.build()
     for (const cell of plugin.state.data.select(
       StateSelection.Generators.root.subtree().withTag(RESIDUE_MARKS_TAG),
     )) {
       update.delete(cell.transform.ref)
     }
-    const unmatched: ResidueMark[] = []
-    for (const mark of marks) {
-      const models = structures[mark.structure ?? 0] ?? []
-      const site = parseSite(mark.site)
-      if (!models[0] || !site) {
-        continue
-      }
-      if (
-        StructureSelection.isEmpty(
-          Script.getStructureSelection(siteExpression(MS, site), models[0]),
+    const unmatched: (SiteMark | TextMark)[] = []
+    const notices: string[] = []
+    const keys: MarkColorKey[] = []
+    const drawMark = (
+      mark: GeometryMark,
+      root: StateObjectCell,
+      structure: Structure,
+      component: { expression: Expression; label: string },
+      theme?: ReturnType<typeof createStructureColorThemeParams>,
+    ) => {
+      const shape = markRepresentation(
+        mark.mark,
+        encodedThickness(mark.encoding?.size),
+      )
+      const params = createStructureRepresentationParams(plugin, structure, {
+        ...shape,
+        color: 'uniform',
+        colorParams: {
+          value: Color.fromHexStyle(
+            encodedColor(mark.encoding, DEFAULT_MARK_COLOR),
+          ),
+        },
+      })
+      update
+        .to(root)
+        .apply(
+          StateTransforms.Model.StructureComponent,
+          {
+            type: { name: 'expression', params: component.expression },
+            nullIfEmpty: true,
+            label: component.label,
+          },
+          drawnUnder(root, RESIDUE_MARKS_TAG),
         )
-      ) {
-        unmatched.push(mark)
-      } else if (mark.mark !== 'text') {
-        const color = encodedColor(mark.encoding, DEFAULT_MARK_COLOR)
-        for (const structure of models) {
-          const root = structureRootCell(plugin, molstar, structure)
-          if (root) {
-            update
-              .to(root)
-              .apply(
-                StateTransforms.Model.StructureComponent,
-                {
-                  type: {
-                    name: 'expression',
-                    params: siteExpression(MS, site),
-                  },
-                  nullIfEmpty: true,
+        .apply(
+          StateTransforms.Representation.StructureRepresentation3D,
+          theme ? { ...params, colorTheme: theme } : params,
+          drawnUnder(root, RESIDUE_MARKS_TAG),
+        )
+    }
+    for (const [index, mark] of marks.entries()) {
+      if (isFilterMark(mark)) {
+        const marked: Marked[] = []
+        let ready = false
+        for (const [
+          j,
+          { molstarStructures, filter, tables },
+        ] of structures.entries()) {
+          const read = tables?.[index]
+          if (drawsOn(mark, j) && read?.failure !== undefined) {
+            notices.push(
+              `marks[${index}] draws nothing on ${onWhich(j, structures.length)}: ${read.failure}`,
+            )
+          } else if (drawsOn(mark, j) && read?.table) {
+            ready = true
+            for (const structure of molstarStructures) {
+              const root = structureRootCell(plugin, molstar, structure)
+              const passing = root
+                ? await residuesPassing(
+                    structure,
+                    [...(filter ?? []), ...mark.filter],
+                    read.table,
+                  )
+                : new Set<number>()
+              if (root && passing.size > 0) {
+                marked.push({
+                  root,
+                  structure,
+                  keys: passing,
+                  table: read.table,
+                })
+              }
+            }
+          }
+        }
+        if (ready && marked.length === 0) {
+          notices.push(
+            `marks[${index}]'s filter passes no residue ${structures.length > 1 ? 'the structures draw' : 'the structure draws'}`,
+          )
+        }
+        const colored = fieldColorOf(mark)
+        const values = colored
+          ? await Promise.all(
+              marked.map(m =>
+                residueColorValues(m.structure, m.keys, colored.field, m.table),
+              ),
+            )
+          : []
+        const resolved = colored
+          ? resolvedColor(
+              {
+                encoding: { color: colored.channel },
+                transform: color.transform,
+              },
+              color.presets,
+              {
+                observed: [...new Set(values.flatMap(v => v.observed))],
+                numbers: values.flatMap(v => v.numbers),
+              },
+            )
+          : undefined
+        if (resolved?.kind === 'field' && marked.length > 0) {
+          keys.push({
+            index,
+            key: colorKeyOf(resolved, { noValue: values.some(v => v.missing) }),
+          })
+        }
+        for (const { root, structure, keys: passing, table } of marked) {
+          const field = resolved?.kind === 'field' ? resolved.field : undefined
+          registerPlacedValues(
+            markPlacedKey(index),
+            structure,
+            field === undefined ? undefined : table.placed[field],
+          )
+          drawMark(
+            mark,
+            root,
+            structure,
+            {
+              expression: MS.struct.generator.atomGroups({
+                'residue-test': MS.core.set.has([
+                  MS.set(...passing),
+                  MS.ammp('residueKey'),
+                ]),
+              }),
+              label: `marks[${index}]`,
+            },
+            resolved && field !== undefined
+              ? createStructureColorThemeParams(
+                  plugin,
+                  structure,
+                  markRepresentation(mark.mark, 1).type,
+                  proteinColorThemeOf(field),
+                  proteinColorThemeParams(resolved, {
+                    revision,
+                    entityId: table.entityId,
+                    placed: markPlacedKey(index),
+                  }),
+                )
+              : undefined,
+          )
+        }
+      } else {
+        const models = structures[mark.structure ?? 0]?.molstarStructures ?? []
+        const site = parseSite(mark.site)
+        const first = models[0]
+        if (first && site) {
+          if (
+            StructureSelection.isEmpty(
+              Script.getStructureSelection(siteExpression(MS, site), first),
+            )
+          ) {
+            unmatched.push(mark)
+          } else if (mark.mark !== 'text') {
+            for (const structure of models) {
+              const root = structureRootCell(plugin, molstar, structure)
+              if (root) {
+                drawMark(mark, root, structure, {
+                  expression: siteExpression(MS, site),
                   label: mark.site,
-                },
-                drawnUnder(root, RESIDUE_MARKS_TAG),
-              )
-              .apply(
-                StateTransforms.Representation.StructureRepresentation3D,
-                createStructureRepresentationParams(plugin, structure, {
-                  ...markRepresentation(
-                    mark.mark,
-                    encodedThickness(mark.encoding?.size),
-                  ),
-                  color: 'uniform',
-                  colorParams: { value: Color.fromHexStyle(color) },
-                }),
-                drawnUnder(root, RESIDUE_MARKS_TAG),
-              )
+                })
+              }
+            }
           }
         }
       }
     }
     await update.commit()
-    if (labels) {
-      for (const mark of marks) {
-        const structure = structures[mark.structure ?? 0]?.[0]
-        const site = parseSite(mark.site)
-        if (mark.mark === 'text' && structure && site) {
-          const loci = StructureSelection.toLociWithSourceUnits(
-            Script.getStructureSelection(siteExpression(MS, site), structure),
-          )
-          await plugin.managers.structure.measurement.addLabel(loci, {
-            selectionTags: [RESIDUE_MARKS_TAG],
-            reprTags: [RESIDUE_MARKS_TAG],
-            labelParams: {
-              customText: mark.encoding.text.value,
-              textColor: Color.fromHexStyle(
-                encodedColor(mark.encoding, DEFAULT_MARK_COLOR),
-              ),
-              textSize: 0.14 * encodedThickness(mark.encoding.size),
-              borderWidth: 0,
-              offsetZ: 4,
-              background: true,
-              backgroundColor: Color.fromHexStyle('#ffffff'),
-              backgroundOpacity: 0.85,
-              backgroundMargin: 0.2,
-            },
-          })
-        }
+    const texts = marks.filter(
+      (mark): mark is TextMark => !isFilterMark(mark) && mark.mark === 'text',
+    )
+    for (const mark of labels ? texts : []) {
+      const structure = structures[mark.structure ?? 0]?.molstarStructures[0]
+      const site = parseSite(mark.site)
+      if (structure && site) {
+        const loci = StructureSelection.toLociWithSourceUnits(
+          Script.getStructureSelection(siteExpression(MS, site), structure),
+        )
+        await plugin.managers.structure.measurement.addLabel(loci, {
+          selectionTags: [RESIDUE_MARKS_TAG],
+          reprTags: [RESIDUE_MARKS_TAG],
+          labelParams: {
+            customText: mark.encoding.text.value,
+            textColor: Color.fromHexStyle(
+              encodedColor(mark.encoding, DEFAULT_MARK_COLOR),
+            ),
+            textSize: 0.14 * encodedThickness(mark.encoding.size),
+            borderWidth: 0,
+            offsetZ: 4,
+            background: true,
+            backgroundColor: Color.fromHexStyle('#ffffff'),
+            backgroundOpacity: 0.85,
+            backgroundMargin: 0.2,
+          },
+        })
       }
     }
-    return unmatched
+    return { unmatched, notices, keys }
   })
 }
