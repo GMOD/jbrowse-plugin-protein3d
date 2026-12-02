@@ -294,7 +294,7 @@ test('valid is refused on a count column, which reads 0 where no feature falls',
       valuedColumnsOf(transform),
     ),
   ).toEqual([
-    'filter[0].valid is refused: a count gives every residue of the transcript a value, 0 where no feature falls; test equal: 0 for the residues with none',
+    'filter[0].valid is refused: a count reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature',
   ])
 })
 
@@ -308,6 +308,21 @@ test('valid: false on a column another predicate tests a value of is refused', (
       ],
       'filter',
       ['af', 'class'],
+    ),
+  ).toEqual([
+    'filter selects nothing: one predicate wants af missing and another tests its value',
+  ])
+})
+
+test('valid: false beside valid: true on one field is refused', () => {
+  expect(
+    filterProblems(
+      [
+        { field: 'af', valid: false },
+        { field: 'af', valid: true },
+      ],
+      'filter',
+      ['af'],
     ),
   ).toEqual([
     'filter selects nothing: one predicate wants af missing and another tests its value',

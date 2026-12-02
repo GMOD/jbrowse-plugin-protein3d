@@ -375,9 +375,10 @@ ExAC allele frequency of 0.01 or more:
   `oneOf`, `lt`, `lte`, `gt`, `gte`, `range`, `valid`.
   `{ "field": "af", "valid": false }` draws the mapped chain's residues the
   column gives no value, and refuses another test of the same column, which no
-  missing value passes. A column every residue has a value in refuses `valid`:
-  one with a `default`, and a `count`, which reads 0 where no feature falls, so
-  `{ "field": "variants", "equal": 0 }` draws the residues with none.
+  missing value passes. `valid` is refused on a column with a `default`, which
+  fills every residue, and on a `count`, which reads 0 where no feature falls,
+  so only a residue outside the alignment would lack a value;
+  `{ "field": "variants", "equal": 0 }` draws the residues with no feature.
 - The structure draws every residue its other predicates admit until the
   column's values arrive, then narrows. Session highlights and alignment sites
   follow the same residues. The view's ready marker waits for the values.

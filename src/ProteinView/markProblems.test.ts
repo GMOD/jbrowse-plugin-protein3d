@@ -6,6 +6,7 @@ import {
   distanceProblems,
   liftSurface,
   markProblems,
+  readableLayers,
   surfaceProblems,
 } from './markProblems'
 import { drawnSurface } from './surface'
@@ -477,4 +478,25 @@ test('applyFigure refuses what a saved session drops', () => {
       [{}],
     ),
   ).toThrow('marks[0].encoding.opacity is not a channel of a mark')
+})
+
+test('a launch names the size it drops from a 1.24 none mark, and drops a 1.24 color that does not parse beside an encoding', () => {
+  expect(
+    readableLayers('marks', [
+      {
+        site: 'A:1',
+        style: 'none',
+        label: 'x',
+        encoding: { size: { value: 2 } },
+      },
+      { site: 'A:2', color: 'zzz', encoding: { opacity: { value: 0.5 } } },
+    ]),
+  ).toEqual({
+    readable: [{ site: 'A:1', style: 'none', label: 'x' }, { site: 'A:2' }],
+    dropped: [
+      'marks[0].encoding.size is refused: a none mark draws no geometry to size',
+      "marks[1].color is now encoding: { color: { value: '#2e9e6b' } }",
+      'marks[1].encoding.opacity is not a channel of a mark, which reads color and size',
+    ],
+  })
 })

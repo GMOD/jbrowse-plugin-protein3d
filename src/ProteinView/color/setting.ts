@@ -431,9 +431,9 @@ function countColumns(step: unknown) {
 }
 
 /**
- * The columns that give every residue they reach a value, each with why: a
- * values lookup's `default`, and a count, which reads 0 where no feature
- * falls. `valid` tests nothing on one.
+ * The columns `valid` misleads on, each with why: a values lookup's
+ * `default` gives every residue a value, and a count reads 0 where no feature
+ * falls, so `valid` there tells only whether a residue aligns.
  */
 export function valuedColumnsOf(transform: unknown) {
   const steps: unknown[] = Array.isArray(transform) ? transform : []
@@ -451,7 +451,7 @@ export function valuedColumnsOf(transform: unknown) {
     ...steps.flatMap(step =>
       countColumns(step).map(name => [
         name,
-        `a count gives every residue of the transcript a value, 0 where no feature falls; test equal: 0 for the residues with none`,
+        `a count reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature`,
       ]),
     ),
   ])

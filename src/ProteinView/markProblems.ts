@@ -156,7 +156,7 @@ export function markProblems(
             `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
           ]
         : []),
-      ...(mark.mark === 'none' &&
+      ...((mark.mark ?? mark.style) === 'none' &&
       isRecord(mark.encoding) &&
       mark.encoding.size !== undefined
         ? [
@@ -529,7 +529,11 @@ function storedRecord(
     : undefined
   return {
     ...rest,
-    ...(color === undefined || read?.color !== undefined ? {} : { color }),
+    ...(color === undefined ||
+    read?.color !== undefined ||
+    (read !== undefined && typeof color === 'string' && !isMarkColor(color))
+      ? {}
+      : { color }),
     ...(read && Object.keys(read).length > 0 ? { encoding: read } : {}),
   }
 }

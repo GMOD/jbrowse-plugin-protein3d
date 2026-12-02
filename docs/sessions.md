@@ -363,9 +363,10 @@ view.applyFigure({
     ends included), `oneOf`, and on a column `valid`: `false` draws the mapped
     chain's residues the column has no value for, `true` those it has one for.
     `chain` is a string, so it takes `equal` and `oneOf` alone. `valid` is
-    refused where it tests nothing: on `residue` and `chain`, which are never
-    missing, on a values column with a `default`, which fills every residue, and
-    on a `count`, which reads 0 where no feature falls (test `equal: 0`
+    refused where it would not ask what it seems to: on `residue` and `chain`,
+    which are never missing, on a values column with a `default`, which fills
+    every residue, and on a `count`, which reads 0 where no feature falls, so
+    only a residue outside the alignment lacks a value (test `equal: 0`
     instead). A values lookup naming residues, with
     `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
     such as the residues an exon skip removes.

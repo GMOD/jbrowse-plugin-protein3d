@@ -207,7 +207,11 @@ export function predicateListProblems(
 function testedFields(predicates: unknown[], missing: boolean) {
   return predicates.flatMap(p => {
     const { field, valid, ...tests } = isRecord(p) ? p : {}
-    return (missing ? valid === false : Object.keys(tests).length > 0)
+    return (
+      missing
+        ? valid === false
+        : valid === true || Object.keys(tests).length > 0
+    )
       ? [field]
       : []
   })
