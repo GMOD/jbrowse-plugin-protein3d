@@ -61,7 +61,8 @@ function colorLabelOf(model: JBrowsePluginProteinViewModel) {
   return column?.kind === 'track'
     ? GENOME_TRACK_LABEL
     : isProteinField(field) ||
-        (isSourceColor(field) && column?.kind === 'source')
+        (isSourceColor(field) &&
+          (column?.kind === 'source' || column?.kind === 'msa'))
       ? fieldLabel(field)
       : (field ?? DEFAULT_COLOR_LABEL)
 }
