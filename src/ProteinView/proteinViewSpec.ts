@@ -1,16 +1,19 @@
 import { resolveStructureUrl, structureDisplayLabel } from 'p2s_mapper'
 
 import { checkedFigure, drawsNothing, figurePart } from './markProblems'
+import { storedDistance } from './measurements'
 import { liftChains } from './residueFilter'
+import { storedMark } from './residueMarks'
+import { storedSurface } from './surface'
 
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
 import type { LookupStep } from './color/setting'
 import type { FIGURE_KEYS, FigurePart } from './markProblems'
-import type { DistanceMeasurement } from './measurements'
+import type { DistanceMeasurementInput } from './measurements'
 import type { StructureFilter } from './residueFilter'
-import type { ResidueMark } from './residueMarks'
+import type { ResidueMarkInput } from './residueMarks'
 import type { SavedCamera } from './savedCamera'
-import type { ProteinSurface } from './surface'
+import type { ProteinSurfaceInput } from './surface'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type {
   AlignmentAlgorithm,
@@ -60,8 +63,6 @@ export interface ProteinStructureSpec {
   // drawn in Mol* or not, as `surface.show` is; a structure left out stays
   // mapped and superposed. Absent draws it
   show?: boolean
-  // the 2.x spelling of `show: false`, which the view lifts
-  hidden?: boolean
   // what Mol* builds: absent for the first biological assembly, an assembly id
   // ('2') for another, or 'deposited' for every chain the file holds
   assembly?: string
@@ -99,9 +100,9 @@ export interface ProteinViewSpec {
   transform?: readonly LookupStep[]
   alignmentAlgorithm?: AlignmentAlgorithm
   camera?: SavedCamera
-  surface?: ProteinSurface
-  distances?: DistanceMeasurement[]
-  marks?: ResidueMark[]
+  surface?: ProteinSurfaceInput
+  distances?: DistanceMeasurementInput[]
+  marks?: ResidueMarkInput[]
   silhouettes?: FigurePart | boolean
   occlusion?: FigurePart | boolean
 }
@@ -142,15 +143,27 @@ export function defaultDisplayName(structures: ProteinStructureSpec[]) {
  * saved session's snapshot would only drop.
  */
 export function proteinViewSnapshot(spec: ProteinViewSpec) {
-  const { structures, silhouettes, occlusion, ...view } = spec
-  checkedFigure(
-    { marks: view.marks, distances: view.distances },
-    structures.map(liftChains),
-    { liftsPlural: true, drops: drawsNothing },
-  )
+  const {
+    structures,
+    silhouettes,
+    occlusion,
+    marks,
+    distances,
+    surface,
+    ...view
+  } = spec
+  checkedFigure({ marks, distances }, structures.map(liftChains), {
+    liftsPlural: true,
+    drops: drawsNothing,
+  })
   return {
     type: 'ProteinView' as const,
     ...view,
+    ...(marks === undefined ? {} : { marks: marks.map(storedMark) }),
+    ...(distances === undefined
+      ? {}
+      : { distances: distances.map(storedDistance) }),
+    ...(surface === undefined ? {} : { surface: storedSurface(surface) }),
     ...(silhouettes === undefined
       ? {}
       : { silhouettes: figurePart(silhouettes) }),

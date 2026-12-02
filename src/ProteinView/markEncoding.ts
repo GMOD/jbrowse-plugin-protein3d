@@ -19,6 +19,10 @@ export interface ThicknessChannel {
   value: number
 }
 
+/** A thickness as written: the channel, or a bare number, the host's
+ * shorthand for its value. */
+export type ThicknessInput = ThicknessChannel | number
+
 /** A mark's constants: its color, whose `name` is the mark's entry in the
  * view's key as a scale's `names` are, and `size` scaling its geometry. */
 export interface MarkEncoding {
@@ -35,6 +39,38 @@ export interface TextEncoding extends MarkEncoding {
 /** A distance line's constants: its color, and `strokeWidth` scaling it. */
 export interface LineEncoding extends ConstantEncoding {
   strokeWidth?: ThicknessChannel
+}
+
+export interface MarkEncodingInput extends Omit<MarkEncoding, 'size'> {
+  size?: ThicknessInput
+}
+
+export interface TextEncodingInput extends Omit<TextEncoding, 'size'> {
+  size?: ThicknessInput
+}
+
+export interface LineEncodingInput extends Omit<LineEncoding, 'strokeWidth'> {
+  strokeWidth?: ThicknessInput
+}
+
+export function thicknessChannel(thickness: ThicknessInput) {
+  return typeof thickness === 'number' ? { value: thickness } : thickness
+}
+
+export function storedMarkEncoding<E extends { size?: ThicknessInput }>({
+  size,
+  ...rest
+}: E) {
+  return size === undefined ? rest : { ...rest, size: thicknessChannel(size) }
+}
+
+export function storedLineEncoding({
+  strokeWidth,
+  ...rest
+}: LineEncodingInput): LineEncoding {
+  return strokeWidth === undefined
+    ? rest
+    : { ...rest, strokeWidth: thicknessChannel(strokeWidth) }
 }
 
 export function isMarkColor(value: unknown): value is string {

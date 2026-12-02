@@ -32,7 +32,6 @@ test('a structure keeps every field it carries, with its url resolved', () => {
       { pdbId: '1TUP' },
       {
         pdbId: '1YCR',
-        show: false,
         hidden: true,
         mappedEntityId: '2',
         pairwiseAlignment: alignment,
@@ -47,7 +46,6 @@ test('a structure keeps every field it carries, with its url resolved', () => {
     {
       url: 'https://files.rcsb.org/download/1YCR.cif',
       show: false,
-      hidden: true,
       mappedEntityId: '2',
       pairwiseAlignment: alignment,
       alignmentImported: false,
@@ -99,7 +97,6 @@ test('a value the structure model would throw on is dropped by name', () => {
   expect(requested[1]).toMatchObject({
     url: 'https://files.rcsb.org/download/1YCR.cif',
     show: undefined,
-    hidden: undefined,
     mappedEntityId: undefined,
     pairwiseAlignment: undefined,
   })
@@ -131,7 +128,7 @@ test('every structure key written on the launch reaches its one structure', () =
     mappedEntityId: '3',
     pairwiseAlignment: alignment,
     alignmentImported: true,
-    hidden: true,
+    show: false,
     initialSelection: { start: 0, end: 5 },
     initialResidues: [{ start: 248, end: 248 }],
     initialTranscriptResidues: { start: 100, end: 110 },
@@ -175,7 +172,7 @@ test('a structure key beside structures is reported, a shared default is not', (
     connectedViewId: 'lgv',
   })
   expect(requested).toMatchObject([
-    { uniprotId: 'P04637', initialResidues: undefined, hidden: undefined },
+    { uniprotId: 'P04637', initialResidues: undefined, show: undefined },
   ])
   expect(warnings).toEqual([
     '`pdbId` beside `structures` names no structure; add it as an entry of `structures`',
@@ -213,7 +210,7 @@ test('an unknown key of a structure is reported and dropped', () => {
     'structures[1] ignored unknown key(s): hiden, colour',
   ])
   expect(Object.keys(requested[1] ?? {}).sort()).toEqual(
-    [...STRUCTURE_KEYS].sort(),
+    STRUCTURE_KEYS.filter(key => key !== 'hidden').sort(),
   )
 })
 

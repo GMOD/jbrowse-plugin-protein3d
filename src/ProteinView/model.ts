@@ -44,7 +44,11 @@ import {
   figurePart,
   partDrawn,
 } from './markProblems'
-import { measurementNotices, syncMeasurements } from './measurements'
+import {
+  measurementNotices,
+  storedDistance,
+  syncMeasurements,
+} from './measurements'
 import { defaultDisplayName } from './proteinViewSpec'
 import { removeMolstarStructure } from './removeStructure'
 import {
@@ -56,6 +60,7 @@ import { checkedStructureFilters, filterProblems } from './residueFilter'
 import {
   drawsOn,
   isFilterMark,
+  storedMark,
   syncResidueMarks,
   unmatchedMarkNotices,
 } from './residueMarks'
@@ -77,7 +82,7 @@ import Structure from './structureModel'
 import { drawOnlyTableResidues } from './structurePipeline'
 import { makeStructureSuperposer } from './structureSuperposer'
 import { setStructuresHidden } from './structureVisibility'
-import { syncSurfaces } from './surface'
+import { storedSurface, syncSurfaces } from './surface'
 import { errorMessage } from './util'
 import { attachViewInteractions } from './viewInteractions'
 
@@ -703,13 +708,13 @@ function stateModelFactory() {
           self.camera = figure.camera
         }
         if (Object.hasOwn(figure, 'surface')) {
-          self.surface = figure.surface
+          self.surface = figure.surface && storedSurface(figure.surface)
         }
         if (Object.hasOwn(figure, 'marks')) {
-          self.marks = figure.marks
+          self.marks = figure.marks?.map(storedMark)
         }
         if (Object.hasOwn(figure, 'distances')) {
-          self.distances = figure.distances
+          self.distances = figure.distances?.map(storedDistance)
         }
         if (
           Object.hasOwn(figure, 'marks') ||

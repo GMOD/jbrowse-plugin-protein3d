@@ -2,7 +2,11 @@ import { proteinColorThemeParams } from './applyColorTheme'
 import { colorKeyOf, resolvedColor } from './color/resolve'
 import { proteinColorThemeOf } from './color/themeNames'
 import loadMolstar from './loadMolstar'
-import { encodedColor, encodedThickness } from './markEncoding'
+import {
+  encodedColor,
+  encodedThickness,
+  storedMarkEncoding,
+} from './markEncoding'
 import { markPlacedKey } from './placedValueRegistry'
 import { filterColumns, residueKeyTest } from './residueFilter'
 import { parseSite, siteExpression } from './residueSpec'
@@ -16,7 +20,13 @@ import {
 import type { FieldPresets } from '../vendor/jbrowse-color/colorScale'
 import type { ColorKey } from './color/resolve'
 import type { ColorChannel, LookupStep } from './color/setting'
-import type { MarkEncoding, TextEncoding } from './markEncoding'
+import type {
+  MarkEncoding,
+  MarkEncodingInput,
+  TextEncoding,
+  TextEncodingInput,
+  ThicknessInput,
+} from './markEncoding'
 import type { FilterPredicate, StructureFilter } from './residueFilter'
 import type { ResidueTable } from './residueSelection'
 import type { Structure } from 'molstar/lib/mol-model/structure'
@@ -81,6 +91,72 @@ export interface TextMark {
 export type MarkGeometry = 'sphere' | 'stick' | 'cartoon'
 
 export type ResidueMark = GeometryMark | TextMark
+
+/** A mark type as written: the type, or the host's mark definition
+ * `{ type }`, whose bare string is the shorthand. */
+export type MarkTypeInput<T extends string> = T | { type: T }
+
+export interface SiteMarkInput extends Omit<SiteMark, 'mark' | 'encoding'> {
+  mark?: MarkTypeInput<MarkGeometry>
+  encoding?: MarkEncodingInput
+}
+
+export interface FilterMarkInput extends Omit<FilterMark, 'mark' | 'encoding'> {
+  mark?: MarkTypeInput<MarkGeometry>
+  encoding?: { color?: FilterMarkEncoding['color']; size?: ThicknessInput }
+}
+
+export interface TextMarkInput extends Omit<TextMark, 'mark' | 'encoding'> {
+  mark: MarkTypeInput<'text'>
+  encoding: TextEncodingInput
+}
+
+/** A mark as a launch or applyFigure takes it, with the 3.0 shorthands the
+ * view stores in their full spelling. */
+export type ResidueMarkInput = SiteMarkInput | FilterMarkInput | TextMarkInput
+
+function markTypeOf<T extends string>(mark: MarkTypeInput<T>) {
+  return typeof mark === 'string' ? mark : mark.type
+}
+
+function isTextMarkInput(
+  mark: SiteMarkInput | TextMarkInput,
+): mark is TextMarkInput {
+  return mark.mark !== undefined && markTypeOf(mark.mark) === 'text'
+}
+
+function storedSiteMark({ mark, encoding, ...rest }: SiteMarkInput): SiteMark {
+  return {
+    ...rest,
+    ...(mark === undefined ? {} : { mark: markTypeOf(mark) }),
+    ...(encoding === undefined
+      ? {}
+      : { encoding: storedMarkEncoding(encoding) }),
+  }
+}
+
+function storedFilterMark({
+  mark,
+  encoding,
+  ...rest
+}: FilterMarkInput): FilterMark {
+  return {
+    ...rest,
+    ...(mark === undefined ? {} : { mark: markTypeOf(mark) }),
+    ...(encoding === undefined
+      ? {}
+      : { encoding: storedMarkEncoding(encoding) }),
+  }
+}
+
+/** A mark as the view stores it, its 3.0 shorthands in their full spelling. */
+export function storedMark(mark: ResidueMarkInput): ResidueMark {
+  return 'filter' in mark
+    ? storedFilterMark(mark)
+    : isTextMarkInput(mark)
+      ? { ...mark, mark: 'text', encoding: storedMarkEncoding(mark.encoding) }
+      : storedSiteMark(mark)
+}
 
 export function isFilterMark(mark: ResidueMark): mark is FilterMark {
   return 'filter' in mark

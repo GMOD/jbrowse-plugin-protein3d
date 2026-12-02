@@ -93,7 +93,9 @@ test('a 2.x hidden structure loads and adds as show: false, and a snapshot write
     type: 'ProteinView',
     structures: [{ url: 'a.cif', hidden: true }, { url: 'b.cif' }],
   })
+  // @ts-expect-error the 2.x spelling, which the type no longer has
   view.addStructure({ url: 'c.cif', hidden: true })
+  // @ts-expect-error the 2.x spelling, which the type no longer has
   view.addStructure({ url: 'd.cif', show: false, hidden: false })
   expect(view.structures.map(s => s.show)).toEqual([false, true, false, false])
   const snapshot = getSnapshot(view)
@@ -1348,9 +1350,43 @@ test('applyFigure refuses a 2.x plural mark type by name, with the singular one'
 
 test('applyFigure takes a mark as the host’s { type } and stores the type', () => {
   const view = makeView()
-  // @ts-expect-error the stored spelling is the bare type
   view.applyFigure({ marks: [{ site: 'A:1', mark: { type: 'stick' } }] })
   expect(view.marks).toEqual([{ site: 'A:1', mark: 'stick' }])
+})
+
+test('a typed figure takes the 3.0 shorthands, and the view stores them in full', () => {
+  const view = makeView()
+  view.applyFigure({
+    marks: [
+      { site: 'A:1', mark: { type: 'sphere' }, encoding: { size: 0.5 } },
+      {
+        site: 'A:1',
+        mark: { type: 'text' },
+        encoding: { text: { value: 'G12' }, size: 2 },
+      },
+      { filter: [{ field: 'plddt', lt: 50 }], encoding: { size: 0.8 } },
+    ],
+    distances: [{ a: 'A:1', b: 'A:2', encoding: { strokeWidth: 2 } }],
+    surface: { encoding: { opacity: 0.3 } },
+    silhouettes: true,
+  })
+  expect(view.marks).toEqual([
+    { site: 'A:1', mark: 'sphere', encoding: { size: { value: 0.5 } } },
+    {
+      site: 'A:1',
+      mark: 'text',
+      encoding: { text: { value: 'G12' }, size: { value: 2 } },
+    },
+    {
+      filter: [{ field: 'plddt', lt: 50 }],
+      encoding: { size: { value: 0.8 } },
+    },
+  ])
+  expect(view.distances).toEqual([
+    { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 2 } } },
+  ])
+  expect(view.surface).toEqual({ encoding: { opacity: { value: 0.3 } } })
+  expect(view.silhouettes).toEqual({ show: true })
 })
 
 const TWO_X_LEGEND = [

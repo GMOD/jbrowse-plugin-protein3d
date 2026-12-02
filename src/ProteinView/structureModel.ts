@@ -2511,8 +2511,11 @@ const Structure = types
 // A node's own type is the inner model, so applySnapshot on a structure node
 // or getType(node).create() skips this; apply specs through the view's array.
 const StructureFromSpec = types.snapshotProcessor(Structure, {
-  preProcessor(spec: ProteinStructureSpec) {
-    const { pdbId, uniprotId, hidden, show, ...rest } = liftChains(spec)
+  preProcessor({
+    hidden,
+    ...spec
+  }: ProteinStructureSpec & { hidden?: unknown }) {
+    const { pdbId, uniprotId, show, ...rest } = liftChains(spec)
     const url = resolveStructureUrl({ ...rest, uniprotId, pdbId })
     return {
       ...rest,
