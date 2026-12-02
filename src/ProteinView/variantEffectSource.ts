@@ -262,13 +262,16 @@ interface CacheEntry<T> {
  * `load`'s answer, fetched once per key for every caller on the page. A
  * failure is forgotten, so the next call tries again. The download stops
  * once every caller's `signal` has aborted and it is still running, and the
- * next call for the key starts afresh.
+ * next call for the key starts afresh. A `lingering` download waits out the
+ * tick first, so a column whose read changed, which leaves and asks again at
+ * once, keeps the source's download it shared.
  */
-function sharedFetch<T>(
+function joinFetch<T>(
   cache: Map<string, CacheEntry<T>>,
   key: string,
   load: (signal: AbortSignal) => Promise<T>,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  lingering: boolean,
 ) {
   let entry = cache.get(key)
   if (!entry) {
@@ -295,21 +298,40 @@ function sharedFetch<T>(
     entry = created
   }
   const waiting = entry
+  const stopUnwaited = () => {
+    if (waiting.waiters === 0 && !waiting.settled) {
+      waiting.controller.abort()
+      if (cache.get(key) === waiting) {
+        cache.delete(key)
+      }
+    }
+  }
   waiting.waiters++
   signal?.addEventListener(
     'abort',
     () => {
       waiting.waiters--
-      if (waiting.waiters === 0 && !waiting.settled) {
-        waiting.controller.abort()
-        if (cache.get(key) === waiting) {
-          cache.delete(key)
-        }
+      if (lingering) {
+        setTimeout(stopUnwaited, 0)
+      } else {
+        stopUnwaited()
       }
     },
     { once: true },
   )
   return waiting.values
+}
+
+function sharedFetch<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+  load: (signal: AbortSignal) => Promise<T>,
+  signal?: AbortSignal,
+  { lingering = false } = {},
+) {
+  return signal?.aborted
+    ? Promise.reject<T>(signal.reason)
+    : joinFetch(cache, key, load, signal, lingering)
 }
 
 const alphaMissenseCache = new Map<
@@ -377,6 +399,7 @@ async function load(
       request.recordsKey,
       s => fetchAlphaMissense(request.accession, s),
       signal,
+      { lingering: true },
     )
     return {
       numbering: 'uniprot',
@@ -397,6 +420,7 @@ async function load(
         signal: s,
       }),
     signal,
+    { lingering: true },
   )
   return { numbering: 'transcript', byPosition: readRecords(records, request) }
 }

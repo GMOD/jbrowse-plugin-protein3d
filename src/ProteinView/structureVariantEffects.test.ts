@@ -418,22 +418,32 @@ test('a saved 2.x clinvarPathogenicCount counts distinct pathogenic substitution
   )
 })
 
-test('a ClinVar column a filter tests asks the same records, and fails closed when they do not come', async () => {
+test('a ClinVar column a filter tests shares the color’s download, and fails closed when they do not come', async () => {
   const clinVarStep = {
     type: 'lookup',
     from: { source: 'clinvar' },
     ops: [{ op: 'count', as: 'records' }],
   }
+  const shared = { ...transcript, uniqueId: 'tx-shared' }
   const counted = filtered(
     [{ field: 'records', gte: 2 }],
-    { encoding: { color: { field: 'chain' } } },
+    { encoding: { color: { field: 'clinvarPathogenicCount' } } },
     [clinVarStep],
+    { pairwiseAlignment: ALIGNED, feature: shared },
   )
   await vi.waitFor(() => {
     expect(counted.variantEffectsPending).toBe(false)
   })
   // transcript residues 0 and 3; residue 2 has no place on the crystal
   expect(counted.filterColumnResidues?.labelSeqIds).toEqual(new Set([2, 4]))
+  expect(counted.placedVariantEffects?.byLabelSeqId.get(4)).toBe(2)
+  // two columns, one download of the transcript's records
+  const { fetchClinVarRecords } = await import('./clinVarSource')
+  expect(
+    vi
+      .mocked(fetchClinVarRecords)
+      .mock.calls.filter(([args]) => args.feature.id() === 'tx-shared'),
+  ).toHaveLength(1)
   clinVar.fails = true
   const failed = filtered(
     [{ field: 'clinvarPathogenicCount', gte: 1 }],
