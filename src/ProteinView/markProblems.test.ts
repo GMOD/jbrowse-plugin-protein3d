@@ -21,7 +21,7 @@ test('a partner chain drawn as its own cartoon passes', () => {
           mark: 'cartoon',
           encoding: { color: { value: '#2e9e6b' } },
         },
-        { site: 'A:1101', mark: 'spheres' },
+        { site: 'A:1101', mark: 'sphere' },
       ],
       [{ filter: [{ field: 'chain', oneOf: ['B'] }] }],
     ),
@@ -32,7 +32,7 @@ test('the spelling 1.24 read is migrated to the encoding spelling', () => {
   expect(
     checkedFigure(
       {
-        marks: [{ site: 'A:220', style: 'sticks', color: '#d1007a' }],
+        marks: [{ site: 'A:220', style: 'stick', color: '#d1007a' }],
         distances: [{ a: 'A:46', b: 'A:80', color: '#111111' }],
       },
       [{}],
@@ -41,7 +41,7 @@ test('the spelling 1.24 read is migrated to the encoding spelling', () => {
     marks: [
       {
         site: 'A:220',
-        mark: 'sticks',
+        mark: 'stick',
         encoding: { color: { value: '#d1007a' } },
       },
     ],
@@ -132,7 +132,7 @@ test('a site, mark or color that does not parse is named', () => {
     ),
   ).toEqual([
     'marks[0].site is a site such as A:248, A:248@NH2, MOV or G:*, not not a site!',
-    'marks[0].mark is one of spheres, sticks, cartoon, text, not {"type":"cartoon"}',
+    'marks[0].mark is one of sphere, stick, cartoon, text, not {"type":"cartoon"}',
     'marks[1].encoding.color.value is a CSS color, not "not a color"',
   ])
 })
@@ -196,7 +196,7 @@ test('checkedFigure throws every problem at once', () => {
       [{}],
     ),
   ).toThrow(
-    'marks[0].mark is one of spheres, sticks, cartoon, text, not "balls"; distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??',
+    'marks[0].mark is one of sphere, stick, cartoon, text, not "balls"; distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??',
   )
 })
 
@@ -293,7 +293,7 @@ test('a text mark needs its text, and a geometry mark writes none', () => {
           mark: 'text',
           encoding: { text: { value: 'VHL', field: 'gene' } },
         },
-        { site: 'A:1', mark: 'sticks', encoding: { text: { value: 'x' } } },
+        { site: 'A:1', mark: 'stick', encoding: { text: { value: 'x' } } },
         { site: 'A:1', encoding: { text: { value: 'x' } } },
       ],
       [{}],
@@ -303,8 +303,8 @@ test('a text mark needs its text, and a geometry mark writes none', () => {
     'marks[1].encoding.text.value is the text to write, not " "',
     "marks[2].encoding.text is an object such as { value: 'VHL' }",
     'marks[3].encoding.text.field is not a member of a text, which takes a value',
-    `marks[4].encoding.text is refused: a sticks mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
-    `marks[5].encoding.text is refused: a spheres mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
+    `marks[4].encoding.text is refused: a stick mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
+    `marks[5].encoding.text is refused: a sphere mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
   ])
 })
 
@@ -322,12 +322,12 @@ test('a 2.x label lifts to the text mark it is, and a round trip is stable', () 
         {
           site: 'B:12',
           structure: 1,
-          mark: 'spheres',
+          mark: 'sphere',
           label: 'G12',
           legend: 'hotspot',
           encoding: { color: { value: '#d62728' }, size: { value: 0.5 } },
         },
-        { site: 'B:61', mark: 'sticks' },
+        { site: 'B:61', mark: 'stick' },
       ],
     },
     [{}, {}],
@@ -343,11 +343,11 @@ test('a 2.x label lifts to the text mark it is, and a round trip is stable', () 
       {
         site: 'B:12',
         structure: 1,
-        mark: 'spheres',
+        mark: 'sphere',
         legend: 'hotspot',
         encoding: { color: { value: '#d62728' }, size: { value: 0.5 } },
       },
-      { site: 'B:61', mark: 'sticks' },
+      { site: 'B:61', mark: 'stick' },
       {
         site: 'B:12',
         structure: 1,
@@ -364,7 +364,7 @@ test('applyFigure refuses a none mark with no label, and a label beside a text m
   expect(() =>
     checkedFigure({ marks: [{ site: 'A:1', mark: 'none' }] }, [{}]),
   ).toThrow(
-    `marks[0].mark is one of spheres, sticks, cartoon, text, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
+    `marks[0].mark is one of sphere, stick, cartoon, text, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
   )
   expect(() =>
     checkedFigure(
@@ -385,6 +385,28 @@ test('applyFigure refuses a none mark with no label, and a label beside a text m
   )
 })
 
+test('a saved session’s plural mark types, 2.x and 1.24, lift to the singular, and a round trip is stable', () => {
+  const lifted = checkedStoredFigure(
+    {
+      marks: [
+        { site: 'A:1', mark: 'spheres' },
+        { site: 'A:2', style: 'sticks', label: 'x' },
+        { site: 'A:3', mark: 'cartoon' },
+      ],
+    },
+    [{}],
+  )
+  expect(lifted).toEqual({
+    marks: [
+      { site: 'A:1', mark: 'sphere' },
+      { site: 'A:2', mark: 'stick' },
+      { site: 'A:3', mark: 'cartoon' },
+      { site: 'A:2', mark: 'text', encoding: { text: { value: 'x' } } },
+    ],
+  })
+  expect(checkedFigure(lifted, [{}])).toEqual(lifted)
+})
+
 test('a saved session drops a none mark with no label, which drew nothing', () => {
   expect(
     checkedStoredFigure(
@@ -392,12 +414,12 @@ test('a saved session drops a none mark with no label, which drew nothing', () =
         marks: [
           { site: 'A:1', mark: 'none' },
           { site: 'A:2', style: 'none', label: '' },
-          { site: 'A:3', mark: 'sticks' },
+          { site: 'A:3', mark: 'stick' },
         ],
       },
       [{}],
     ),
-  ).toEqual({ marks: [{ site: 'A:3', mark: 'sticks' }] })
+  ).toEqual({ marks: [{ site: 'A:3', mark: 'stick' }] })
 })
 
 test('a legend is text for the key', () => {
@@ -686,13 +708,13 @@ test('a launch writes a 1.24 none mark as its text, drops one with no label, and
       },
       { site: 'A:2', color: 'zzz', encoding: { opacity: { value: 0.5 } } },
       { site: 'A:3', mark: 'none' },
-      { site: 'A:4', mark: 'sticks', label: 'y', color: '#123456' },
+      { site: 'A:4', mark: 'stick', label: 'y', color: '#123456' },
     ]),
   ).toEqual({
     readable: [
       { site: 'A:1', mark: 'text', encoding: { text: { value: 'x' } } },
       { site: 'A:2' },
-      { site: 'A:4', mark: 'sticks', color: '#123456' },
+      { site: 'A:4', mark: 'stick', color: '#123456' },
       {
         site: 'A:4',
         mark: 'text',
@@ -707,8 +729,7 @@ test('a launch writes a 1.24 none mark as its text, drops one with no label, and
   })
 })
 
-const FILTER_EXAMPLE =
-  "{ mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] }"
+const FILTER_EXAMPLE = "{ mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] }"
 
 const pathogenic = [{ field: 'clinvarPathogenicCount', gte: 1 }]
 
@@ -716,10 +737,10 @@ test('a mark draws at a site or on the residues a filter passes, never both and 
   expect(
     markProblems(
       [
-        { mark: 'sticks' },
-        { site: 'A:12', filter: pathogenic, mark: 'sticks' },
+        { mark: 'stick' },
+        { site: 'A:12', filter: pathogenic, mark: 'stick' },
         { mark: 'text', filter: pathogenic },
-        { mark: 'sticks', filter: pathogenic },
+        { mark: 'stick', filter: pathogenic },
       ],
       [{}],
       { columns: ['clinvarPathogenicCount'] },
@@ -734,9 +755,9 @@ test('a mark draws at a site or on the residues a filter passes, never both and 
 
 test('a mark’s filter reads the residue table a structure’s filter reads, columns included', () => {
   const marks = [
-    { mark: 'spheres', filter: [{ field: 'plddt', lt: 50 }] },
-    { mark: 'sticks', filter: [{ field: 'af', gte: 0.01 }] },
-    { mark: 'sticks', filter: [{ field: 'structure', equal: 'x' }] },
+    { mark: 'sphere', filter: [{ field: 'plddt', lt: 50 }] },
+    { mark: 'stick', filter: [{ field: 'af', gte: 0.01 }] },
+    { mark: 'stick', filter: [{ field: 'structure', equal: 'x' }] },
   ]
   expect(markProblems(marks, [{}], { columns: ['af'] })).toEqual([
     'marks[2].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon or a lookup column (af), not "structure": structure is a color field: a structure\'s filter reads its own residues, and a mark names its structure with structure',
@@ -753,7 +774,7 @@ test('a filter mark colors by a field through the view color’s channel, and a 
     markProblems(
       [
         {
-          mark: 'spheres',
+          mark: 'sphere',
           filter: pathogenic,
           encoding: {
             color: {
@@ -764,28 +785,28 @@ test('a filter mark colors by a field through the view color’s channel, and a 
           },
         },
         {
-          mark: 'spheres',
+          mark: 'sphere',
           filter: pathogenic,
           encoding: { color: { field: 'residue' } },
         },
         {
-          mark: 'spheres',
+          mark: 'sphere',
           filter: pathogenic,
           encoding: { color: { field: 'gnomad', scale: { type: 'bent' } } },
         },
         {
-          mark: 'sticks',
+          mark: 'stick',
           filter: pathogenic,
           encoding: { color: { field: 'alignmentDomain' } },
         },
         {
-          mark: 'sticks',
+          mark: 'stick',
           filter: pathogenic,
           legend: 'pathogenic',
           encoding: { color: { field: 'plddt' } },
         },
         {
-          mark: 'sticks',
+          mark: 'stick',
           filter: pathogenic,
           legend: 'pathogenic',
           encoding: { color: { value: '#d62728' } },
@@ -814,7 +835,7 @@ test('a cartoon on the residues a filter passes is no chain the structure covers
 test('a saved filter mark keeps its field color, and a round trip is stable', () => {
   const marks = [
     {
-      mark: 'spheres',
+      mark: 'sphere',
       filter: [{ field: 'af', gte: 0.01 }],
       structure: 1,
       encoding: {
@@ -830,7 +851,7 @@ test('a saved filter mark keeps its field color, and a round trip is stable', ()
 })
 
 const PATHOGENIC_STICKS = {
-  mark: 'sticks',
+  mark: 'stick',
   filter: [{ field: 'pathogenic', gte: 1 }],
   encoding: { color: { field: 'alphaMissense' } },
 }

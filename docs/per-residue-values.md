@@ -498,7 +498,7 @@ colored by AlphaMissense:
   "gene": "TP53",
   "marks": [
     {
-      "mark": "sticks",
+      "mark": "stick",
       "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }],
       "encoding": { "color": { "field": "alphaMissense" } },
     },

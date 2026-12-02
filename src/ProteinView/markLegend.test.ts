@@ -15,7 +15,7 @@ test('marks with the same legend text share one entry', () => {
         legend: 'active site',
         encoding: { color: { value: '#d62728' } },
       },
-      { site: 'A:195', legend: 'ligand', mark: 'sticks' },
+      { site: 'A:195', legend: 'ligand', mark: 'stick' },
     ]),
   ).toEqual([
     { label: 'active site', color: '#d62728' },

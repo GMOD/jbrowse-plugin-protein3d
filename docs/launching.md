@@ -568,9 +568,9 @@ on its query row, such as NCBI CDD hits. In grammar-of-graphics terms:
   genome regions and a `kind`, `domain` or `site`. The MSA view pairs with the
   structure by sharing its `connectedViewId`.
 - **Layers**, filtered on `kind`: domains draw with the cartoon mark, and sites
-  draw with the sticks mark on their residues' side chains, over the cartoon. A
-  site such as HBB's heme pocket then shows as side chains reaching into the
-  heme, and never hides the domain it sits in.
+  draw as sticks on their residues' side chains, over the cartoon. A site such
+  as HBB's heme pocket then shows as side chains reaching into the heme, and
+  never hides the domain it sits in.
 - **Color channel**: both layers read msaview's one color object, a categorical
   scale from each accession (`domain`) to the color the alignment fills it with
   (`range`).

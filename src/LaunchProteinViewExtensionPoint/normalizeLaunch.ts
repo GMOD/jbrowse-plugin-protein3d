@@ -369,7 +369,7 @@ function readViewSettings(
       read(
         'marks',
         isRecordList<ResidueMark>,
-        "a list such as [{ site: 'A:248', mark: 'spheres' }]",
+        "a list such as [{ site: 'A:248', mark: 'sphere' }]",
       ),
       warnings,
     ),

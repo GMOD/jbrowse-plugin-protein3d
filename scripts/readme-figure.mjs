@@ -57,7 +57,7 @@ const figures = {
     marks: [
       {
         site: 'B:6',
-        mark: 'spheres',
+        mark: 'sphere',
         encoding: { color: { value: '#f28e2b' } },
       },
       {
@@ -67,7 +67,7 @@ const figures = {
       },
       {
         site: 'D:6',
-        mark: 'spheres',
+        mark: 'sphere',
         encoding: { color: { value: '#f28e2b' } },
       },
     ],
@@ -83,7 +83,7 @@ const figures = {
       ['A:13', 'G13'],
       ['A:61', 'Q61'],
     ].flatMap(([site, text]) => [
-      { site, mark: 'spheres', encoding: { color: { value: '#f28e2b' } } },
+      { site, mark: 'sphere', encoding: { color: { value: '#f28e2b' } } },
       {
         site,
         mark: 'text',

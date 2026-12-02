@@ -63,11 +63,11 @@ test("a mark's size multiplies its geometry's own, and no size draws as before",
       plugin,
       structures: [{ molstarStructures: [structure] }],
       marks: [
-        { site: 'A:12', mark: 'spheres' },
-        { site: 'A:12', mark: 'sticks' },
+        { site: 'A:12', mark: 'sphere' },
+        { site: 'A:12', mark: 'stick' },
         { site: 'A:*', mark: 'cartoon' },
-        { site: 'A:12', mark: 'spheres', encoding: { size: { value: 0.5 } } },
-        { site: 'A:12', mark: 'sticks', encoding: { size: { value: 0.5 } } },
+        { site: 'A:12', mark: 'sphere', encoding: { size: { value: 0.5 } } },
+        { site: 'A:12', mark: 'stick', encoding: { size: { value: 0.5 } } },
         { site: 'A:*', mark: 'cartoon', encoding: { size: { value: 2 } } },
       ],
       labels: false,
@@ -104,8 +104,8 @@ test('a mark whose site selects nothing is reported, one still loading is not', 
         { molstarStructures: [] },
       ],
       marks: [
-        { site: 'A:12', mark: 'sticks' },
-        { site: 'A:999', mark: 'spheres' },
+        { site: 'A:12', mark: 'stick' },
+        { site: 'A:999', mark: 'sphere' },
         { site: 'Z:*', mark: 'text', encoding: { text: { value: 'gone' } } },
         { site: 'A:999', structure: 1 },
       ],
@@ -132,7 +132,7 @@ test('a mark draws on every model of an NMR ensemble', async () => {
     await syncResidueMarks({
       plugin,
       structures: [{ molstarStructures: structures }],
-      marks: [{ site: 'A:2', mark: 'spheres' }],
+      marks: [{ site: 'A:2', mark: 'sphere' }],
       labels: false,
     })
     const drawnOn = plugin.state.data
@@ -221,7 +221,7 @@ test('a filter mark draws on the residues its filter and its structure’s both 
       structures: [
         { molstarStructures: structures, filter, tables: [CONFIDENT] },
       ],
-      marks: [{ mark: 'sticks', filter: [{ field: 'plddt', lt: 70 }] }],
+      marks: [{ mark: 'stick', filter: [{ field: 'plddt', lt: 70 }] }],
       labels: false,
     })
     expect(notices).toEqual([])
@@ -239,7 +239,7 @@ test('a filter mark with no structure draws on every one, waits for its table, a
       await loadCaOnly(plugin, [twoChains[1]!]),
     ]
     const mark: FilterMark = {
-      mark: 'spheres',
+      mark: 'sphere',
       filter: [{ field: 'af', gte: 1 }],
     }
     const placed = {
@@ -276,7 +276,7 @@ test('a filter mark that passes no residue says so', async () => {
     const { notices } = await syncResidueMarks({
       plugin,
       structures: [{ molstarStructures: structures, tables: [CONFIDENT] }],
-      marks: [{ mark: 'sticks', filter: [{ field: 'plddt', lt: 10 }] }],
+      marks: [{ mark: 'stick', filter: [{ field: 'plddt', lt: 10 }] }],
       labels: false,
     })
     expect(markedResidues(plugin)).toEqual({})
@@ -295,7 +295,7 @@ test('a filter mark colored by a field paints each residue through the view colo
       structures: [{ molstarStructures: structures, tables: [CONFIDENT] }],
       marks: [
         {
-          mark: 'spheres',
+          mark: 'sphere',
           filter: [{ field: 'plddt', lt: 70 }],
           encoding: {
             color: { field: 'plddt', legend: { title: 'Low confidence' } },

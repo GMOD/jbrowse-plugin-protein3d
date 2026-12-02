@@ -1070,7 +1070,7 @@ describe('Protein3d Plugin E2E', () => {
         marks: [
           {
             site: 'A:248',
-            mark: 'spheres',
+            mark: 'sphere',
             encoding: { color: { value: '#d1007a' }, size: { value: 0.5 } },
           },
         ],

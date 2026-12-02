@@ -186,12 +186,12 @@ A session can fix everything a structure figure needs.
   "marks": [
     {
       "site": "A:220",
-      "mark": "sticks",
+      "mark": "stick",
       "encoding": { "color": { "value": "#d1007a" } },
     },
     {
       "site": "A1JMR",
-      "mark": "sticks",
+      "mark": "stick",
       "encoding": { "color": { "value": "#f28e2b" } },
     },
   ],
@@ -206,7 +206,7 @@ structure as a figure without a serialized transcript:
 {
   "type": "ProteinView",
   "gene": "TP53",
-  "marks": [{ "site": "A:248", "mark": "spheres" }],
+  "marks": [{ "site": "A:248", "mark": "sphere" }],
   "silhouettes": { "show": true },
 }
 ```
@@ -240,18 +240,18 @@ structure as a figure without a serialized transcript:
   Mol\*'s illustrative look.
 - `marks`: sites drawn on their own, on any chain. A site is a residue (`B:11`),
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
-  (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks`,
+  (`G:*`); `structure` indexes `structures`; `mark` is `sphere`, `stick`,
   `cartoon` or `text`, and `encoding.color.value` its color, any CSS color
   painted opaque, the mark display's spelling. A `cartoon` mark of a chain the
   structure's `chain` predicates leave out draws a partner protein, such as a
   virus's envelope protein, in its own color: its polymer only, where a chain
-  site drawn as `spheres` or `sticks` takes the chain's glycans and waters too.
-  A bare `G` is the component, every guanine. A `text` mark writes
+  site drawn as `sphere` or `stick` takes the chain's glycans and waters too. A
+  bare `G` is the component, every guanine. A `text` mark writes
   `encoding.text.value` beside the site, in its color on a white ground, such as
   a gene's name on its chain,
   `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
   the mark display's spelling of text. It needs its text, a non-blank string,
-  and a `spheres`, `sticks` or `cartoon` mark refuses `encoding.text`: to name a
+  and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
   residue drawn as spheres, write a sphere mark and a text mark at the same
   site. `legend` is text for the view's key: one entry for each distinct text,
   in the color of the first mark that has it, such as `"legend": "hotspots"` on
@@ -270,7 +270,7 @@ structure as a figure without a serialized transcript:
   - A mark takes a `site` or a `filter`, never both and never neither. A
     `filter` is the field predicates a structure's `filter` takes, over the same
     residue table, and the mark draws on every residue they pass:
-    `{ "mark": "sticks", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "color": { "value": "#d62728" } } }`
+    `{ "mark": "stick", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "color": { "value": "#d62728" } } }`
     draws sticks on every residue with a pathogenic ClinVar substitution; a
     field that names a source adds its lookup to `transform`, as the color's
     does (see
@@ -287,7 +287,7 @@ structure as a figure without a serialized transcript:
     refused, as for a structure's filter.
   - A filter mark's `encoding.color` takes `{ value }`, or the view color's own
     channel, `{ field, scale, legend }`, resolved as the view color is:
-    `{ "mark": "spheres", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
+    `{ "mark": "sphere", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
     colors each sphere by its residue's AlphaMissense score, and its key joins
     the view's legend under its own title. `alignmentDomain` colors the view
     alone and is refused there, and a string `legend` beside a field color is
@@ -329,7 +329,7 @@ them stays visible:
   "marks": [
     {
       "site": "A:248",
-      "mark": "spheres",
+      "mark": "sphere",
       "encoding": { "color": { "value": "#d62728" }, "size": { "value": 0.5 } },
     },
   ],
@@ -347,7 +347,7 @@ const view = jb.view(viewId)
 const saved = view.currentCamera()
 view.applyFigure({
   camera: { ...saved, radius: 20 },
-  marks: [{ site: 'A:248', mark: 'spheres' }],
+  marks: [{ site: 'A:248', mark: 'sphere' }],
   silhouettes: { show: true },
 })
 ```
@@ -478,15 +478,19 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
 - `silhouettes: true` and `occlusion: true` become the parts `{ "show": true }`,
   and `false` becomes no part, which draws none. A saved session and a launch
   lift them; `applyFigure` refuses a boolean by name with the part's spelling.
+- Mark types are singular, as the host's and Vega-Lite's are: `spheres` becomes
+  `sphere` and `sticks` becomes `stick`, 1.24's `style` included. A saved
+  session and a launch lift them; `applyFigure` refuses a plural by name with
+  the singular.
 - A mark's `label` becomes a text mark, and `mark: "none"` leaves the spelling:
   - `{ "site": "A:*", "mark": "none", "label": "VHL" }` becomes
     `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`
     in its place, keeping its color, `structure` and `legend`. A size on it,
     which 2.x read on no `none` mark, is dropped.
-  - A `spheres`, `sticks` or `cartoon` mark with a `label` keeps its place
-    without it, and a text mark at the same site and structure, in the same
-    color, joins the end of `marks`, so every mark keeps the index a problem
-    names it by. The `legend` stays on the geometry mark alone.
+  - A `sphere`, `stick` or `cartoon` mark with a `label` keeps its place without
+    it, and a text mark at the same site and structure, in the same color, joins
+    the end of `marks`, so every mark keeps the index a problem names it by. The
+    `legend` stays on the geometry mark alone.
   - A `none` mark with no label drew nothing: a saved session drops it, a launch
     drops it with a warning, and `applyFigure` refuses it by name.
   - A `label` beside a `text` mark, or one that is not text, is refused by name

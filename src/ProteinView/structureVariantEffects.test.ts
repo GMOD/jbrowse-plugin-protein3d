@@ -796,7 +796,7 @@ test('a filter mark’s columns are asked for on the structure it draws on, and 
     encoding: { color: { field: 'chain' } },
   })
   const mark: FilterMark = {
-    mark: 'sticks',
+    mark: 'stick',
     filter: [{ field: 'af', gte: 0.1 }],
     encoding: { color: { field: 'conservation' } },
   }

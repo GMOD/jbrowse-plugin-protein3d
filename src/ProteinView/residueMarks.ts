@@ -81,7 +81,7 @@ export interface TextMark {
   encoding: TextEncoding
 }
 
-export type MarkGeometry = 'spheres' | 'sticks' | 'cartoon'
+export type MarkGeometry = 'sphere' | 'stick' | 'cartoon'
 
 export type ResidueMark = GeometryMark | TextMark
 
@@ -100,7 +100,7 @@ export function markColumns(mark: FilterMark) {
 }
 
 function markRepresentation(mark: MarkGeometry | undefined, size: number) {
-  return mark === 'sticks'
+  return mark === 'stick'
     ? {
         type: 'ball-and-stick' as const,
         typeParams: { sizeFactor: 0.35 * size, sizeAspectRatio: 0.7 },
@@ -373,7 +373,7 @@ export function syncResidueMarks({
       } else {
         // Marks stay on the view with a `structure` index rather than under
         // `structures[i]`: the common call, applyFigure({ marks: [{ site:
-        // 'A:248', mark: 'spheres' }] }) on a one-structure view, would grow
+        // 'A:248', mark: 'sphere' }] }) on a one-structure view, would grow
         // to drop an index only multi-structure figures write (declined,
         // 2026-12-02).
         const models = structures[mark.structure ?? 0]?.molstarStructures ?? []

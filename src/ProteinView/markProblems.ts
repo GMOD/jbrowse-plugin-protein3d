@@ -11,7 +11,13 @@ import { parseSite } from './residueSpec'
 
 import type { FilterPredicate } from './residueFilter'
 
-const MARK_TYPES = ['spheres', 'sticks', 'cartoon', 'text']
+const MARK_TYPES = ['sphere', 'stick', 'cartoon', 'text']
+
+// the plural names 2.x wrote, which a saved session and a launch lift
+const SINGULAR_MARKS: Readonly<Record<string, string>> = {
+  spheres: 'sphere',
+  sticks: 'stick',
+}
 
 const TEXT_EXAMPLE =
   "{ site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } }"
@@ -151,7 +157,7 @@ function encodingProblems(
       ? textProblems(where, text)
       : thickness === 'size' && text !== undefined
         ? [
-            `${where}.encoding.text is refused: a ${String(entry.mark ?? 'spheres')} mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
+            `${where}.encoding.text is refused: a ${String(entry.mark ?? 'sphere')} mark writes no text; add a text mark at the same site, such as ${TEXT_EXAMPLE}`,
           ]
         : []),
     ...channelProblems(
@@ -226,15 +232,17 @@ function drawsWhole(structure: DrawnBy | undefined, chain: string) {
  * the structure already draws whole, and `columns` and `valued` are the
  * view's lookup columns a mark's filter reads, unknown before the view lifts
  * its color, when a name that is no field of the view reads as a column.
+ * `liftsPlural` reads a 2.x `spheres` or `sticks` as the singular type, as a
+ * saved session and a launch do; `applyFigure` refuses one by name.
  */
 export interface MarkReading {
   coverChecked?: boolean
   columns?: readonly string[]
   valued?: Readonly<Record<string, string>>
+  liftsPlural?: boolean
 }
 
-const FILTER_EXAMPLE =
-  "{ mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] }"
+const FILTER_EXAMPLE = "{ mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] }"
 
 function placementProblems(
   where: string,
@@ -284,7 +292,7 @@ export function markProblems(
   return marks.flatMap((mark, i) => {
     const where = `marks[${i}]`
     if (!isRecord(mark)) {
-      return [`${where} is an object such as { site: 'A:12', mark: 'spheres' }`]
+      return [`${where} is an object such as { site: 'A:12', mark: 'sphere' }`]
     }
     const site =
       typeof mark.site === 'string' ? parseSite(mark.site) : undefined
@@ -301,11 +309,16 @@ export function markProblems(
         ? [
             `${where}.mark is one of ${MARK_TYPES.join(', ')}, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
           ]
-        : mark.mark !== undefined && !MARK_TYPES.some(t => t === mark.mark)
+        : typeof mark.mark === 'string' &&
+            Object.hasOwn(SINGULAR_MARKS, mark.mark)
           ? [
-              `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
+              `${where}.mark is now ${JSON.stringify(SINGULAR_MARKS[mark.mark])}, not ${JSON.stringify(mark.mark)}: a mark type is singular, as the host's are`,
             ]
-          : []),
+          : mark.mark !== undefined && !MARK_TYPES.some(t => t === mark.mark)
+            ? [
+                `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
+              ]
+            : []),
       ...(mark.label === undefined
         ? []
         : [
@@ -517,8 +530,21 @@ function liftedLabels(list: unknown) {
     : list
 }
 
-function migratedMarks(list: unknown) {
-  return liftedLabels(migratedList(list))
+function singularMark(mark: unknown) {
+  return isRecord(mark) &&
+    typeof mark.mark === 'string' &&
+    Object.hasOwn(SINGULAR_MARKS, mark.mark)
+    ? { ...mark, mark: SINGULAR_MARKS[mark.mark] }
+    : mark
+}
+
+function migratedMarks(list: unknown, liftsPlural: boolean) {
+  const migrated = migratedList(list)
+  return liftedLabels(
+    liftsPlural && Array.isArray(migrated)
+      ? migrated.map(singularMark)
+      : migrated,
+  )
 }
 
 function isFiniteNumber(x: unknown): x is number {
@@ -775,7 +801,9 @@ export function checkedFigure<T extends Record<string, unknown>>(
       : { surface: liftSurface(snapshot.surface) }),
     ...(snapshot.marks === undefined
       ? {}
-      : { marks: migratedMarks(snapshot.marks) }),
+      : {
+          marks: migratedMarks(snapshot.marks, reading.liftsPlural === true),
+        }),
     ...(snapshot.distances === undefined
       ? {}
       : { distances: migratedList(snapshot.distances) }),
@@ -949,7 +977,7 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
           }),
     },
     structures,
-    { ...reading, coverChecked: false },
+    { ...reading, coverChecked: false, liftsPlural: true },
   )
 }
 

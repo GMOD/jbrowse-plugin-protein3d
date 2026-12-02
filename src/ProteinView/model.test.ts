@@ -725,12 +725,12 @@ test('a snapshot whose marks use the 1.24 spelling loads in the encoding spellin
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     // @ts-expect-error the spelling 1.24 read, which the type no longer has
-    marks: [{ site: 'A:220', style: 'sticks', color: '#d1007a' }],
+    marks: [{ site: 'A:220', style: 'stick', color: '#d1007a' }],
   })
   expect(view.marks).toEqual([
     {
       site: 'A:220',
-      mark: 'sticks',
+      mark: 'stick',
       encoding: { color: { value: '#d1007a' } },
     },
   ])
@@ -879,7 +879,7 @@ test('a filter or a mark that names a source lifts its lookup into transform, on
   expect(view.transform).toEqual([amStep])
   view.applyFigure({
     marks: [
-      { mark: 'sticks', filter: [{ field: 'clinvarPathogenicCount', gte: 1 }] },
+      { mark: 'stick', filter: [{ field: 'clinvarPathogenicCount', gte: 1 }] },
     ],
   })
   expect(view.transform).toEqual([amStep, clinVarStep])
@@ -891,9 +891,9 @@ test('a color that drops a column a mark’s filter or color reads is refused', 
     structures: [{ url: 'a.cif' }],
     transform: [AF_LOOKUP],
     marks: [
-      { mark: 'sticks', filter: [{ field: 'af', gte: 0.01 }] },
+      { mark: 'stick', filter: [{ field: 'af', gte: 0.01 }] },
       {
-        mark: 'spheres',
+        mark: 'sphere',
         filter: [{ field: 'plddt', lt: 50 }],
         encoding: { color: { field: 'af' } },
       },
@@ -906,7 +906,7 @@ test('a color that drops a column a mark’s filter or color reads is refused', 
   )
   expect(() => {
     view.applyFigure({
-      marks: [{ mark: 'sticks', filter: [{ field: 'gnomad', gte: 0.01 }] }],
+      marks: [{ mark: 'stick', filter: [{ field: 'gnomad', gte: 0.01 }] }],
     })
   }).toThrow('marks[0].filter[0].field is one of')
 })
@@ -916,8 +916,8 @@ test('a filter mark that names no structure draws on every one, and outlives a r
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }, { url: 'b.cif' }],
     marks: [
-      { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] },
-      { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }], structure: 1 },
+      { mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] },
+      { mark: 'stick', filter: [{ field: 'plddt', lt: 50 }], structure: 1 },
       { site: 'A:1' },
     ],
   })
@@ -926,8 +926,8 @@ test('a filter mark that names no structure draws on every one, and outlives a r
   expect(view.filterMarksOn(second)).toHaveLength(2)
   view.removeStructure(first!)
   expect(view.marks).toEqual([
-    { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }] },
-    { mark: 'sticks', filter: [{ field: 'plddt', lt: 50 }], structure: 0 },
+    { mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] },
+    { mark: 'stick', filter: [{ field: 'plddt', lt: 50 }], structure: 0 },
   ])
 })
 
@@ -1037,7 +1037,7 @@ const FIGURE: ProteinFigure = {
     mode: 'orthographic',
   },
   surface: { encoding: { opacity: { value: 0.4 } } },
-  marks: [{ site: 'A:248', mark: 'spheres' }],
+  marks: [{ site: 'A:248', mark: 'sphere' }],
   distances: [{ a: 'A:46@NZ', b: 'A:80@NZ' }],
   silhouettes: { show: true },
   occlusion: { show: true },
@@ -1209,7 +1209,7 @@ test('a 2.x session’s labelled marks load as text marks and save that way', ()
     { site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } },
     {
       site: 'A:12',
-      mark: 'spheres',
+      mark: 'sphere',
       encoding: { color: { value: '#d62728' } },
     },
     {
@@ -1223,11 +1223,26 @@ test('a 2.x session’s labelled marks load as text marks and save that way', ()
     snapshot.marks,
   )
   // @ts-expect-error the 2.x spelling, which the type no longer has
-  view.applyFigure({ marks: [{ site: 'A:1', mark: 'sticks', label: 'x' }] })
+  view.applyFigure({ marks: [{ site: 'A:1', mark: 'stick', label: 'x' }] })
   expect(view.marks).toEqual([
-    { site: 'A:1', mark: 'sticks' },
+    { site: 'A:1', mark: 'stick' },
     { site: 'A:1', mark: 'text', encoding: { text: { value: 'x' } } },
   ])
+})
+
+test('applyFigure refuses a 2.x plural mark type by name, with the singular one', () => {
+  const view = makeView()
+  expect(() => {
+    view.applyFigure({
+      // @ts-expect-error the 2.x spelling, which the type no longer has
+      marks: [
+        { site: 'A:1', mark: 'spheres' },
+        { site: 'A:2', mark: 'sticks' },
+      ],
+    })
+  }).toThrow(
+    'marks[0].mark is now "sphere", not "spheres": a mark type is singular, as the host\'s are; marks[1].mark is now "stick", not "sticks": a mark type is singular, as the host\'s are',
+  )
 })
 
 test('applyFigure checks a mark against the structure it draws on', () => {

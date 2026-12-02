@@ -321,7 +321,7 @@ test("the fade leaves a spec's residue mark opaque, whichever was drawn first", 
     await syncResidueMarks({
       plugin,
       structures: [{ molstarStructures: [molstarStructure] }],
-      marks: [{ site: 'A:7', mark: 'sticks' }],
+      marks: [{ site: 'A:7', mark: 'stick' }],
     })
     await syncSessionHighlightMarks({
       plugin,

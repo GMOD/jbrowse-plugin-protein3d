@@ -343,7 +343,7 @@ test("a figure's layers and camera reach the view from the launch", () => {
   const figure = {
     camera: { position: [0, 0, 50], target: [0, 0, 0], up: [0, 1, 0] },
     surface: { encoding: { opacity: { value: 0.3 } } },
-    marks: [{ site: 'A:248', mark: 'spheres' }],
+    marks: [{ site: 'A:248', mark: 'sphere' }],
     distances: [{ a: 'A:248@NH2', b: 'B:12' }],
     silhouettes: { show: true },
     occlusion: { show: true },
@@ -418,7 +418,7 @@ test('a figure layer of the wrong shape is dropped by name', () => {
   expect(settings.marks).toBeUndefined()
   expect(warnings).toEqual([
     '`camera` was ignored: camera.position is three numbers such as [0, 1, 0], not [0,0]; camera.target is three numbers such as [0, 1, 0], not undefined; camera.up is three numbers such as [0, 1, 0], not undefined',
-    "`marks` is not a list such as [{ site: 'A:248', mark: 'spheres' }] and was ignored",
+    "`marks` is not a list such as [{ site: 'A:248', mark: 'sphere' }] and was ignored",
   ])
 })
 
