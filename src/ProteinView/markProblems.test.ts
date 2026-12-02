@@ -470,7 +470,7 @@ test('a saved session opens as 2.1 drew it, less what the view does not read', (
   })
 })
 
-test('a launch refuses what a saved session drops', () => {
+test('applyFigure refuses what a saved session drops', () => {
   expect(() =>
     checkedFigure(
       { marks: [{ site: 'A:1', encoding: { opacity: { value: 0.5 } } }] },

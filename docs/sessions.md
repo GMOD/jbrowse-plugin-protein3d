@@ -222,8 +222,11 @@ structure as a figure without a serialized transcript:
   still loads and becomes that, but not beside an `encoding`, where `opacity` is
   refused like any member the surface does not read, by name; a 1.x opacity
   outside 0 to 1 is reported as `surface.opacity`. `show: false` draws no
-  surface and keeps its settings, as a host display turns off a part; leaving
-  `surface` unset draws none too.
+  surface and keeps the settings beside it, as a host display turns off a part:
+  `applyFigure` sets `surface` whole, so
+  `{ surface: { show: false, encoding: { opacity: { value: 0.3 } } } }` keeps
+  the opacity for when it is shown again. Leaving `surface` unset draws none
+  too.
 - `silhouettes`: outlines around every object.
 - `occlusion`: ambient occlusion, which darkens crevices and folds so a cartoon
   reads as depth; with `silhouettes`, Mol\*'s illustrative look.
@@ -238,16 +241,20 @@ structure as a figure without a serialized transcript:
   `label` writes text beside the site, in the mark's color on a white ground,
   such as a gene's name on its chain
   (`{ "site": "A:*", "mark": "none", "label": "VHL" }`); `mark: "none"` draws
-  the label alone. A `site` is an address in the structure's own numbering, the
-  one `distances` and figure anchors use, not a field predicate. A session
-  written with the older `style` and string `color` (1.23 and 1.24) loads in
-  this spelling, the string color joining an `encoding` beside it and refused
-  beside one that has a color of its own; one whose marks or distances still do
-  not read is refused with the reason. A launch or `applyFigure` whose mark or
-  distance names a structure the view lacks is refused too, while a saved
-  session drops that mark or distance: before 1.26.1 removing a structure left
-  the indices after it unchanged. A site the loaded structure does not have
-  draws nothing and shows a notice above the view.
+  the label alone. `legend` is text for the view's key: one entry for each
+  distinct text, in the color of the first mark that has it, such as
+  `"legend": "hotspots"` on every mark of an active site. It is a string, not
+  the object a color channel's `legend` is. A `site` is an address in the
+  structure's own numbering, the one `distances` and figure anchors use, not a
+  field predicate; write a residue with its chain, `A:248`, since a bare `R248`
+  reads as a component id. A session written with the older `style` and string
+  `color` (1.23 and 1.24) loads in this spelling, the string color joining an
+  `encoding` beside it; one whose marks or distances still do not read is
+  refused with the reason. A launch or `applyFigure` whose mark or distance
+  names a structure the view lacks is refused too, while a saved session drops
+  that mark or distance: before 1.26.1 removing a structure left the indices
+  after it unchanged. A site the loaded structure does not have draws nothing
+  and shows a notice above the view.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
@@ -255,20 +262,22 @@ structure as a figure without a serialized transcript:
     enough for the cartoon behind it to show. A `none` mark draws no geometry,
     so a size on one is refused.
   - The value is a number above 0 and at most 10. Another value, or a member of
-    `size` other than `value`, is refused by name, the way a surface's opacity
-    is. A mark reads `color` and `size` alone, so `strokeWidth`, `opacity` or
-    any other channel is refused by name.
+    `size` other than `value`, is refused by name. A mark reads `color` and
+    `size` alone, so `strokeWidth`, `opacity` or any other channel is refused by
+    name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same
     unitless multiple as a mark's `size`, not px as a host display's
     `strokeWidth` is, checked the same way. A distance reads `color` and
     `strokeWidth` alone, so `size` is refused.
-  - A launch or `applyFigure` refuses these encodings; a saved session drops
-    them instead, since 2.1 and earlier ignored them, so it opens; an in-range
-    size or strokeWidth that 2.1 ignored now draws. What it drops: a channel or
-    color member the view does not read, a size or strokeWidth out of range or
-    on a `none` mark, and a 1.24 `color` beside an encoding color.
+
+`applyFigure` refuses, by name, a mark or distance encoding the view does not
+read: a channel or color member it does not take, a size or strokeWidth out of
+range or on a `none` mark, and a 1.24 `color` beside an encoding color. 2.1 and
+earlier ignored these, so a saved session drops them and opens, and a launch
+drops them with a warning naming each; an in-range size or strokeWidth that 2.1
+ignored now draws.
 
 A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
 them stays visible:
@@ -342,7 +351,8 @@ view.applyFigure({
   - Fields: `residue`, the author residue number (`auth_seq_id`) a paper cites
     and `marks` address, `chain`, the author chain id (`auth_asym_id`) `chains`
     lists, and any column a `lookup` step in the view's `transform` makes, such
-    as `{ "field": "af", "gte": 0.01 }` (see
+    as `{ "field": "af", "gte": 0.01 }`. The color's protein fields, such as
+    `plddt`, are not filter fields (see
     [per-residue values](per-residue-values.md#filter-a-structure-by-a-column)).
     A column filters the mapped chain's residues once its values arrive, and a
     residue it has no value for is not drawn. A column that cannot load, because
@@ -352,10 +362,13 @@ view.applyFigure({
   - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
     ends included), `oneOf`, and on a column `valid`: `false` draws the mapped
     chain's residues the column has no value for, `true` those it has one for.
-    `chain` is a string, so it takes `equal` and `oneOf` alone; `residue` and
-    `chain` always have a value, so they refuse `valid`. A values lookup naming
-    residues, with `{ "field": "hide", "valid": false }`, draws the mapped chain
-    without them, such as the residues an exon skip removes.
+    `chain` is a string, so it takes `equal` and `oneOf` alone. `valid` is
+    refused where it tests nothing: on `residue` and `chain`, which are never
+    missing, on a values column with a `default`, which fills every residue, and
+    on a `count`, which reads 0 where no feature falls (test `equal: 0`
+    instead). A values lookup naming residues, with
+    `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
+    such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes, and `chains` is one
     more test beside them: `chains: ["B"]` with `{ field: "residue", lte: 184 }`
     draws residues 1-184 of B and nothing else.

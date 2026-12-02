@@ -538,6 +538,22 @@ function storedLayer(entry: unknown, thickness: 'size' | 'strokeWidth') {
   return isRecord(entry) ? storedRecord(entry, thickness) : entry
 }
 
+/**
+ * A launched list of marks or distances less what the view does not read in
+ * their encodings, as a saved session reads it, with the refusals that
+ * leaves out: a launch link written for 2.1 opens and says what was dropped.
+ */
+export function readableLayers(key: 'marks' | 'distances', list: unknown[]) {
+  const thickness = key === 'marks' ? 'size' : 'strokeWidth'
+  const problemsOf = key === 'marks' ? markProblems : distanceProblems
+  const readable = list.map(entry => storedLayer(entry, thickness))
+  const left = new Set(problemsOf(readable, []))
+  return {
+    readable,
+    dropped: problemsOf(list, []).filter(problem => !left.has(problem)),
+  }
+}
+
 function storedList(
   list: unknown,
   count: number,

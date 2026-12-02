@@ -374,8 +374,10 @@ ExAC allele frequency of 0.01 or more:
 - A column takes the operators a feature field does, numbers or names: `equal`,
   `oneOf`, `lt`, `lte`, `gt`, `gte`, `range`, `valid`.
   `{ "field": "af", "valid": false }` draws the mapped chain's residues the
-  column gives no value, and refuses another test beside it, which no missing
-  value passes.
+  column gives no value, and refuses another test of the same column, which no
+  missing value passes. A column every residue has a value in refuses `valid`:
+  one with a `default`, and a `count`, which reads 0 where no feature falls, so
+  `{ "field": "variants", "equal": 0 }` draws the residues with none.
 - The structure draws every residue its other predicates admit until the
   column's values arrive, then narrows. Session highlights and alignment sites
   follow the same residues. The view's ready marker waits for the values.
