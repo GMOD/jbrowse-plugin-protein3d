@@ -58,7 +58,7 @@ test('a launch whose mark size is not above 0 is refused', () => {
   )
 })
 
-test('a launch’s chains is stored as the chain predicate in front of its filter', () => {
+test('a launch passes chains on as written, for the view to check by name and lift', () => {
   const snap = proteinViewSnapshot({
     structures: [
       {
@@ -68,11 +68,10 @@ test('a launch’s chains is stored as the chain predicate in front of its filte
       },
     ],
   })
-  expect(snap.structures[0]).not.toHaveProperty('chains')
-  expect(snap.structures[0]!.filter).toEqual([
-    { field: 'chain', oneOf: ['B'] },
-    { field: 'residue', lte: 184 },
-  ])
+  expect(snap.structures[0]).toMatchObject({
+    chains: ['B'],
+    filter: [{ field: 'residue', lte: 184 }],
+  })
 })
 
 test('defaults a missing userProvidedTranscriptSequence to empty string', () => {

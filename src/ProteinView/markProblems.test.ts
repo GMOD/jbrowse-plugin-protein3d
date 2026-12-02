@@ -140,13 +140,19 @@ test('a site, mark or color that does not parse is named', () => {
 test('a cartoon over a chain the structure already draws is refused', () => {
   const mark = { site: 'G:*', mark: 'cartoon' }
   const message =
-    'marks[0] draws chain G as a cartoon over the one the structure draws; list the other chains in chains'
+    "marks[0] draws chain G as a cartoon over the one the structure draws; leave G out of the structure's chain predicate, such as { field: 'chain', oneOf: ['A'] }"
   const drawing = (...chains: string[]) => [
     { filter: [{ field: 'chain', oneOf: chains }] },
   ]
   expect(markProblems([mark], drawing('B', 'G'))).toEqual([message])
   expect(markProblems([mark], [{}])).toEqual([message])
   expect(markProblems([mark], drawing('B'))).toEqual([])
+  expect(
+    markProblems(
+      [mark],
+      [{ filter: [{ field: 'chain', equal: 'B', oneOf: ['B', 'G'] }] }],
+    ),
+  ).toEqual([])
   expect(
     markProblems(
       [mark],

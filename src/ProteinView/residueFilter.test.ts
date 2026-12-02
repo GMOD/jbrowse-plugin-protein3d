@@ -127,6 +127,14 @@ test('the chains a filter draws are the ones every chain predicate passes', () =
       { field: 'chain', equal: 'B' },
     ]),
   ).toEqual(['B'])
+  // one predicate ANDs its operators, as passesPredicate does
+  expect(
+    drawnChains([{ field: 'chain', equal: 'A', oneOf: ['A', 'B', 'B'] }]),
+  ).toEqual(['A'])
+  expect(drawnChains([{ field: 'chain', equal: 'C', oneOf: ['A'] }])).toEqual(
+    [],
+  )
+  expect(drawnChains([{ field: 'chain', oneOf: ['A', 'A'] }])).toEqual(['A'])
 })
 
 test('structures with no filter pass through', () => {

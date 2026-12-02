@@ -139,11 +139,12 @@ export function defaultDisplayName(structures: ProteinStructureSpec[]) {
  * saved session's snapshot would only drop.
  */
 export function proteinViewSnapshot(spec: ProteinViewSpec) {
-  const { structures: given, ...view } = spec
-  const structures = given.map(liftChains)
-  checkedFigure({ marks: view.marks, distances: view.distances }, structures, {
-    liftsPlural: true,
-  })
+  const { structures, ...view } = spec
+  checkedFigure(
+    { marks: view.marks, distances: view.distances },
+    structures.map(liftChains),
+    { liftsPlural: true },
+  )
   return {
     type: 'ProteinView' as const,
     ...view,

@@ -153,7 +153,7 @@ export function liftChains({
   chains,
   ...rest
 }: ProteinStructureSpec): ProteinStructureSpec {
-  return chains?.length
+  return Array.isArray(chains) && chains.length > 0
     ? {
         ...rest,
         filter: [{ field: 'chain', oneOf: chains }, ...(rest.filter ?? [])],
@@ -258,10 +258,13 @@ export function drawnChains(filter: readonly FilterPredicate[] | undefined) {
   return (filter ?? [])
     .filter(p => p.field === 'chain')
     .reduce<readonly string[] | undefined>((drawn, { equal, oneOf }) => {
-      const passes = [
-        ...(equal === undefined ? [] : [equal]),
-        ...(oneOf ?? []),
-      ].map(String)
+      const listed = [...new Set((oneOf ?? []).map(String))]
+      const passes =
+        equal === undefined
+          ? listed
+          : oneOf === undefined || listed.includes(String(equal))
+            ? [String(equal)]
+            : []
       return drawn ? drawn.filter(c => passes.includes(c)) : passes
     }, undefined)
 }

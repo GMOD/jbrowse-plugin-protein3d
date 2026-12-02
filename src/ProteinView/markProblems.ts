@@ -342,7 +342,7 @@ export function markProblems(
       site?.kind === 'chain' &&
       drawsWhole(structure, site.chain)
         ? [
-            `${where} draws chain ${site.chain} as a cartoon over the one the structure draws; list the other chains in chains`,
+            `${where} draws chain ${site.chain} as a cartoon over the one the structure draws; leave ${site.chain} out of the structure's chain predicate, such as { field: 'chain', oneOf: ['A'] }`,
           ]
         : []),
     ]

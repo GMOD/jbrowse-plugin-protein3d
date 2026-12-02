@@ -6,6 +6,7 @@ import { resolvedColor } from './color/resolve'
 import { SOURCE_COLORS } from './color/sources'
 import { COMPACT_TRACK_HEIGHT, NORMAL_TRACK_HEIGHT } from './constants'
 import stateModelFactory from './model'
+import { proteinViewSnapshot } from './proteinViewSpec'
 import { removeMolstarStructure } from './removeStructure'
 import { PERSISTED_SETTINGS } from './storedSettings'
 
@@ -773,6 +774,22 @@ test('chains that are not a list of chain ids are refused by name', () => {
     }),
   ).toThrow(
     'structures[0].chains is a list of author chain ids such as ["A"], not "B"',
+  )
+})
+
+test('a launch’s chains and filter are checked as written, by their own names', () => {
+  const launched = (structure: object) => () =>
+    ProteinView.create(
+      proteinViewSnapshot({ structures: [{ url: 'a.cif', ...structure }] }),
+    )
+  expect(
+    launched({ chains: ['A'], filter: [{ field: 'resdue', lte: 5 }] }),
+  ).toThrow('structures[0].filter[0].field is one of')
+  expect(launched({ chains: [1] })).toThrow(
+    'structures[0].chains is a list of author chain ids such as ["A"], not [1]',
+  )
+  expect(launched({ chains: 5 })).toThrow(
+    'structures[0].chains is a list of author chain ids such as ["A"], not 5',
   )
 })
 
