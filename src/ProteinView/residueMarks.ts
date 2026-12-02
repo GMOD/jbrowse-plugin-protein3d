@@ -119,6 +119,9 @@ export interface MarkTable {
   pending: boolean
   table?: ResidueTable
   failure?: string
+  /** why the column the mark's color reads cannot be read, which draws the
+   * mark in the no-value grey */
+  colorFailure?: string
 }
 
 /** A view structure as its marks read it: its Mol* structures, one per model
@@ -277,12 +280,18 @@ export function syncResidueMarks({
           { molstarStructures, filter, tables },
         ] of structures.entries()) {
           const read = tables?.[index]
-          if (drawsOn(mark, j) && read?.failure !== undefined) {
+          const loaded = drawsOn(mark, j) && molstarStructures.length > 0
+          if (loaded && read?.failure !== undefined) {
             notices.push(
               `marks[${index}] draws nothing on ${onWhich(j, structures.length)}: ${read.failure}`,
             )
-          } else if (drawsOn(mark, j) && read?.table) {
+          } else if (loaded && read?.table) {
             ready = true
+            if (read.colorFailure !== undefined) {
+              notices.push(
+                `marks[${index}] colors by ${String(mark.encoding?.color?.field)}, which draws grey on ${onWhich(j, structures.length)}: ${read.colorFailure}`,
+              )
+            }
             for (const structure of molstarStructures) {
               const root = structureRootCell(plugin, molstar, structure)
               const passing = root
@@ -362,6 +371,8 @@ export function syncResidueMarks({
                     revision,
                     entityId: table.entityId,
                     placed: markPlacedKey(index),
+                    confidence: table.confidence ? 'yes' : 'no',
+                    structureId: table.structureId,
                   }),
                 )
               : undefined,

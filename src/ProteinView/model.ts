@@ -61,7 +61,7 @@ import {
   highlightCameraSnapshot,
   syncSessionHighlightMarks,
 } from './sessionHighlights'
-import { showLoading } from './showLoading'
+import { countedPaint, showLoading } from './showLoading'
 import {
   type PersistedSetting,
   type PersistedSettings,
@@ -1107,7 +1107,9 @@ function stateModelFactory() {
             }
             if (plugin && structures.length > 0) {
               const run = ++marksRun
-              syncResidueMarks({ plugin, structures, marks, color })
+              countedPaint(self, () =>
+                syncResidueMarks({ plugin, structures, marks, color }),
+              )
                 .then(({ unmatched, notices, keys }) => {
                   reportFigureNotices(
                     self,

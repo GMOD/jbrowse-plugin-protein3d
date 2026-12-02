@@ -68,12 +68,16 @@ export function proteinColorThemeParams(
     levels = [],
     representationType = '',
     placed = 'color',
+    confidence = 'registry',
+    structureId = '',
   }: {
     revision: number
     entityId?: string
     levels?: readonly string[]
     representationType?: string
     placed?: string
+    confidence?: 'registry' | 'yes' | 'no'
+    structureId?: string
   },
 ) {
   return {
@@ -81,6 +85,8 @@ export function proteinColorThemeParams(
     entityId,
     levels,
     placed,
+    confidence,
+    structureId,
     mark: domainMarkOf(representationType),
     ...(resolved.kind === 'field'
       ? { field: resolved.field, paint: resolved.paint }

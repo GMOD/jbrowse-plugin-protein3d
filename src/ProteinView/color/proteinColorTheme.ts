@@ -56,6 +56,8 @@ export interface ReaderContext {
   confident: (model: Model) => boolean
   placed: (model: Model) => PlacedValues<number | string> | undefined
   levels: readonly string[]
+  /** the id the `structure` field reads a model by */
+  structureOf: (model: Model) => string | undefined
   mark: DomainMark
 }
 
@@ -250,7 +252,7 @@ export function fieldReader(
           : field === 'chain'
             ? StructureProperties.chain.auth_asym_id
             : field === 'structure'
-              ? ({ unit }) => structureIdOf(unit.model) ?? OFF_FIELD
+              ? ({ unit }) => context.structureOf(unit.model) ?? OFF_FIELD
               : field === 'residueName'
                 ? StructureProperties.atom.label_comp_id
                 : field === 'moleculeType'
@@ -268,12 +270,20 @@ export function fieldReader(
                           : placedReader(context.placed)
 }
 
+// The view's color reads a model's confidence and id from the registry its
+// recolor fills; a mark's reads them from its residue table, so it paints
+// right on a first load that syncs the marks before the recolor registers.
 function colorContext(props: PD.Values<Params>): ReaderContext {
   return {
     entityId: props.entityId,
-    confident: carriesConfidence,
+    confident:
+      props.confidence === 'registry'
+        ? carriesConfidence
+        : () => props.confidence === 'yes',
     placed: model => placedValuesOf(props.placed, model),
     levels: props.levels,
+    structureOf: model =>
+      props.structureId === '' ? structureIdOf(model) : props.structureId,
     mark: props.mark,
   }
 }
@@ -314,6 +324,19 @@ const Params = {
   /** the registry key of the values a placed field reads: the view color's,
    * or a mark's own */
   placed: PD.Text('color', { isHidden: true }),
+  /** whether the B-factors are model confidence: as the registry says, or
+   * as a mark's residue table says */
+  confidence: PD.Select<'registry' | 'yes' | 'no'>(
+    'registry',
+    [
+      ['registry', 'Registry'],
+      ['yes', 'Yes'],
+      ['no', 'No'],
+    ],
+    { isHidden: true },
+  ),
+  /** the id the `structure` field reads, a mark's; empty reads the registry */
+  structureId: PD.Text('', { isHidden: true }),
   levels: PD.Value<readonly string[]>([], { isHidden: true }),
   mark: PD.Select<DomainMark>(
     'backbone',

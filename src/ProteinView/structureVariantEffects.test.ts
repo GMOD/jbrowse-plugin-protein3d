@@ -772,7 +772,7 @@ test('a filter on pLDDT draws nothing on an experimental structure, saying why, 
   const structure = filtered([{ field: 'plddt', gte: 70 }], {
     encoding: { color: { field: 'chain' } },
   })
-  expect(structure.residueTable).toEqual({
+  expect(structure.residueTable).toMatchObject({
     entityId: '2',
     confidence: false,
     placed: { plddt: undefined },
@@ -842,6 +842,15 @@ test('a filter mark on a column that cannot load says why and draws nothing ther
     pending: false,
     failure:
       'The filter on bad draws nothing: Could not fetch Genome track scores for broken: HTTP 500',
+  })
+  const colored: FilterMark = {
+    filter: [{ field: 'residue', gte: 1 }],
+    encoding: { color: { field: 'bad' } },
+  }
+  expect(structure.markTable(colored)).toMatchObject({
+    pending: false,
+    colorFailure: 'Could not fetch Genome track scores for broken: HTTP 500',
+    table: { structureId: structure.structureId },
   })
 })
 

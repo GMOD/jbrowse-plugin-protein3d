@@ -12,6 +12,7 @@ import { OFF_FIELD, colorReader, fieldReader } from './color/proteinColorTheme'
 import { passesPredicate } from './featureFields'
 import { isPlacedField } from './residueFilter'
 
+import type { ReaderContext } from './color/proteinColorTheme'
 import type { FieldPredicate } from './fieldPredicates'
 import type { PlacedValues } from './variantEffects'
 import type { Structure } from 'molstar/lib/mol-model/structure'
@@ -24,6 +25,8 @@ import type { Structure } from 'molstar/lib/mol-model/structure'
 export interface ResidueTable {
   entityId: string
   confidence: boolean
+  /** the id the `structure` color field reads this structure by */
+  structureId?: string
   placed: Readonly<Record<string, PlacedValues<number | string> | undefined>>
 }
 
@@ -54,13 +57,14 @@ async function attachReadFields(
   }
 }
 
-function tableContext(table: ResidueTable, field: string) {
+function tableContext(table: ResidueTable, field: string): ReaderContext {
   return {
     entityId: table.entityId,
     confident: () => table.confidence,
     placed: () => table.placed[field],
     levels: [],
-    mark: 'backbone' as const,
+    structureOf: () => table.structureId,
+    mark: 'backbone',
   }
 }
 

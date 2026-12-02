@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StructureElement } from 'molstar/lib/mol-model/structure'
 import { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
 import { StateSelection } from 'molstar/lib/mol-state'
 import { Color } from 'molstar/lib/mol-util/color'
@@ -7,6 +8,7 @@ import { expect, test } from 'vitest'
 import { colorSettingOf } from '../test_data/colorSetting'
 import { loadCaOnly, loadPocket } from '../test_data/molstarPlugin'
 import { residuesOf } from '../test_data/molstarStructure'
+import { PROTEIN_COLOR_THEME_PROVIDERS } from './color/proteinColorTheme'
 import { viewPresets } from './color/resolve'
 import { registerColorThemes } from './colorThemes'
 import {
@@ -267,6 +269,89 @@ test('a filter mark with no structure draws on every one, waits for its table, a
     expect(notices).toEqual([
       'marks[0] draws nothing on structures[2]: The filter on af draws nothing: HTTP 500',
     ])
+  })
+})
+
+test('a filter mark waits for its structure to load, and says why its color column cannot be read', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const mark: FilterMark = {
+      mark: 'sphere',
+      filter: [{ field: 'residue', lte: 2 }],
+      encoding: { color: { field: 'af' } },
+    }
+    const loading = await syncResidueMarks({
+      plugin,
+      structures: [{ molstarStructures: [], tables: [CONFIDENT] }],
+      marks: [mark],
+      labels: false,
+    })
+    expect(loading.notices).toEqual([])
+    const { structures } = await loadCaOnly(plugin, twoChains)
+    const { notices } = await syncResidueMarks({
+      plugin,
+      structures: [
+        {
+          molstarStructures: structures,
+          tables: [{ ...CONFIDENT, colorFailure: 'HTTP 503' }],
+        },
+      ],
+      marks: [mark],
+      labels: false,
+    })
+    expect(markedResidues(plugin)).toEqual({
+      'marks[0]': ['A:1', 'A:2', 'B:1', 'B:2'],
+    })
+    expect(notices).toEqual([
+      'marks[0] colors by af, which draws grey on the structure: HTTP 503',
+    ])
+  })
+})
+
+test('a filter mark colored by pLDDT paints from its table on a first load, before the view color registers the model', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const { structures } = await loadCaOnly(plugin, twoChains)
+    const structure = structures[0]!
+    await syncResidueMarks({
+      plugin,
+      structures: [{ molstarStructures: structures, tables: [CONFIDENT] }],
+      marks: [
+        {
+          mark: 'sphere',
+          filter: [
+            { field: 'residue', equal: 1 },
+            { field: 'chain', equal: 'A' },
+          ],
+          encoding: { color: { field: 'plddt' } },
+        },
+      ],
+      color: { transform: [], presets: viewPresets(colorSettingOf({})) },
+      labels: false,
+    })
+    const [representation] = plugin.state.data.select(
+      StateSelection.Generators.root
+        .subtree()
+        .withTag(RESIDUE_MARKS_TAG)
+        .withTransformer(
+          StateTransforms.Representation.StructureRepresentation3D,
+        ),
+    )
+    const params = representation?.transform.params?.colorTheme.params
+    const provider = PROTEIN_COLOR_THEME_PROVIDERS.find(
+      p => p.name === 'protein-color-plddt',
+    )
+    const theme = provider?.factory(
+      { structure },
+      { ...provider.defaultValues, ...params },
+    )
+    const l = StructureElement.Location.create(
+      structure,
+      structure.units[0],
+      structure.units[0]?.elements[0],
+    )
+    expect(
+      theme && 'color' in theme ? Color.toHexStyle(theme.color(l, false)) : '',
+    ).toBe('#0053d6')
   })
 })
 

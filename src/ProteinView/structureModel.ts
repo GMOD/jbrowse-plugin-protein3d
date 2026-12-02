@@ -169,6 +169,8 @@ interface ColumnStatus {
   placed?: PlacedValues<number | string>
   message?: string
   severity?: StatusSeverity
+  /** why a placed field cannot be read, for a line that names it otherwise */
+  reason?: string
 }
 
 function filterColumnStatus(
@@ -183,6 +185,7 @@ function filterColumnStatus(
     : {
         ...read,
         pending: false,
+        reason: read.message ?? 'no residue has a value',
         message: `The filter on ${name} draws nothing: ${read.message ?? 'no residue has a value'}`,
       }
 }
@@ -1868,6 +1871,7 @@ const Structure = types
         : {
             entityId: self.mappedEntity?.entityId ?? '',
             confidence: !!self.structureConfidence,
+            structureId: self.structureId,
             placed: Object.fromEntries(
               statuses.map(([name, status]) => [name, status.placed]),
             ),
@@ -1896,15 +1900,21 @@ const Structure = types
       const failure = statuses.find(
         ([name, status]) => tested.includes(name) && status.message,
       )?.[1].message
+      const colorFailure =
+        color === undefined || tested.includes(color)
+          ? undefined
+          : statuses.find(([name]) => name === color)?.[1].reason
       return failure !== undefined
         ? { pending: false, failure }
         : statuses.some(([, status]) => status.pending)
           ? { pending: true }
           : {
               pending: false,
+              ...(colorFailure === undefined ? {} : { colorFailure }),
               table: {
                 entityId: self.mappedEntity?.entityId ?? '',
                 confidence: !!self.structureConfidence,
+                structureId: self.structureId,
                 placed: Object.fromEntries(
                   statuses.map(([name, status]) => [name, status.placed]),
                 ),
