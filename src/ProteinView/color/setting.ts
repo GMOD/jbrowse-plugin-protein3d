@@ -17,6 +17,9 @@ import type {
 } from '../../vendor/jbrowse-color/colorScale'
 import type { FeatureFilter } from '../featureFields'
 
+// No `sum`, though the host has it: a codon's bases each hold their highest
+// overlapping score, so one feature across a codon would add three times and
+// two variants on one base once (review, 2026-12-01).
 export const LOOKUP_OPS = ['mean', 'max', 'min', 'count'] as const
 
 export type LookupOp = (typeof LOOKUP_OPS)[number]

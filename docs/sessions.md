@@ -352,7 +352,9 @@ view.applyFigure({
     ends included), `oneOf`, and on a column `valid`: `false` draws the mapped
     chain's residues the column has no value for, `true` those it has one for.
     `chain` is a string, so it takes `equal` and `oneOf` alone; `residue` and
-    `chain` always have a value, so they refuse `valid`.
+    `chain` always have a value, so they refuse `valid`. A values lookup naming
+    residues, with `{ "field": "hide", "valid": false }`, draws the mapped chain
+    without them, such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes, and `chains` is one
     more test beside them: `chains: ["B"]` with `{ field: "residue", lte: 184 }`
     draws residues 1-184 of B and nothing else.
