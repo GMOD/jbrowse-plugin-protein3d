@@ -32,6 +32,7 @@ test('a structure keeps every field it carries, with its url resolved', () => {
       { pdbId: '1TUP' },
       {
         pdbId: '1YCR',
+        show: false,
         hidden: true,
         mappedEntityId: '2',
         pairwiseAlignment: alignment,
@@ -45,6 +46,7 @@ test('a structure keeps every field it carries, with its url resolved', () => {
     { url: 'https://files.rcsb.org/download/1TUP.cif' },
     {
       url: 'https://files.rcsb.org/download/1YCR.cif',
+      show: false,
       hidden: true,
       mappedEntityId: '2',
       pairwiseAlignment: alignment,
@@ -87,6 +89,7 @@ test('a value the structure model would throw on is dropped by name', () => {
       { pdbId: '1TUP' },
       {
         pdbId: '1YCR',
+        show: 'no',
         hidden: 'yes',
         mappedEntityId: 2,
         pairwiseAlignment: { alns: [{ id: 'transcript', seq: 'MEE' }] },
@@ -95,6 +98,7 @@ test('a value the structure model would throw on is dropped by name', () => {
   })
   expect(requested[1]).toMatchObject({
     url: 'https://files.rcsb.org/download/1YCR.cif',
+    show: undefined,
     hidden: undefined,
     mappedEntityId: undefined,
     pairwiseAlignment: undefined,
@@ -102,6 +106,7 @@ test('a value the structure model would throw on is dropped by name', () => {
   expect(warnings).toEqual([
     '`structures[1].mappedEntityId` is not a string and was ignored',
     '`structures[1].pairwiseAlignment` is not { consensus, alns: [{ id, seq }, { id, seq }] } and was ignored',
+    '`structures[1].show` is not true or false and was ignored',
     '`structures[1].hidden` is not true or false and was ignored',
   ])
 })

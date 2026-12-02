@@ -1287,9 +1287,9 @@ test('focusResidues shows a hidden structure', async () => {
   const parent = twoNumberedStructures()
   settle(parent)
   const [a] = parent.structures
-  a!.setHidden(true)
+  a!.setShow(false)
   await a!.focusResidues({ residues: { start: 95, end: 95 } })
-  expect(a!.hidden).toBe(false)
+  expect(a!.show).toBe(true)
 })
 
 test('focusResidues rejects at once on a structure that failed', async () => {

@@ -43,7 +43,7 @@ interface ProteinViewStructure {
   clickedStructureRanges?: { start: number; end: number }[]
   residueNumber?: (pos: number) => number
   label?: string
-  hidden?: boolean
+  show?: boolean
   molstarStructures?: unknown[]
   entities?: { entityId: string; seq: string }[]
   mappedEntity?: { entityId: string; chains: string[] }

@@ -1035,11 +1035,13 @@ function stateModelFactory() {
           autorun(() => {
             const plugin = self.molstarPluginContext
             for (const s of self.structures) {
-              const { hidden, molstarStructures: structures } = s
+              const { show, molstarStructures: structures } = s
               if (plugin && structures.length > 0) {
-                setStructuresHidden({ plugin, structures, hidden }).catch(
-                  reportPluginFailure(self, plugin),
-                )
+                setStructuresHidden({
+                  plugin,
+                  structures,
+                  hidden: !show,
+                }).catch(reportPluginFailure(self, plugin))
               }
             }
           }),
@@ -1302,9 +1304,7 @@ function stateModelFactory() {
         const exons = self.structures.find(
           s => s.transcriptExons,
         )?.transcriptExons
-        const shown = self.structures.filter(
-          s => s.loadedToMolstar && !s.hidden,
-        )
+        const shown = self.structures.filter(s => s.loadedToMolstar && s.show)
         return painted?.kind === 'field'
           ? colorKeyOf(painted, {
               noValue:

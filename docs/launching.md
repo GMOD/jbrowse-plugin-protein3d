@@ -207,7 +207,7 @@ structure list are checked (a dataset's structure, else the AlphaFold model,
 first, so the rest are placed on it; a short fragment opens on its own). Each
 entry takes `url`, `data`, `uniprotId`, `pdbId` or `datasetId`, and may carry
 its own `initialTranscriptResidues`, `initialResidues` or `initialSelection`, a
-`mappedEntityId`, a `pairwiseAlignment`, `hidden`, and a `feature` and
+`mappedEntityId`, a `pairwiseAlignment`, `show`, and a `feature` and
 `userProvidedTranscriptSequence` of its own where the launch-wide ones do not
 apply. Those same keys written on the launch are the one-structure shorthand;
 beside `structures` a source or a selection written there applies to no
@@ -337,7 +337,7 @@ spec entry or from code.
 | `mappedEntityId`                 | No       | mmCIF entity id the transcript maps to; chosen by alignment when absent                                                                                                                                                                                       |
 | `pairwiseAlignment`              | No       | `{ consensus, alns: [{ id, seq }, { id, seq }] }`, transcript row first, used as given                                                                                                                                                                        |
 | `alignmentImported`              | No       | Whether `pairwiseAlignment` is used exactly as given; true when one is present                                                                                                                                                                                |
-| `hidden`                         | No       | Leave the structure out of the 3D canvas; it stays mapped and superposed                                                                                                                                                                                      |
+| `show`                           | No       | `false` leaves the structure out of the 3D canvas; it stays mapped and superposed. 2.x's `hidden: true` lifts to `show: false`                                                                                                                                |
 | `assembly`                       | No       | Assembly id to build (default: the first), or `deposited` for every chain in the file                                                                                                                                                                         |
 | `chains`                         | No       | Author chain ids to draw, such as `["B"]`, stored as a `chain` predicate of `filter`; see [sessions](sessions.md#structure-properties)                                                                                                                        |
 | `filter`                         | No       | Which residues to draw, as field predicates; see [sessions](sessions.md#structure-properties)                                                                                                                                                                 |
@@ -637,11 +637,11 @@ removes, where an alternative exon lands, whether an exon matches a domain.
 Each entry of `structures` is one structure: a source (`url`, `data`,
 `uniprotId`, `alphaFoldComplexId`, `pdbId` or `datasetId`) and, optionally,
 `initialTranscriptResidues`, `initialResidues`, `initialSelection`,
-`mappedEntityId`, `pairwiseAlignment`, `alignmentImported`, `hidden`,
-`assembly`, `chains`, `filter` and `fileName`, the name that labels a structure
-given as `data` (beside any other source it is ignored, with a warning).
-`feature`, `userProvidedTranscriptSequence` and `connectedViewId` written on the
-launch are the defaults every entry shares, and an entry may carry its own.
+`mappedEntityId`, `pairwiseAlignment`, `alignmentImported`, `show`, `assembly`,
+`chains`, `filter` and `fileName`, the name that labels a structure given as
+`data` (beside any other source it is ignored, with a warning). `feature`,
+`userProvidedTranscriptSequence` and `connectedViewId` written on the launch are
+the defaults every entry shares, and an entry may carry its own.
 
 Written on the launch itself, the per-structure keys describe its one structure.
 Beside `structures` they apply to no structure, so the launch reports each by
@@ -875,7 +875,7 @@ return view.report
       "pdbId": "1tup",
       "uniprotId": "P04637",
       "transcript": "ENST00000269305.9",
-      "hidden": false,
+      "show": true,
       "loading": false,
       "mapping": {
         "entityId": "3",

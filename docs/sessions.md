@@ -515,3 +515,7 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
     drops it with a warning, and `applyFigure` refuses it by name.
   - A `label` beside a `text` mark, or one that is not text, is refused by name
     with the text mark's spelling.
+- A structure's `hidden: true` becomes `show: false`, as `surface.show` is. A
+  saved session, a launch and `addStructure` lift it, and a saved session writes
+  `show` only when it is `false`. `view.report` and `structure.report` carry
+  `show` in place of `hidden`, and the action is `setShow`.

@@ -328,10 +328,11 @@ const Structure = types
     alignmentImported: types.optional(types.boolean, false),
     /**
      * #property
-     * Left out of the 3D canvas. Mapping, superposition and the header row
-     * carry on, so showing it again needs no reload.
+     * Drawn in the 3D canvas, as `surface.show` is; `false` leaves it out, and
+     * mapping, superposition and the header row carry on, so showing it again
+     * needs no reload. A 2.x `hidden: true` lifts to `show: false`.
      */
-    hidden: types.optional(types.boolean, false),
+    show: types.optional(types.boolean, true),
     /**
      * #property
      * What Mol* builds from the file: absent for the entry's first biological
@@ -782,8 +783,8 @@ const Structure = types
     /**
      * #action
      */
-    setHidden(hidden: boolean) {
-      self.hidden = hidden
+    setShow(show: boolean) {
+      self.show = show
     },
     /**
      * #action
@@ -2263,7 +2264,7 @@ const Structure = types
       const runs = self.resolveSelection(target) ?? []
       self.parentView.clearSelection()
       self.setClickedStructureRanges(runs)
-      self.setHidden(false)
+      self.setShow(true)
       const first = runs[0]
       const last = runs.at(-1)
       const plugin = self.molstarPluginContext
@@ -2471,7 +2472,7 @@ const Structure = types
 // or getType(node).create() skips this; apply specs through the view's array.
 const StructureFromSpec = types.snapshotProcessor(Structure, {
   preProcessor(spec: ProteinStructureSpec) {
-    const { pdbId, uniprotId, ...rest } = liftChains(spec)
+    const { pdbId, uniprotId, hidden, show, ...rest } = liftChains(spec)
     const url = resolveStructureUrl({ ...rest, uniprotId, pdbId })
     return {
       ...rest,
@@ -2480,7 +2481,11 @@ const StructureFromSpec = types.snapshotProcessor(Structure, {
         uniprotId ?? (url ? getUniprotIdFromAlphaFoldTarget(url) : undefined),
       alignmentImported:
         rest.alignmentImported ?? rest.pairwiseAlignment !== undefined,
+      show: show ?? hidden !== true,
     }
+  },
+  postProcessor({ show, ...snapshot }) {
+    return show ? snapshot : { ...snapshot, show }
   },
 })
 

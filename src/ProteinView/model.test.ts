@@ -88,6 +88,31 @@ test('removing a structure leaves the others as they were', () => {
   expect(view.superposedCount).toBe(0)
 })
 
+test('a 2.x hidden structure loads and adds as show: false, and a snapshot writes show only when it is false', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', hidden: true }, { url: 'b.cif' }],
+  })
+  view.addStructure({ url: 'c.cif', hidden: true })
+  view.addStructure({ url: 'd.cif', show: false, hidden: false })
+  expect(view.structures.map(s => s.show)).toEqual([false, true, false, false])
+  const snapshot = getSnapshot(view)
+  expect(snapshot.structures.map(s => Object.hasOwn(s, 'show'))).toEqual([
+    true,
+    false,
+    true,
+    true,
+  ])
+  expect(snapshot.structures.some(s => Object.hasOwn(s, 'hidden'))).toBe(false)
+  expect(getSnapshot(ProteinView.create(snapshot))).toEqual(snapshot)
+  expect(view.report.structures.map(s => s.show)).toEqual([
+    false,
+    true,
+    false,
+    false,
+  ])
+})
+
 // The removal settles after the action has returned, so reporting its failure
 // by writing to `self` throws inside MST where nothing catches it.
 test('a removal that fails reports through the notice action', async () => {

@@ -57,7 +57,10 @@ export interface ProteinStructureSpec {
   alignmentImported?: boolean
   // mmCIF entity id the transcript maps to; chosen by alignment when absent
   mappedEntityId?: string
-  // drawn in Mol* or not; a hidden structure stays mapped and superposed
+  // drawn in Mol* or not, as `surface.show` is; a structure left out stays
+  // mapped and superposed. Absent draws it
+  show?: boolean
+  // the 2.x spelling of `show: false`, which the view lifts
   hidden?: boolean
   // what Mol* builds: absent for the first biological assembly, an assembly id
   // ('2') for another, or 'deposited' for every chain the file holds
