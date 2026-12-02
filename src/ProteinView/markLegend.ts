@@ -13,9 +13,9 @@ function entryName(mark: ResidueMark) {
  * One key entry for each distinct `name` among the marks' constant colors,
  * in the order the marks list them, with the color of the first mark that
  * has the name, as a scale's `names` name its colors. A mark colored by a
- * field has a key of its own, titled by its `legend`. Not
- * `encoding.color.legend.title`: in the host that heads a key section, which
- * a constant color does not draw (tried and reverted, 2026-12-02).
+ * field has a key of its own, titled by its `legend`. The name is not
+ * `encoding.color.legend.title`, which in the host heads a key section a
+ * constant color does not draw.
  */
 export function markLegend(marks: readonly ResidueMark[] | undefined) {
   const entries = new Map<string, ColorKeyEntry>()

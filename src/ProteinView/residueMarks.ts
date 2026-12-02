@@ -460,11 +460,8 @@ export function syncResidueMarks({
           )
         }
       } else {
-        // Marks stay on the view with a `structure` index rather than under
-        // `structures[i]`: the common call, applyFigure({ marks: [{ site:
-        // 'A:248', mark: 'sphere' }] }) on a one-structure view, would grow
-        // to drop an index only multi-structure figures write (declined,
-        // 2026-12-02).
+        // Marks stay on the view with a `structure` index, not under
+        // `structures[i]`, so a one-structure figure writes no index at all.
         const models = structures[mark.structure ?? 0]?.molstarStructures ?? []
         const site = parseSite(mark.site)
         const first = models[0]
