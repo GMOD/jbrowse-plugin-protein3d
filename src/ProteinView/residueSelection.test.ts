@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
-import { parseStructure } from '../test_data/molstarStructure'
-import { residuesPassing } from './residueSelection'
+import { parseMmcif, parseStructure } from '../test_data/molstarStructure'
+import { residueColorValues, residuesPassing } from './residueSelection'
 
 import type { FieldPredicate } from './fieldPredicates'
 import type { ResidueTable } from './residueSelection'
@@ -189,4 +189,53 @@ test('secondary structure reads what the color reads: a polymer residue a type, 
     },
   ])
   expect(typed).toEqual(await passing([{ field: 'chain', oneOf: ['A', 'B'] }]))
+})
+
+// three alanines whose N and CA carry different B-factors: the cartoon colors
+// each by its CA, the trace atom
+const backboneB = [
+  [29, 31],
+  [31, 29],
+  [10, 10],
+]
+const nAndCa = await parseMmcif(`data_NCA
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_comp_id
+_atom_site.label_asym_id
+_atom_site.label_entity_id
+_atom_site.label_seq_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.auth_seq_id
+_atom_site.auth_asym_id
+_atom_site.pdbx_PDB_model_num
+_atom_site.B_iso_or_equiv
+${backboneB
+  .flatMap(([n, ca], i) => [
+    `ATOM ${2 * i + 1} N N ALA A 1 ${i + 1} ${3.8 * i} 1.0 0.0 ${i + 1} A 1 ${n}`,
+    `ATOM ${2 * i + 2} C CA ALA A 1 ${i + 1} ${3.8 * i + 1.2} 0.0 0.0 ${i + 1} A 1 ${ca}`,
+  ])
+  .join('\n')}
+`)
+
+test('a per-atom field reads the trace atom the cartoon colors by, in the filter and in a mark’s scale', async () => {
+  const keys = await residuesPassing(
+    nAndCa,
+    [{ field: 'bFactor', lt: 30 }],
+    CONFIDENT,
+  )
+  expect(labelsOf(nAndCa, keys)).toEqual(['A:2', 'A:3'])
+  const all = await residuesPassing(
+    nAndCa,
+    [{ field: 'chain', equal: 'A' }],
+    CONFIDENT,
+  )
+  expect(
+    (await residueColorValues(nAndCa, all, 'bFactor', CONFIDENT)).numbers,
+  ).toEqual([31, 29, 10])
 })

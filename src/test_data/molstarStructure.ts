@@ -164,7 +164,12 @@ export function residuesOf(structures: readonly (Structure | undefined)[]) {
  * into one view do.
  */
 export async function parseStructure(chains: TestChain[]) {
-  const parsed = await CIF.parseText(caOnlyMmcif(chains)).run()
+  return parseMmcif(caOnlyMmcif(chains))
+}
+
+/** A Mol* Structure parsed from mmCIF text, without a plugin. */
+export async function parseMmcif(text: string) {
+  const parsed = await CIF.parseText(text).run()
   if (parsed.isError) {
     throw new Error(parsed.message)
   }

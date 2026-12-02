@@ -64,8 +64,10 @@ function tableContext(table: ResidueTable, field: string) {
   }
 }
 
-// each residue of the structure once, its first atom at `l`; an assembly's
-// copies of a chain share their residues
+// each residue of the structure once, at its trace atom (CA, or a nucleic
+// acid's), the atom a cartoon colors the residue by, so a per-atom field such
+// as bFactor reads what the color shows; a residue with no trace atom, a
+// ligand, at its first. An assembly's copies of a chain share their residues
 function forEachResidue(
   structure: Structure,
   visit: (l: StructureElement.Location, residue: number) => void,
@@ -76,12 +78,15 @@ function forEachResidue(
     if (Unit.isAtomic(unit) && !read.has(unit.invariantId)) {
       read.add(unit.invariantId)
       l.unit = unit
+      const traces =
+        unit.model.atomicHierarchy.derived.residue.traceElementIndex
       let previous: number | undefined
       OrderedSet.forEach(unit.elements, element => {
         const residue = unit.residueIndex[element]
         if (residue !== undefined && residue !== previous) {
           previous = residue
-          l.element = element
+          const trace = traces[residue]
+          l.element = trace === undefined || trace === -1 ? element : trace
           visit(l, residue)
         }
       })
