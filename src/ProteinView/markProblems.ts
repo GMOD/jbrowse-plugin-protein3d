@@ -387,10 +387,13 @@ function liftedSurfaceProblems(surface: Record<string, unknown>) {
   return [
     ...unreadMembers(
       surface,
-      ['encoding'],
+      ['show', 'encoding'],
       'surface',
-      'a member of a surface, which takes an encoding',
+      'a member of a surface, which takes show and an encoding',
     ),
+    ...(surface.show === undefined || typeof surface.show === 'boolean'
+      ? []
+      : [`surface.show is true or false, not ${shown(surface.show)}`]),
     ...(surface.encoding === undefined
       ? []
       : surfaceEncodingProblems(surface.encoding)),

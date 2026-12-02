@@ -899,7 +899,7 @@ test('a surface member the view does not read is refused by name', () => {
       surface: { colour: 'red', encoding: { fill: {}, opacity: { alpha: 1 } } },
     })
   }).toThrow(
-    'surface.colour is not a member of a surface, which takes an encoding; surface.encoding.fill is not a channel of a surface, which reads opacity; surface.encoding.opacity.alpha is not a member of an opacity, which takes a value; surface.encoding.opacity.value is a number from 0 to 1, not undefined',
+    'surface.colour is not a member of a surface, which takes show and an encoding; surface.encoding.fill is not a channel of a surface, which reads opacity; surface.encoding.opacity.alpha is not a member of an opacity, which takes a value; surface.encoding.opacity.value is a number from 0 to 1, not undefined',
   )
 })
 

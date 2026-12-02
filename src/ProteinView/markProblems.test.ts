@@ -8,6 +8,7 @@ import {
   markProblems,
   surfaceProblems,
 } from './markProblems'
+import { drawnSurface } from './surface'
 
 test('a partner chain drawn as its own cartoon passes', () => {
   expect(
@@ -318,11 +319,28 @@ test('a 1.x surface opacity lifts, keeping the members beside it for the check t
   ).toThrow('surface.bogus is not a member of a surface')
 })
 
+test('a surface turned off with show keeps its settings, and show is a boolean', () => {
+  const surface = { show: false, encoding: { opacity: { value: 0.2 } } }
+  expect(surfaceProblems(surface)).toEqual([])
+  expect(drawnSurface(surface)).toBeUndefined()
+  expect(drawnSurface({ ...surface, show: true })).toEqual({
+    ...surface,
+    show: true,
+  })
+  expect(liftSurface({ show: false, opacity: 0.5 })).toEqual({
+    show: false,
+    encoding: { opacity: { value: 0.5 } },
+  })
+  expect(surfaceProblems({ show: 'no' })).toEqual([
+    'surface.show is true or false, not "no"',
+  ])
+})
+
 test('a surface that writes an encoding is not lifted, and its opacity is refused beside it', () => {
   const surface = { opacity: 0.5, encoding: { opacity: { value: 0.2 } } }
   expect(liftSurface(surface)).toBe(surface)
   expect(surfaceProblems(surface)).toEqual([
-    'surface.opacity is not a member of a surface, which takes an encoding',
+    'surface.opacity is not a member of a surface, which takes show and an encoding',
   ])
 })
 

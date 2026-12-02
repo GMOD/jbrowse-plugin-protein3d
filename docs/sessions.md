@@ -221,7 +221,9 @@ structure as a figure without a serialized transcript:
   `indels: { encoding: { opacity: { value: 0 } } }`. A 1.x `{ "opacity": 0.55 }`
   still loads and becomes that, but not beside an `encoding`, where `opacity` is
   refused like any member the surface does not read, by name; a 1.x opacity
-  outside 0 to 1 is reported as `surface.opacity`.
+  outside 0 to 1 is reported as `surface.opacity`. `show: false` draws no
+  surface and keeps its settings, as a host display turns off a part; leaving
+  `surface` unset draws none too.
 - `silhouettes`: outlines around every object.
 - `occlusion`: ambient occlusion, which darkens crevices and folds so a cartoon
   reads as depth; with `silhouettes`, Mol\*'s illustrative look.
