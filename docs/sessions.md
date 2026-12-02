@@ -310,9 +310,10 @@ structure as a figure without a serialized transcript:
   - The value is a number above 0 and at most 10, and a bare number,
     `"size": 0.5`, is the host's shorthand for it, stored as `{ value }`. A bare
     color string is not: the host reads a bare string as a field. Another value,
-    or a member of `size` other than `value`, is refused by name. A mark reads
-    `color`, `size` and, on a text mark, `text`, so `strokeWidth`, `opacity` or
-    any other channel is refused by name.
+    or a member of `size` other than `value`, is refused by name. A value above
+    3, likely written as px, draws and adds a line to the banner saying it is a
+    multiple. A mark reads `color`, `size` and, on a text mark, `text`, so
+    `strokeWidth`, `opacity` or any other channel is refused by name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same

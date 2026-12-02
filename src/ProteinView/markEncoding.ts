@@ -52,6 +52,37 @@ export function isThickness(value: unknown): value is number {
   )
 }
 
+// a host display's px reads thin up to here, where a multiple draws thick
+const PX_LIKE_THICKNESS = 3
+
+function thickNotice(where: string, channel: ThicknessChannel | undefined) {
+  const value = channel?.value
+  return value !== undefined && value > PX_LIKE_THICKNESS
+    ? [
+        `${where} is ${value}, a multiple of the default thickness, not px as a host display's is: it draws ${value} times as thick`,
+      ]
+    : []
+}
+
+/** A line for each mark `size` and distance `strokeWidth` above 3, which
+ * reads as px on a host display and draws that many times as thick here. */
+export function thicknessNotices(
+  marks: readonly { encoding?: { size?: ThicknessChannel } }[] = [],
+  distances: readonly { encoding?: LineEncoding }[] = [],
+) {
+  return [
+    ...marks.flatMap((mark, i) =>
+      thickNotice(`marks[${i}].encoding.size.value`, mark.encoding?.size),
+    ),
+    ...distances.flatMap((distance, i) =>
+      thickNotice(
+        `distances[${i}].encoding.strokeWidth.value`,
+        distance.encoding?.strokeWidth,
+      ),
+    ),
+  ]
+}
+
 export function encodedColor(
   encoding: { color?: { value?: string } } | undefined,
   fallback: string,

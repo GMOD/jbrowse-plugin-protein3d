@@ -34,6 +34,7 @@ import { applyFigureStyle } from './figureStyle'
 import { makeSelectionFramer, structuresSettled } from './frameSelection'
 import loadMolstar from './loadMolstar'
 import { makeLociChannel } from './lociChannel'
+import { thicknessNotices } from './markEncoding'
 import { markLegend } from './markLegend'
 import {
   checkedFigureChange,
@@ -1190,6 +1191,7 @@ function stateModelFactory() {
           ...self.notices,
           ...[
             ...colorNotices(self.colorSetting, self.colorPresets),
+            ...thicknessNotices(self.marks, self.distances),
             ...self.figureNotices.marks,
             ...self.figureNotices.distances,
           ].filter(n => !self.dismissedFigureNotices.includes(n)),

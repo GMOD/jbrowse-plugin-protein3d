@@ -171,6 +171,23 @@ test("a figure notice goes with the sync that no longer finds it, beside the vie
   ])
 })
 
+test('a size or strokeWidth above 3 notes that it is a multiple of the default thickness, not px', () => {
+  const view = makeView()
+  view.applyFigure({
+    marks: [
+      { site: 'A:1', encoding: { size: { value: 3 } } },
+      { site: 'A:2', encoding: { size: { value: 4 } } },
+    ],
+    distances: [
+      { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 8 } } },
+    ],
+  })
+  expect(view.report.notices).toEqual([
+    "marks[1].encoding.size.value is 4, a multiple of the default thickness, not px as a host display's is: it draws 4 times as thick",
+    "distances[0].encoding.strokeWidth.value is 8, a multiple of the default thickness, not px as a host display's is: it draws 8 times as thick",
+  ])
+})
+
 test('a dismissed figure notice stays dismissed until the figure changes', () => {
   const view = makeView()
   const line = 'mark A:999 is not in the structure'
