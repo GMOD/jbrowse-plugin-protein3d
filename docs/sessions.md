@@ -172,7 +172,11 @@ A session can fix everything a structure figure needs.
 {
   "type": "ProteinView",
   "structures": [
-    { "pdbId": "9s9o", "chains": ["A"], "feature": {/* transcript */} },
+    {
+      "pdbId": "9s9o",
+      "filter": [{ "field": "chain", "oneOf": ["A"] }],
+      "feature": {/* transcript */},
+    },
   ],
   "camera": {
     "position": [74.7, 116.7, -65.4],

@@ -44,7 +44,7 @@ const figures = {
     type: 'ProteinView',
     structures: [{ pdbId: '1TUP', initialResidues: { start: 248, end: 248 } }],
     transcriptId: 'NM_000546.6',
-    color: { field: 'mappedChain' },
+    encoding: { color: { field: 'mappedChain' } },
     connectedView: tp53,
   },
   // Sickle haemoglobin: Val6 of each beta chain drawn as spheres and named,
@@ -53,7 +53,7 @@ const figures = {
     type: 'ProteinView',
     structures: [{ pdbId: '2HBS' }],
     transcriptId: 'NM_000518.5',
-    color: { field: 'mappedChain' },
+    encoding: { color: { field: 'mappedChain' } },
     marks: [
       {
         site: 'B:6',
