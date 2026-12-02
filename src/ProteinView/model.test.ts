@@ -765,7 +765,9 @@ test('a structure filters on a lookup column of the view’s color setting', () 
       type: 'ProteinView',
       structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
     }),
-  ).toThrow('structures[0].filter[0].field is residue or chain, not "af"')
+  ).toThrow(
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+  )
 })
 
 test('a menu choice the view refuses goes to the session’s notifications, and leaves the color alone', () => {
@@ -777,7 +779,7 @@ test('a menu choice the view refuses goes to the session’s notifications, and 
   })
   view.chooseColor({ encoding: { color: { field: 'chain' } }, transform: [] })
   expect(notifyError).toHaveBeenCalledWith(
-    'structures[0].filter[0].field is residue or chain, not "af"',
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
     expect.any(Error),
   )
   expect(view.encoding.color?.field).toBe('af')
@@ -820,7 +822,9 @@ test('a color that drops a column a structure’s filter tests is refused', () =
   })
   expect(() => {
     view.setColor({ encoding: { color: { field: 'chain' } } })
-  }).toThrow('structures[0].filter[0].field is residue or chain, not "af"')
+  }).toThrow(
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+  )
   view.setColor({
     transform: [AF_LOOKUP],
     encoding: { color: { field: 'af' } },

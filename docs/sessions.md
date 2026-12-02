@@ -348,27 +348,49 @@ view.applyFigure({
   allele frameshifts after residue 184, so
   `{ "pdbId": "6meo", "chains": ["B"], "filter": [{ "field": "residue", "lte": 184 }] }`
   draws what the truncation leaves, beside a structure of the whole receptor.
-  - Fields: `residue`, the author residue number (`auth_seq_id`) a paper cites
-    and `marks` address, `chain`, the author chain id (`auth_asym_id`) `chains`
-    lists, and any column a `lookup` step in the view's `transform` makes, such
-    as `{ "field": "af", "gte": 0.01 }`, including the column `alphaMissense` or
-    `clinvarPathogenicCount` becomes when the color names it. The color's
-    protein fields, such as `plddt`, are not filter fields (see
-    [per-residue values](per-residue-values.md#filter-a-structure-by-a-column)).
-    A column filters the mapped chain's residues once its values arrive, and a
-    residue it has no value for is not drawn. A column that cannot load, because
-    its track fails or places nothing, fails closed: the structure draws
+  - Fields: the view's residue table, which the color reads too, so a filter and
+    the color never disagree on a residue's value:
+    - `residue`, the author residue number (`auth_seq_id`) a paper cites and
+      `marks` address, and `chain`, the author chain id (`auth_asym_id`)
+      `chains` lists;
+    - the residue's own properties, on every chain: `plddt`, `bFactor`,
+      `hydrophobicity`, `residueName`, `secondaryStructure` and `moleculeType`,
+      valued as the color reads them (`alphaHelix`, `betaStrand`, ...,
+      `protein`, `ligand`, ...), and `mappedChain` (`mapped`, `ligand` or
+      `other`);
+    - `exon`, the number of the exon a mapped residue's codon is in, as the exon
+      color numbers it;
+    - any column a `lookup` step in the view's `transform` makes, such as
+      `{ "field": "af", "gte": 0.01 }`, including the column `alphaMissense` or
+      `clinvarPathogenicCount` becomes when the color names it.
+
+    `structure` and `alignmentDomain` are color fields alone and are refused: a
+    structure's filter reads its own residues, and the alignment's domains have
+    no value a predicate could name. `residue` and `chain` narrow the structure
+    as it loads; every other field narrows it once its values are known, so the
+    structure draws what the rest admit until then. A residue the field says
+    nothing about passes no predicate: a ligand under `hydrophobicity`, or
+    another chain under `exon` or a column, which place values on the mapped
+    chain alone. A field that cannot be read fails closed: the structure draws
     nothing, since showing what the filter asks to hide is the worse error, and
-    the structure's row in the view header names the column and the reason.
+    the structure's row in the view header names the field and the reason, such
+    as a column whose track fails or places nothing, or `plddt` on an
+    experimental structure (see
+    [per-residue values](per-residue-values.md#filter-a-structure-by-the-residue-table)).
+
   - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
-    ends included), `oneOf`, and on a column `valid`: `false` draws the mapped
-    chain's residues the column has no value for, `true` those it has one for.
-    `chain` is a string, so it takes `equal` and `oneOf` alone. `valid` is
-    refused where it would not ask what it seems to: on `residue` and `chain`,
-    which are never missing, on a values column with a `default`, which fills
-    every residue, and on a `count` or `distinct`, which reads 0 where nothing
-    falls, so only a residue outside the alignment lacks a value (test
-    `equal: 0` instead). A values lookup naming residues, with
+    ends included), `oneOf`, and `valid`: `false` draws the residues the field
+    describes but gives no value, `true` those it gives one. A field of names
+    (`chain`, `residueName`, `secondaryStructure`, `moleculeType`,
+    `mappedChain`) takes `equal` and `oneOf` alone. `valid` is refused where it
+    would not ask what it seems to: on `residue`, `chain`, `residueName`,
+    `secondaryStructure`, `moleculeType` and `mappedChain`, which are never
+    missing where they say anything, on a values column with a `default`, which
+    fills every residue, and on a `count` or `distinct`, which reads 0 where
+    nothing falls, so only a residue outside the alignment lacks a value (test
+    `equal: 0` instead). It reads on `plddt`, `bFactor`, `hydrophobicity` (an
+    unknown residue has none), `exon` (a residue off the alignment has none) and
+    the other columns. A values lookup naming residues, with
     `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
     such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes, and `chains` is one
@@ -382,6 +404,8 @@ view.applyFigure({
     above its last residue, so an `lte` bound leaves the ligand out too.
   - A filter that does not read is refused with the reason, naming the structure
     and the predicate. So is a predicate on a column the view has no lookup for.
+  - An AlphaFold model drawn without its low-confidence residues:
+    `{ "uniprotId": "P04637", "filter": [{ "field": "plddt", "gte": 70 }] }`.
 
 ### Labels
 

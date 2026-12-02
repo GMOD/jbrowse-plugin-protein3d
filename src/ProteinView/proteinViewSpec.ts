@@ -63,8 +63,9 @@ export interface ProteinStructureSpec {
   assembly?: string
   // author chain ids to draw, the rest left out; absent draws every chain
   chains?: string[]
-  // which residues of those chains to draw, as a list of field predicates on
-  // `residue` (auth_seq_id) and `chain` (auth_asym_id). A residue draws only
+  // which residues of those chains to draw, as a list of field predicates
+  // over the residue table: `residue` (auth_seq_id), `chain` (auth_asym_id),
+  // the residue's own properties and the lookup columns. A residue draws only
   // where every predicate holds and `chains` keeps its chain; absent draws
   // every residue
   filter?: StructureFilter

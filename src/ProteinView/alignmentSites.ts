@@ -18,7 +18,7 @@ import { serialPerPlugin } from './serialPerPlugin'
 import { SITES_TAG, drawnUnder, structureRootCell } from './structureCells'
 
 import type { ResolvedColor } from './color/resolve'
-import type { ColumnResidues, StructureFilter } from './residueFilter'
+import type { StructureFilter } from './residueFilter'
 import type { PlacedValues } from './variantEffects'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
@@ -51,7 +51,8 @@ async function drawSiteSticks({
     chains?: readonly string[]
     /** which of those residues are drawn, when it draws part of a chain */
     filter?: StructureFilter
-    columns?: ColumnResidues
+    /** the residues its filter passes per residue, once known */
+    residueKeys?: ReadonlySet<number>
   }[]
 }) {
   const molstar = await loadMolstar()
@@ -74,7 +75,7 @@ async function drawSiteSticks({
     levels,
     chains,
     filter,
-    columns,
+    residueKeys,
   } of structures) {
     const root = structureRootCell(plugin, molstar, molstarStructure)
     if (!root) {
@@ -100,7 +101,7 @@ async function drawSiteSticks({
     const { chainTest, residueTest } = drawnTests(MS, {
       chains,
       filter,
-      columns,
+      residueKeys,
     })
     const isSite = MS.core.set.has([
       MS.set(...labelSeqIds),

@@ -109,6 +109,12 @@ export function isProteinField(field: unknown): field is ProteinField {
   return typeof field === 'string' && Object.hasOwn(PROTEIN_FIELDS, field)
 }
 
+/** The fields the color reads off the residues itself: the menu's, and the
+ * author residue number, which a launch or a session names. */
+export function isColorField(field: unknown) {
+  return isProteinField(field) || field === 'residue'
+}
+
 /**
  * Each field's preset in the host's form: the scale it paints through while
  * `scale.type` is unset, and the members that scale and its key read while
@@ -216,4 +222,5 @@ export const PROTEIN_FIELD_PRESETS = {
     legend: { title: 'Domains from the alignment' },
   },
   exon: { scale: { type: 'ordinal' }, legend: { title: 'Exon' } },
+  residue: { scale: { type: 'linear' }, legend: { title: 'Residue number' } },
 } as const satisfies FieldPresets & Record<ProteinField, unknown>

@@ -66,7 +66,7 @@ import {
   navigateToProteinPosition,
   structureRangesToGenomeRegions,
 } from './proteinToGenomeMapping'
-import { columnPredicates, residuesPassingColumns } from './residueFilter'
+import { filterColumns, isPlacedField, tablePredicates } from './residueFilter'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import { residueValuesStatus } from './residueValuesStatus'
 import {
@@ -105,6 +105,7 @@ import type {
 import type { ProteinStructureSpec } from './proteinViewSpec'
 import type { StructureFilter } from './residueFilter'
 import type { SelectionTarget } from './residueRanges'
+import type { ResidueTable } from './residueSelection'
 import type { ResidueMark } from './sessionHighlights'
 import type { SuperpositionOutcome } from './superpositionOutcome'
 import type {
@@ -202,6 +203,11 @@ export interface ParentProteinView {
 const NO_REGIONS: IRegion[] = []
 
 const NO_RESIDUES: ResidueIdsByEntity = new Map()
+
+const NO_RESIDUE_KEYS: ReadonlyMap<
+  MolstarStructure,
+  ReadonlySet<number>
+> = new Map()
 
 const NO_VARIANT_EFFECTS: Readonly<Record<string, VariantEffectState>> = {}
 
@@ -332,10 +338,12 @@ const Structure = types
     chains: types.frozen<string[] | undefined>(),
     /**
      * #property
-     * Which residues of those chains are drawn, as field predicates on
-     * `residue` (`auth_seq_id`) and `chain` (`auth_asym_id`): CCR5's Δ32
-     * allele is `[{ field: 'residue', lte: 184 }]`. The rest stay loaded,
-     * mapped and highlighted but are not drawn. Absent draws every residue.
+     * Which residues of those chains are drawn, as field predicates over the
+     * residue table the color reads too (see residueFilter): CCR5's Δ32
+     * allele is `[{ field: 'residue', lte: 184 }]`, an AlphaFold model
+     * without its low-confidence residues `[{ field: 'plddt', gte: 70 }]`.
+     * The rest stay loaded, mapped and highlighted but are not drawn. Absent
+     * draws every residue.
      */
     filter: types.frozen<StructureFilter | undefined>(),
   })
@@ -435,6 +443,13 @@ const Structure = types
      * The residues the load's representations draw, by entity
      */
     drawnResidueIds: NO_RESIDUES,
+    /**
+     * #volatile
+     * Mol*'s residue indices of the residues the filter passes, by Mol*
+     * structure, once the fields it reads per residue are known; highlights
+     * and the alignment sites keep to them
+     */
+    filterResidueKeys: NO_RESIDUE_KEYS,
     /**
      * #volatile
      * The biological assemblies the loaded entry lists
@@ -571,6 +586,11 @@ const Structure = types
     },
     setDrawnResidueIds(ids: ResidueIdsByEntity) {
       self.drawnResidueIds = ids
+    },
+    setFilterResidueKeys(
+      keys: ReadonlyMap<MolstarStructure, ReadonlySet<number>>,
+    ) {
+      self.filterResidueKeys = keys
     },
     setStructureData(data: StructureData) {
       self.entities = data.entities
@@ -1374,7 +1394,7 @@ const Structure = types
      */
     get readColumns() {
       const { colorSetting } = self.parentView
-      const tested = columnPredicates(self.filter).map(p => p.field)
+      const tested = filterColumns(self.filter)
       return [
         ...new Set([colorColumn(colorSetting)?.name, ...tested].filter(n => n)),
       ].flatMap(name =>
@@ -1733,48 +1753,97 @@ const Structure = types
       )
     },
     /**
-     * #getter
-     * Where each lookup column this structure's filter tests stands, with
-     * its values placed on the mapped entity; a session's values wait for
-     * the alignment until it is ruled out, and then fail closed
+     * #method
+     * Where a field of the residue table stands for a filter that reads it
+     * per residue, with the values a placed field puts on the mapped entity.
+     * A lookup column or an exon waits for its values, and a session's values
+     * for the alignment until it is ruled out; each then fails closed. pLDDT
+     * waits for the load and fails closed on an experimental structure, and
+     * mappedChain waits for the mapped chain. A field of the residue itself
+     * waits only for the structure.
      */
-    get filterColumnStatuses() {
-      const { colorSetting } = self.parentView
+    tableFieldStatus(name: string): ColumnStatus {
+      const mapped = self.mappedEntity !== undefined
+      const column = lookupColumns(self.parentView.colorSetting.transform).find(
+        c => c.name === name,
+      )
+      const exon =
+        name === 'exon'
+          ? exonStatus({
+              exons: self.transcriptExons,
+              byPosition: self.residueExons,
+              entity: self.mappedEntity,
+              transcriptToStructure:
+                self.coordinateMapper?.transcriptToStructure,
+            })
+          : undefined
+      const values =
+        column?.kind === 'values'
+          ? residueValuesStatus({
+              values: valuesByPosition(column.step, name),
+              fallback: column.step.default,
+              alignmentFailure: self.alignmentFailure,
+              entity: self.mappedEntity,
+              transcriptToStructure:
+                self.coordinateMapper?.transcriptToStructure,
+            })
+          : undefined
+      return exon
+        ? filterColumnStatus(
+            name,
+            {
+              pending: !exon.placed && !exon.message && !self.alignmentFailure,
+              placed: exon.placed,
+              message: exon.message ?? self.alignmentFailure,
+            },
+            mapped,
+          )
+        : name === 'plddt'
+          ? self.entities && !self.structureConfidence
+            ? {
+                pending: false,
+                message:
+                  'The filter on plddt draws nothing: this structure is experimental and has no pLDDT',
+              }
+            : { pending: !self.entities }
+          : name === 'mappedChain'
+            ? {
+                pending:
+                  !self.entities ||
+                  (!self.entityChosen && self.alignmentFailure === undefined),
+              }
+            : !isPlacedField(name)
+              ? { pending: false }
+              : !column
+                ? {
+                    pending: false,
+                    message: `The filter tests ${name}, which no lookup gives, so it draws nothing`,
+                  }
+                : filterColumnStatus(
+                    name,
+                    values
+                      ? {
+                          pending: !values.placed && !values.message,
+                          placed: values.placed,
+                          message: values.message,
+                        }
+                      : (self.variantEffectStatuses[name] ?? {
+                          pending: false,
+                        }),
+                    mapped,
+                  )
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
+     * Where each field this structure's filter reads per residue stands; see
+     * tableFieldStatus
+     */
+    get filterFieldStatuses(): Record<string, ColumnStatus> {
       return Object.fromEntries(
-        [...new Set(columnPredicates(self.filter).map(p => p.field))].map(
-          name => {
-            const column = lookupColumns(colorSetting.transform).find(
-              c => c.name === name,
-            )
-            const values =
-              column?.kind === 'values'
-                ? residueValuesStatus({
-                    values: valuesByPosition(column.step, name),
-                    fallback: column.step.default,
-                    alignmentFailure: self.alignmentFailure,
-                    entity: self.mappedEntity,
-                    transcriptToStructure:
-                      self.coordinateMapper?.transcriptToStructure,
-                  })
-                : undefined
-            const status: ColumnStatus = !column
-              ? {
-                  pending: false,
-                  message: `The filter tests ${name}, which no lookup gives, so it draws nothing`,
-                }
-              : filterColumnStatus(
-                  name,
-                  values
-                    ? {
-                        pending: !values.placed && !values.message,
-                        placed: values.placed,
-                        message: values.message,
-                      }
-                    : (self.variantEffectStatuses[name] ?? { pending: false }),
-                  self.mappedEntity !== undefined,
-                )
-            return [name, status]
-          },
+        [...new Set(tablePredicates(self.filter).map(p => p.field))].map(
+          name => [name, self.tableFieldStatus(name)],
         ),
       )
     },
@@ -1782,23 +1851,21 @@ const Structure = types
   .views(self => ({
     /**
      * #getter
-     * The residues of the mapped entity this structure's filter passes over
-     * its lookup columns, undefined while it tests none or a column's values
-     * are on their way
+     * What the fields this structure's filter reads per residue read beside
+     * the structure, undefined while it reads none or one is on its way
      */
-    get filterColumnResidues() {
-      const statuses = Object.values(self.filterColumnStatuses)
-      return statuses.length === 0 || statuses.some(status => status.pending)
+    get residueTable(): ResidueTable | undefined {
+      const statuses = Object.entries(self.filterFieldStatuses)
+      return statuses.length === 0 ||
+        statuses.some(([, status]) => status.pending)
         ? undefined
-        : residuesPassingColumns(
-            self.filter,
-            self.mappedEntity,
-            Object.fromEntries(
-              Object.entries(self.filterColumnStatuses).map(
-                ([name, status]) => [name, status.placed],
-              ),
+        : {
+            entityId: self.mappedEntity?.entityId ?? '',
+            confidence: !!self.structureConfidence,
+            placed: Object.fromEntries(
+              statuses.map(([name, status]) => [name, status.placed]),
             ),
-          )
+          }
     },
     /**
      * #getter
@@ -1823,7 +1890,7 @@ const Structure = types
     get status(): StructureStatus | undefined {
       const { error } = self
       const variantEffects = self.variantEffectStatus
-      const filtered = Object.values(self.filterColumnStatuses).find(
+      const filtered = Object.values(self.filterFieldStatuses).find(
         c => c.message !== undefined,
       )
       return error === undefined

@@ -8,7 +8,7 @@ import {
 } from '../../vendor/jbrowse-color/colorScale'
 import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
-import { PROTEIN_FIELDS, isProteinField } from './presets'
+import { PROTEIN_FIELDS, isColorField, isProteinField } from './presets'
 import {
   LOOKUP_SOURCE_NAMES,
   SOURCE_COLORS,
@@ -578,7 +578,8 @@ function stepColumns(step: unknown) {
 }
 
 const RESERVED_COLUMNS: Record<string, string> = {
-  residue: "which a structure's filter reads as the author residue number",
+  residue:
+    'the author residue number, which the view reads as one of its fields',
   position: 'which keys a lookup by 1-based transcript position',
 }
 
@@ -677,11 +678,11 @@ export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
   return color
     ? [
         ...(field === undefined ||
-        isProteinField(field) ||
+        isColorField(field) ||
         columns.includes(field)
           ? []
           : [
-              `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
+              `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), 'residue', ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
             ]),
         ...hostColorNotices(color, presets),
         ...((color.scale?.type ?? fieldScaleOf(presets, field ?? '')) ===

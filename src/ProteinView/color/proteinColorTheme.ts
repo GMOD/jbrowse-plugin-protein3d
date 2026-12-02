@@ -34,15 +34,30 @@ import { NO_VALUE_CSS, constantPaint, cssPainterOf } from './paint'
 import { PROTEIN_COLOR_THEME } from './themeNames'
 
 import type { DomainMark } from '../alignmentDomains'
+import type { PlacedValues } from '../variantEffects'
 import type { ScalePaint } from './paint'
 import type { Model, Structure } from 'molstar/lib/mol-model/structure'
 import type { ColorTheme } from 'molstar/lib/mol-theme/color'
 import type { ThemeDataContext } from 'molstar/lib/mol-theme/theme'
 
 /** What a reader answers for a location its field says nothing about. */
-const OFF_FIELD = Symbol('off field')
+export const OFF_FIELD = Symbol('off field')
 
-type Reader = (l: StructureElement.Location) => unknown
+export type Reader = (l: StructureElement.Location) => unknown
+
+/**
+ * What a field reads beside the structure: the mapped entity, whether a
+ * model's B-factors are model confidence, the values a placed field (exon, a
+ * lookup column) puts on the mapped entity, and the alignment domains'
+ * accessions and layer.
+ */
+export interface ReaderContext {
+  entityId: string
+  confident: (model: Model) => boolean
+  placed: (model: Model) => PlacedValues<number | string> | undefined
+  levels: readonly string[]
+  mark: DomainMark
+}
 
 // also the fixed grey of a location the field says nothing about, which
 // `invalid` leaves alone
@@ -107,7 +122,7 @@ const bFactorOf: Reader = ({ unit, element }) => {
 
 // An experimental structure's B-factors are no confidence, so a model the
 // view has not registered as carrying pLDDT reads nothing.
-function plddtReader(): Reader {
+function plddtReader(confident: ReaderContext['confident']): Reader {
   let model: Model | undefined
   let plddt: ReadonlyMap<number, number> | undefined
   return l => {
@@ -119,7 +134,7 @@ function plddtReader(): Reader {
       l.unit.model.atomicHierarchy.residueAtomSegments.index[l.element]
     const score =
       (residue === undefined ? undefined : plddt?.get(residue)) ?? bFactorOf(l)
-    return !carriesConfidence(l.unit.model)
+    return !confident(l.unit.model)
       ? OFF_FIELD
       : typeof score !== 'number' || score < 0
         ? undefined
@@ -184,21 +199,22 @@ function mappedChainReader(entityId: string): Reader {
         : 'other'
 }
 
-function placedReader(key: 'color' | 'alignment-sites'): Reader {
+function placedReader(placedOf: ReaderContext['placed']): Reader {
   return l => {
-    const placed = placedValuesOf(key, l.unit.model)
+    const placed = placedOf(l.unit.model)
     return placed?.entityId === StructureProperties.chain.label_entity_id(l)
       ? placed.byLabelSeqId.get(StructureProperties.residue.label_seq_id(l))
       : OFF_FIELD
   }
 }
 
-function alignmentDomainReader(
-  levels: readonly string[],
-  mark: DomainMark,
-): Reader {
-  const domainAt = placedReader('color')
-  const siteAt = placedReader('alignment-sites')
+function alignmentDomainReader({
+  levels,
+  mark,
+  placed,
+}: ReaderContext): Reader {
+  const domainAt = placedReader(placed)
+  const siteAt = placedReader(model => placedValuesOf('alignment-sites', model))
   const indexAt: Reader =
     mark === 'atoms'
       ? l => {
@@ -212,42 +228,69 @@ function alignmentDomainReader(
   }
 }
 
-const exonReader: Reader = l => {
-  const exon = placedReader('color')(l)
-  return typeof exon === 'number' ? String(exon) : exon
+/**
+ * One field's value at a location, the same for the color and for a
+ * structure's or a mark's `filter`, so the two never disagree on a residue.
+ * `OFF_FIELD` where the field says nothing about the location: another chain
+ * under a placed field, a ligand under hydrophobicity.
+ */
+export function fieldReader(
+  field: string,
+  structure: Structure | undefined,
+  context: ReaderContext,
+): Reader {
+  return field === ''
+    ? () => undefined
+    : field === 'residue'
+      ? StructureProperties.residue.auth_seq_id
+      : field === 'plddt'
+        ? plddtReader(context.confident)
+        : field === 'bFactor'
+          ? bFactorOf
+          : field === 'chain'
+            ? StructureProperties.chain.auth_asym_id
+            : field === 'structure'
+              ? ({ unit }) => structureIdOf(unit.model) ?? OFF_FIELD
+              : field === 'residueName'
+                ? StructureProperties.atom.label_comp_id
+                : field === 'moleculeType'
+                  ? ({ unit, element }) =>
+                      MOLECULE_TYPES[getElementMoleculeType(unit, element)] ??
+                      'unknown'
+                  : field === 'secondaryStructure'
+                    ? secondaryStructureReader(structure)
+                    : field === 'hydrophobicity'
+                      ? hydrophobicityOf
+                      : field === 'mappedChain'
+                        ? mappedChainReader(context.entityId)
+                        : field === 'alignmentDomain'
+                          ? alignmentDomainReader(context)
+                          : placedReader(context.placed)
 }
 
+function colorContext(props: PD.Values<Params>): ReaderContext {
+  return {
+    entityId: props.entityId,
+    confident: carriesConfidence,
+    placed: model => placedValuesOf('color', model),
+    levels: props.levels,
+    mark: props.mark,
+  }
+}
+
+// an exon's number is a name to the color, which deals each its own
 function readerOf(
   field: string,
   structure: Structure | undefined,
   props: PD.Values<Params>,
 ): Reader {
-  return field === ''
-    ? () => undefined
-    : field === 'plddt'
-      ? plddtReader()
-      : field === 'bFactor'
-        ? bFactorOf
-        : field === 'chain'
-          ? StructureProperties.chain.auth_asym_id
-          : field === 'structure'
-            ? ({ unit }) => structureIdOf(unit.model) ?? OFF_FIELD
-            : field === 'residueName'
-              ? StructureProperties.atom.label_comp_id
-              : field === 'moleculeType'
-                ? ({ unit, element }) =>
-                    MOLECULE_TYPES[getElementMoleculeType(unit, element)]
-                : field === 'secondaryStructure'
-                  ? secondaryStructureReader(structure)
-                  : field === 'hydrophobicity'
-                    ? hydrophobicityOf
-                    : field === 'mappedChain'
-                      ? mappedChainReader(props.entityId)
-                      : field === 'alignmentDomain'
-                        ? alignmentDomainReader(props.levels, props.mark)
-                        : field === 'exon'
-                          ? exonReader
-                          : placedReader('color')
+  const read = fieldReader(field, structure, colorContext(props))
+  return field === 'exon'
+    ? l => {
+        const exon = read(l)
+        return typeof exon === 'number' ? String(exon) : exon
+      }
+    : read
 }
 
 // The resolved scale is a few members, so it rides in the params; values
@@ -323,10 +366,12 @@ function ProteinColorTheme(
 /**
  * The values a field read off the structures takes, for the deal and a
  * ramp's open ends: each name once, first seen first, and every number. A
- * unit holds one chain, so a chain is read once a unit.
+ * unit holds one chain, so a chain is read once a unit. A residue number is
+ * read off the polymers alone, so a ligand numbered past the chain's end
+ * takes the ramp's top color rather than stretching it.
  */
 export function structureFieldValues(
-  field: 'chain' | 'residueName' | 'bFactor',
+  field: 'chain' | 'residueName' | 'bFactor' | 'residue',
   structures: readonly Structure[],
 ) {
   const observed = new Set<string>()
@@ -342,7 +387,20 @@ export function structureFieldValues(
         observed.add(value)
       }
     }
-    for (const unit of structure.units.filter(Unit.isAtomic)) {
+    const units = structure.units
+      .filter(Unit.isAtomic)
+      .filter(
+        unit =>
+          field !== 'residue' ||
+          StructureProperties.entity.type(
+            StructureElement.Location.create(
+              structure,
+              unit,
+              OrderedSet.start(unit.elements),
+            ),
+          ) === 'polymer',
+      )
+    for (const unit of units) {
       l.unit = unit
       if (field === 'chain') {
         l.element = OrderedSet.start(unit.elements)

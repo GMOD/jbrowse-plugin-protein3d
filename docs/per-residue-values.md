@@ -370,18 +370,51 @@ color or a structure's `filter` reads:
 - Two steps may not give the same column name. A launch and `setColor` refuse it
   and name both steps; give one of them another name with `as` or `fields`.
 - A column may not take the name of one of the view's own fields (`plddt`,
-  `chain`, `structure`, ...), `residue`, which a structure's `filter` reads as
-  the author residue number, or `position`, which keys a lookup's rows.
+  `chain`, `structure`, ...), `residue`, the author residue number, or
+  `position`, which keys a lookup's rows.
 - A saved session whose setting the view refuses loads with no color, rather
   than not at all. It keeps its lookups when they read on their own, so a filter
   on their columns still works.
 - Only the columns the color and the filters read are fetched.
 
-### Filter a structure by a column
+### Filter a structure by the residue table
 
-A structure's `filter` reads a lookup column as it reads `residue` or `chain`.
-This launch draws only the residues of 1TUP's p53 whose ClinVar records carry an
-ExAC allele frequency of 0.01 or more:
+The color's fields and the lookup columns are one residue table, and a
+structure's `filter` reads it the way the color does: every field but
+`structure` and `alignmentDomain`, plus `residue`, the author residue number. A
+filter and the color read the same value off each residue, so a residue the
+color paints in the pLDDT's "Very low" band is the one `{ "lt": 50 }` passes.
+
+The common case is an AlphaFold model drawn without its low-confidence residues,
+which leaves the folded domains and drops the disordered linkers that otherwise
+wrap them in spaghetti:
+
+```jsonc
+{
+  "views": [
+    {
+      "type": "ProteinView",
+      "structures": [
+        { "uniprotId": "P04637", "filter": [{ "field": "plddt", "gte": 70 }] },
+      ],
+      "encoding": { "color": { "field": "plddt" } },
+    },
+  ],
+}
+```
+
+- p53's model keeps its DNA-binding domain and drops most of the disordered N-
+  and C-terminal regions, which AlphaFold places with low confidence.
+- `plddt` on an experimental structure reads nothing, since its B-factors are
+  not confidence: the structure draws nothing and its header row says so.
+- The residue's other properties read the same way, on every chain:
+  `{ "field": "secondaryStructure", "oneOf": ["alphaHelix", "betaStrand"] }`
+  draws the helices and strands, `{ "field": "residueName", "equal": "CYS" }`
+  the cysteines, `{ "field": "mappedChain", "equal": "mapped" }` the chain the
+  transcript maps to.
+
+A lookup column reads the same way. This launch draws only the residues of
+1TUP's p53 whose ClinVar records carry an ExAC allele frequency of 0.01 or more:
 
 ```jsonc
 {

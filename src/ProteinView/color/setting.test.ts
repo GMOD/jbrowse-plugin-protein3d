@@ -221,7 +221,7 @@ describe('colorNotices', () => {
   it('- names a field that is no protein field or lookup column', () => {
     const s = setting({ field: 'mean_score' })
     expect(colorNotices(s, viewPresets(s))[0]).toMatch(
-      /"mean_score" is none of the view's fields \(plddt, .*, exon, alphaMissense, clinvarPathogenicCount\)/,
+      /"mean_score" is none of the view's fields \(plddt, .*, exon, residue, alphaMissense, clinvarPathogenicCount\)/,
     )
   })
 
@@ -309,7 +309,7 @@ describe('lookup columns and the view’s fields', () => {
     ])
   })
 
-  it('- refuses a column named residue, the filter’s author residue number', () => {
+  it('- refuses a column named residue, the author residue number the view reads as a field', () => {
     expect(
       settingRefusals({
         transform: [
@@ -317,7 +317,7 @@ describe('lookup columns and the view’s fields', () => {
         ],
       }),
     ).toEqual([
-      "transform[0] names a column residue, which a structure's filter reads as the author residue number; give it another name with `as` or `fields`",
+      'transform[0] names a column residue, the author residue number, which the view reads as one of its fields; give it another name with `as` or `fields`',
     ])
   })
 

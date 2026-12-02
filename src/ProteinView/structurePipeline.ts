@@ -7,11 +7,12 @@ import {
 import { CRYSTALLIZATION_ADDITIVES } from './crystallizationAdditives'
 import loadMolstar from './loadMolstar'
 import { removeWithGhosts } from './removeStructure'
-import { drawnTests } from './residueFilter'
+import { drawnTests, tablePredicates } from './residueFilter'
 import { serialPerPlugin } from './serialPerPlugin'
 import { structureRootCell } from './structureCells'
 
-import type { ColumnResidues, StructureFilter } from './residueFilter'
+import type { StructureFilter } from './residueFilter'
+import type { ResidueTable } from './residueSelection'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { BuiltInTrajectoryFormat } from 'molstar/lib/mol-plugin-state/formats/trajectory'
 import type { RootStructureDefinition } from 'molstar/lib/mol-plugin-state/helpers/root-structure'
@@ -129,11 +130,12 @@ export async function parseStructureTrajectory({
 export const DRAWN_CHAINS_POLYMER = 'Polymer, drawn chains'
 
 /** Which of a structure's residues are drawn: the chains `chains` lists, and
- * among them those every predicate of `filter` passes. */
+ * among them those every predicate of `filter` passes, the ones read per
+ * residue through `residueKeys` once those are known. */
 export interface DrawnResidues {
   chains?: readonly string[]
   filter?: StructureFilter
-  columns?: ColumnResidues
+  residueKeys?: ReadonlySet<number>
 }
 
 const DRAWN_KIND_TAGS = {
@@ -345,21 +347,43 @@ async function drawOnlyPart(
   await update.commit()
 }
 
-export function drawOnlyColumnResidues({
+/**
+ * Narrow each structure to the residues its whole filter passes, once what
+ * the predicates read per residue is known, and resolve to those residues'
+ * Mol* indices by structure, which highlights and marks then keep to.
+ */
+export function drawOnlyTableResidues({
   plugin,
   structures,
 }: {
   plugin: PluginContext
-  structures: readonly ({ molstarStructure: Structure } & DrawnResidues)[]
+  structures: readonly {
+    molstarStructure: Structure
+    chains?: readonly string[]
+    filter?: StructureFilter
+    table: ResidueTable
+  }[]
 }) {
   return serialPerPlugin(plugin, async () => {
     const molstar = await loadMolstar()
-    for (const { molstarStructure, ...drawn } of structures) {
+    const keys = new Map<Structure, ReadonlySet<number>>()
+    for (const { molstarStructure, chains, filter, table } of structures) {
       const root = structureRootCell(plugin, molstar, molstarStructure)
       if (root) {
-        await drawOnlyPart(plugin, [{ ref: root.transform.ref }], drawn)
+        const residueKeys = await molstar.residuesPassing(
+          molstarStructure,
+          tablePredicates(filter),
+          table,
+        )
+        keys.set(molstarStructure, residueKeys)
+        await drawOnlyPart(plugin, [{ ref: root.transform.ref }], {
+          chains,
+          filter,
+          residueKeys,
+        })
       }
     }
+    return keys
   })
 }
 

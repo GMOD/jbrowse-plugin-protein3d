@@ -25,7 +25,7 @@ import {
   structureRootCell,
 } from './structureCells'
 
-import type { ColumnResidues, StructureFilter } from './residueFilter'
+import type { StructureFilter } from './residueFilter'
 import type { GenomeNaming } from './util'
 import type { Camera } from 'molstar/lib/mol-canvas3d/camera'
 import type { Vec3 } from 'molstar/lib/mol-math/linear-algebra'
@@ -262,7 +262,8 @@ async function drawHighlights({
      * chain; a highlight on a residue it leaves out would otherwise draw
      * spheres in empty space */
     filter?: StructureFilter
-    columns?: ColumnResidues
+    /** the residues its filter passes per residue, once known */
+    residueKeys?: ReadonlySet<number>
   }[]
 }) {
   const molstar = await loadMolstar()
@@ -289,7 +290,7 @@ async function drawHighlights({
     marks,
     chains,
     filter,
-    columns,
+    residueKeys,
   } of structures) {
     const root = structureRootCell(plugin, molstar, molstarStructure)
     if (!root) {
@@ -298,7 +299,7 @@ async function drawHighlights({
     const { chainTest, residueTest } = drawnTests(MS, {
       chains,
       filter,
-      columns,
+      residueKeys,
     })
     const labelled = []
     for (const { entityId, labelSeqIds, label, color } of marks) {

@@ -37,7 +37,10 @@ async function fieldValues(
 ): Promise<FieldValues> {
   const values = placedValues(structures)
   const numbers = values.filter(v => typeof v === 'number')
-  return field === 'chain' || field === 'residueName' || field === 'bFactor'
+  return field === 'chain' ||
+    field === 'residueName' ||
+    field === 'bFactor' ||
+    field === 'residue'
     ? (await loadMolstar()).structureFieldValues(
         field,
         structures.map(s => s.molstarStructure),

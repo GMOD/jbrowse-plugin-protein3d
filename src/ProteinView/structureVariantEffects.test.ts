@@ -3,9 +3,12 @@ import { beforeEach, expect, test, vi } from 'vitest'
 
 import { colorParentOf } from '../test_data/colorSetting'
 import { parseStructure } from '../test_data/molstarStructure'
+import { tablePredicates } from './residueFilter'
+import { residuesPassing } from './residueSelection'
 import Structure from './structureModel'
 
 import type { StructureFilter } from './residueFilter'
+import type { ResidueTable } from './residueSelection'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type { AlignmentAlgorithm, PairwiseAlignment } from 'p2s_mapper'
@@ -435,7 +438,7 @@ test('a ClinVar column a filter tests shares the color’s download, and fails c
     expect(counted.variantEffectsPending).toBe(false)
   })
   // transcript residues 0 and 3; residue 2 has no place on the crystal
-  expect(counted.filterColumnResidues?.labelSeqIds).toEqual(new Set([2, 4]))
+  expect(await passingSeqIds(counted)).toEqual(new Set([2, 4]))
   expect(counted.placedVariantEffects?.byLabelSeqId.get(4)).toBe(2)
   // two columns, one download of the transcript's records
   const { fetchClinVarRecords } = await import('./clinVarSource')
@@ -454,7 +457,7 @@ test('a ClinVar column a filter tests shares the color’s download, and fails c
   await vi.waitFor(() => {
     expect(failed.variantEffectsPending).toBe(false)
   })
-  expect(failed.filterColumnResidues?.labelSeqIds).toEqual(new Set())
+  expect(await passingSeqIds(failed)).toEqual(new Set())
   expect(failed.status).toEqual({
     message:
       'The filter on clinvarPathogenicCount draws nothing: Could not fetch ClinVar variants for NM_TEST.1: HTTP 503',
@@ -524,20 +527,48 @@ function filtered(
   return structure
 }
 
+// the crystal `filtered` describes, its five residues numbered label_seq_id
+// 1 to 5 on entity 2
+const FILTERED_CRYSTAL = await parseStructure([
+  {
+    asym: 'A',
+    entity: '2',
+    residues: ['GLY', 'MET', 'LYS', 'ALA', 'LEU'],
+  },
+])
+
+/** The label_seq_ids of the crystal the structure's filter draws, as the
+ * view narrows it once its residue table is known. */
+async function passingSeqIds(structure: {
+  residueTable?: ResidueTable
+  filter?: StructureFilter
+}) {
+  const { residueTable, filter } = structure
+  const { residues } = FILTERED_CRYSTAL.model.atomicHierarchy
+  return residueTable
+    ? new Set(
+        [
+          ...(await residuesPassing(
+            FILTERED_CRYSTAL,
+            tablePredicates(filter),
+            residueTable,
+          )),
+        ].map(key => residues.label_seq_id.value(key)),
+      )
+    : undefined
+}
+
 test('a filter on a lookup column asks for that column, whatever the color reads, and draws the residues that pass once it answers', async () => {
   const structure = filtered([{ field: 'af', gte: 0.1 }], {
     encoding: { color: { field: 'chain' } },
   })
   expect(Object.keys(structure.variantEffectAsks)).toEqual(['af'])
-  expect(structure.filterColumnResidues).toBeUndefined()
+  expect(structure.residueTable).toBeUndefined()
   expect(structure.variantEffectsPending).toBe(true)
   await vi.waitFor(() => {
     expect(structure.variantEffectsPending).toBe(false)
   })
-  expect(structure.filterColumnResidues).toEqual({
-    entityId: '2',
-    labelSeqIds: new Set([2, 5]),
-  })
+  expect(await passingSeqIds(structure)).toEqual(new Set([2, 5]))
   expect(structure.statusMessage).toBeUndefined()
 })
 
@@ -559,7 +590,7 @@ test('several lookups in one view each give a column, and one structure reads th
       [4, 4],
     ]),
   })
-  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set([2, 5]))
+  expect(await passingSeqIds(structure)).toEqual(new Set([2, 5]))
 })
 
 test('a filter over two columns keeps the residues both pass', async () => {
@@ -573,10 +604,10 @@ test('a filter over two columns keeps the residues both pass', async () => {
   await vi.waitFor(() => {
     expect(structure.variantEffectsPending).toBe(false)
   })
-  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set([2]))
+  expect(await passingSeqIds(structure)).toEqual(new Set([2]))
 })
 
-test('a filter on a session’s values waits for the alignment and passes the residues whose value does', () => {
+test('a filter on a session’s values waits for the alignment and passes the residues whose value does', async () => {
   const structure = filtered(
     [{ field: 'dms', lt: 0 }],
     { encoding: { color: { field: 'chain' } } },
@@ -588,13 +619,10 @@ test('a filter on a session’s values waits for the alignment and passes the re
       },
     ],
   )
-  expect(structure.filterColumnResidues).toEqual({
-    entityId: '2',
-    labelSeqIds: new Set([2, 4]),
-  })
+  expect(await passingSeqIds(structure)).toEqual(new Set([2, 4]))
 })
 
-test('a default gives every residue of the entity the session leaves out a value the filter tests', () => {
+test('a default gives every residue of the entity the session leaves out a value the filter tests', async () => {
   const structure = filtered(
     [{ field: 'dms', lt: 0 }],
     { encoding: { color: { field: 'chain' } } },
@@ -607,13 +635,10 @@ test('a default gives every residue of the entity the session leaves out a value
       },
     ],
   )
-  expect(structure.filterColumnResidues).toEqual({
-    entityId: '2',
-    labelSeqIds: new Set([1, 2, 4, 5]),
-  })
+  expect(await passingSeqIds(structure)).toEqual(new Set([1, 2, 4, 5]))
 })
 
-test('a filter that tests a column no lookup gives says so and draws none of the residues', () => {
+test('a filter that tests a column no lookup gives says so and draws none of the residues', async () => {
   const structure = filtered(
     [{ field: 'af', gte: 0.1 }],
     {
@@ -624,10 +649,7 @@ test('a filter that tests a column no lookup gives says so and draws none of the
   expect(structure.statusMessage).toBe(
     'The filter tests af, which no lookup gives, so it draws nothing',
   )
-  expect(structure.filterColumnResidues).toEqual({
-    entityId: '2',
-    labelSeqIds: new Set(),
-  })
+  expect(await passingSeqIds(structure)).toEqual(new Set())
 })
 
 interface ColumnFailure {
@@ -675,10 +697,7 @@ test.each(failures)(
     await vi.waitFor(() => {
       expect(structure.variantEffectsPending).toBe(false)
     })
-    expect(structure.filterColumnResidues).toEqual({
-      entityId: '2',
-      labelSeqIds: new Set(),
-    })
+    expect(await passingSeqIds(structure)).toEqual(new Set())
     expect(structure.status).toEqual({ message, severity })
   },
 )
@@ -690,28 +709,25 @@ const dmsLookups = [
 const unalignedMessage = (reason: string) =>
   `The filter on dms draws nothing: ${reason}`
 
-test('a filter on a session’s values draws nothing once the alignment is ruled out, and names the column and the reason', () => {
+test('a filter on a session’s values draws nothing once the alignment is ruled out, and names the column and the reason', async () => {
   const structure = filtered(
     dmsFilter,
     { encoding: { color: { field: 'chain' } } },
     dmsLookups,
     { userProvidedTranscriptSequence: 'MKVAL' },
   )
-  expect(structure.filterColumnResidues).toBeUndefined()
-  expect(structure.filterColumnStatuses.dms?.pending).toBe(true)
+  expect(structure.residueTable).toBeUndefined()
+  expect(structure.filterFieldStatuses.dms?.pending).toBe(true)
   structure.setAlignmentSkipped('This structure has no chain to align')
-  expect(structure.filterColumnStatuses.dms?.pending).toBe(false)
-  expect(structure.filterColumnResidues).toEqual({
-    entityId: '2',
-    labelSeqIds: new Set(),
-  })
+  expect(structure.filterFieldStatuses.dms?.pending).toBe(false)
+  expect(await passingSeqIds(structure)).toEqual(new Set())
   expect(structure.status).toEqual({
     message: unalignedMessage('This structure has no chain to align'),
     severity: 'info',
   })
 })
 
-test('a filter on a session’s values draws nothing on a structure that failed, whose error the status keeps', () => {
+test('a filter on a session’s values draws nothing on a structure that failed, whose error the status keeps', async () => {
   const structure = filtered(
     dmsFilter,
     { encoding: { color: { field: 'chain' } } },
@@ -719,27 +735,71 @@ test('a filter on a session’s values draws nothing on a structure that failed,
     { userProvidedTranscriptSequence: 'MKVAL' },
   )
   structure.setError(new Error('Could not parse the file'))
-  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set())
+  expect(await passingSeqIds(structure)).toEqual(new Set())
   expect(structure.status).toEqual({
     message: 'Could not parse the file',
     severity: 'error',
   })
 })
 
-test('a filter on a session’s values draws nothing where the structure has no transcript sequence to align', () => {
+test('a filter on a session’s values draws nothing where the structure has no transcript sequence to align', async () => {
   const structure = filtered(
     dmsFilter,
     { encoding: { color: { field: 'chain' } } },
     dmsLookups,
     {},
   )
-  expect(structure.filterColumnResidues?.labelSeqIds).toEqual(new Set())
+  expect(await passingSeqIds(structure)).toEqual(new Set())
   expect(structure.status).toEqual({
     message: unalignedMessage(
       'there is no transcript sequence to align this structure to',
     ),
     severity: 'info',
   })
+})
+
+test('a filter on pLDDT draws nothing on an experimental structure, saying why, and reads a model’s confidence', () => {
+  const structure = filtered([{ field: 'plddt', gte: 70 }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(structure.residueTable).toEqual({
+    entityId: '2',
+    confidence: false,
+    placed: { plddt: undefined },
+  })
+  expect(structure.status).toEqual({
+    message:
+      'The filter on plddt draws nothing: this structure is experimental and has no pLDDT',
+    severity: 'info',
+  })
+  structure.setStructureData({
+    entities: structure.entities,
+    confidence: [],
+    molstarStructures: LOADED_STRUCTURES,
+  })
+  expect(structure.residueTable?.confidence).toBe(true)
+  expect(structure.status).toBeUndefined()
+})
+
+test('a filter on exon reads the exon numbers placed on the mapped entity', async () => {
+  const structure = filtered([{ field: 'exon', equal: 1 }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(await passingSeqIds(structure)).toEqual(new Set([2, 3, 4, 5]))
+  const unaligned = filtered([{ field: 'exon', valid: false }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(await passingSeqIds(unaligned)).toEqual(new Set([1]))
+})
+
+test('a filter on a field of the residue itself waits for nothing but the structure', () => {
+  const structure = filtered([{ field: 'residueName', equal: 'LYS' }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(structure.filterFieldStatuses).toEqual({
+    residueName: { pending: false },
+  })
+  expect(structure.variantEffectAsks).toEqual({})
 })
 
 test('coloring by a session’s values on a structure whose alignment will not come says why', () => {

@@ -61,7 +61,7 @@ import {
 } from './storedSettings'
 import { makeStructureLoader } from './structureLoader'
 import Structure from './structureModel'
-import { drawOnlyColumnResidues } from './structurePipeline'
+import { drawOnlyTableResidues } from './structurePipeline'
 import { makeStructureSuperposer } from './structureSuperposer'
 import { setStructuresHidden } from './structureVisibility'
 import { syncSurfaces } from './surface'
@@ -762,39 +762,48 @@ function stateModelFactory() {
                 confidence: !!s.structureConfidence,
               })),
             )
-            const narrowing = self.structures.flatMap(structure =>
-              structure.filterColumnResidues
+            const narrowing = self.structures.flatMap(structure => {
+              const table = structure.residueTable
+              return table
                 ? [
                     {
                       structure,
                       molstarStructures: structure.molstarStructures,
                       chains: structure.chains,
                       filter: structure.filter,
-                      columns: structure.filterColumnResidues,
+                      table,
                     },
                   ]
-                : [],
-            )
+                : []
+            })
             if (molstarPluginContext && structures.length > 0) {
               const run = ++colorRun
               self.countPaint(1)
               colorQueue = colorQueue
                 .then(async () => {
-                  await drawOnlyColumnResidues({
+                  const keys = await drawOnlyTableResidues({
                     plugin: molstarPluginContext,
                     structures: narrowing.flatMap(
-                      ({ molstarStructures, chains, filter, columns }) =>
+                      ({ molstarStructures, chains, filter, table }) =>
                         molstarStructures.map(molstarStructure => ({
                           molstarStructure,
                           chains,
                           filter,
-                          columns,
+                          table,
                         })),
                     ),
                   })
                   const molstar = await loadMolstar()
                   for (const { structure, molstarStructures } of narrowing) {
                     if (isAlive(structure)) {
+                      structure.setFilterResidueKeys(
+                        new Map(
+                          molstarStructures.flatMap(m => {
+                            const passing = keys.get(m)
+                            return passing ? [[m, passing] as const] : []
+                          }),
+                        ),
+                      )
                       structure.setDrawnResidueIds(
                         drawnResidueIds(
                           molstarPluginContext,
@@ -852,7 +861,7 @@ function stateModelFactory() {
                 levels: s.alignmentDomainStatus?.domains?.color.domain,
                 chains: s.chains,
                 filter: s.filter,
-                columns: s.filterColumnResidues,
+                residueKeys: s.filterResidueKeys.get(molstarStructure),
               })),
             )
             if (plugin && structures.length > 0) {
@@ -877,7 +886,7 @@ function stateModelFactory() {
                 marks: s.sessionHighlightMarks,
                 chains: s.chains,
                 filter: s.filter,
-                columns: s.filterColumnResidues,
+                residueKeys: s.filterResidueKeys.get(molstarStructure),
               })),
             )
             const seeded = self.structures.some(s => s.seededSelection)
