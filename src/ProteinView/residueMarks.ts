@@ -4,6 +4,7 @@ import { proteinColorThemeOf } from './color/themeNames'
 import loadMolstar from './loadMolstar'
 import { encodedColor, encodedThickness } from './markEncoding'
 import { markPlacedKey } from './placedValueRegistry'
+import { filterColumns } from './residueFilter'
 import { parseSite, siteExpression } from './residueSpec'
 import { serialPerPlugin } from './serialPerPlugin'
 import {
@@ -86,6 +87,16 @@ export type ResidueMark = GeometryMark | TextMark
 
 export function isFilterMark(mark: ResidueMark): mark is FilterMark {
   return 'filter' in mark
+}
+
+/** The lookup columns a filter mark's filter tests or its color reads, and
+ * any other name it reads that is no column, which the caller looks up. */
+export function markColumns(mark: FilterMark) {
+  const field = mark.encoding?.color?.field
+  return [
+    ...filterColumns(mark.filter),
+    ...(field === undefined ? [] : [field]),
+  ]
 }
 
 function markRepresentation(mark: MarkGeometry | undefined, size: number) {

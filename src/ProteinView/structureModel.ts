@@ -72,6 +72,7 @@ import {
   liftChains,
   tablePredicates,
 } from './residueFilter'
+import { markColumns } from './residueMarks'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import { residueValuesStatus } from './residueValuesStatus'
 import {
@@ -1398,14 +1399,7 @@ const Structure = types
       const { colorSetting } = self.parentView
       const tested = [
         ...filterColumns(self.filter),
-        ...self.parentView
-          .filterMarksOn(self)
-          .flatMap(mark => [
-            ...filterColumns(mark.filter),
-            ...(mark.encoding?.color?.field === undefined
-              ? []
-              : [mark.encoding.color.field]),
-          ]),
+        ...self.parentView.filterMarksOn(self).flatMap(markColumns),
       ]
       return [
         ...new Set([colorColumn(colorSetting)?.name, ...tested].filter(n => n)),

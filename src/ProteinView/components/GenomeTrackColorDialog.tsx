@@ -20,6 +20,7 @@ import { colorColumn } from '../color/setting'
 import { isFeatureFieldName } from '../featureFields'
 import { parseCuts } from '../parseCuts'
 import { filterColumns } from '../residueFilter'
+import { isFilterMark, markColumns } from '../residueMarks'
 
 import type { LookupOp } from '../color/setting'
 import type { JBrowsePluginProteinViewModel } from '../model'
@@ -229,9 +230,14 @@ const GenomeTrackColorDialog = observer(function GenomeTrackColorDialog({
                 stat,
                 scoreField: asksScoreField ? scoreFieldText.trim() : undefined,
                 cuts: scale === 'threshold' ? cuts : undefined,
-                filtered: model.structures.flatMap(structure =>
-                  filterColumns(structure.filter),
-                ),
+                filtered: [
+                  ...model.structures.flatMap(structure =>
+                    filterColumns(structure.filter),
+                  ),
+                  ...(model.marks ?? [])
+                    .filter(isFilterMark)
+                    .flatMap(markColumns),
+                ],
               }),
             )
             handleClose()
