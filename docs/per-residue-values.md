@@ -668,6 +668,10 @@ named the field too, now adds that field's lookup as the color does. A
 structure's `chains` and a mark's `label` lift on load;
 [sessions](sessions.md#upgrading-from-2x) lists them.
 
+What looks different: under `moleculeType`, a residue whose type Mol\* cannot
+tell paints in the key's `Unknown` color, where 2.x left it the no-value grey
+the key had no row for.
+
 ## Upgrading from 1.x
 
 A 1.36 flat `color` still loads: the view lifts it to the spelling above when it

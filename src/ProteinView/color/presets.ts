@@ -73,7 +73,7 @@ export const MOLSTAR_DEFAULT_MOLECULE_TYPE_COLOR = '#ffff99'
 
 export const PLDDT_COLORS = ['#ff7d45', '#ffdb13', '#65cbf3', '#0053d6']
 
-const MOLECULE_TYPE_DOMAIN = [
+export const MOLECULE_TYPE_DOMAIN = [
   ...Object.keys(MOLSTAR_MOLECULE_TYPE_COLORS),
   'lipid',
   'other',

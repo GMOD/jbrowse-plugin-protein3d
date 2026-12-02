@@ -1,3 +1,7 @@
+import {
+  MOLECULE_TYPE_DOMAIN,
+  MOLSTAR_SECONDARY_STRUCTURE_COLORS,
+} from './color/presets'
 import { predicateListProblems } from './fieldPredicates'
 
 import type { FieldPredicate, PredicateGrammar } from './fieldPredicates'
@@ -121,7 +125,50 @@ export function filterProblems(
   columns: readonly string[] = [],
   valued: Readonly<Record<string, string>> = {},
 ) {
-  return predicateListProblems(filter, where, grammarOf(columns, valued))
+  return [
+    ...predicateListProblems(filter, where, grammarOf(columns, valued)),
+    ...levelProblems(filter, where),
+  ]
+}
+
+/** The values a field of names takes, where the reader names a closed set;
+ * one outside it passes no residue, so a predicate naming it is refused as a
+ * source's `category` is. */
+const FIELD_LEVELS: Readonly<Record<string, readonly string[]>> = {
+  secondaryStructure: Object.keys(MOLSTAR_SECONDARY_STRUCTURE_COLORS),
+  moleculeType: MOLECULE_TYPE_DOMAIN,
+  mappedChain: ['mapped', 'ligand', 'other'],
+}
+
+function levelProblems(filter: unknown, where: string) {
+  const predicates: unknown[] = Array.isArray(filter) ? filter : []
+  return predicates.flatMap((predicate, i) => {
+    const { field, equal, oneOf } = isRecordValue(predicate) ? predicate : {}
+    const levels =
+      typeof field === 'string' && Object.hasOwn(FIELD_LEVELS, field)
+        ? FIELD_LEVELS[field]
+        : undefined
+    const named: { key: string; value: unknown }[] = [
+      ...(equal === undefined ? [] : [{ key: 'equal', value: equal }]),
+      ...(Array.isArray(oneOf)
+        ? oneOf.map(value => ({ key: 'oneOf', value }))
+        : []),
+    ]
+    return levels
+      ? named
+          .filter(
+            ({ value }) => typeof value === 'string' && !levels.includes(value),
+          )
+          .map(
+            ({ key, value }) =>
+              `${where}[${i}].${key} names ${JSON.stringify(value)}, which ${String(field)} never reads; it reads ${levels.join(', ')}`,
+          )
+      : []
+  })
+}
+
+function isRecordValue(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x)
 }
 
 /**
@@ -131,7 +178,10 @@ export function filterProblems(
  * once it has one.
  */
 export function filterProblemsOfAnyColumn(filter: unknown, where: string) {
-  return predicateListProblems(filter, where, grammarOf(undefined, {}))
+  return [
+    ...predicateListProblems(filter, where, grammarOf(undefined, {})),
+    ...levelProblems(filter, where),
+  ]
 }
 
 function chainsProblems(chains: unknown, where: string) {

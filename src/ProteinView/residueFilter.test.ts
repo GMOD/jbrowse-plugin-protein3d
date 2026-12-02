@@ -238,6 +238,22 @@ test.each([
   ])
 })
 
+test('a field of names refuses a name its reader never gives', () => {
+  expect(
+    filterProblems([
+      { field: 'moleculeType', equal: 'ligand' },
+      { field: 'mappedChain', oneOf: ['mapped', 'partner'] },
+      { field: 'secondaryStructure', equal: 'helix' },
+      { field: 'moleculeType', oneOf: ['protein', 'DNA', 'unknown'] },
+      { field: 'residueName', equal: 'XYZ' },
+    ]),
+  ).toEqual([
+    'filter[0].equal names "ligand", which moleculeType never reads; it reads protein, DNA, RNA, PNA, saccharide, water, ion, lipid, other, unknown',
+    'filter[1].oneOf names "partner", which mappedChain never reads; it reads mapped, ligand, other',
+    'filter[2].equal names "helix", which secondaryStructure never reads; it reads alphaHelix, threeTenHelix, piHelix, betaStrand, turn, bend, coil, dna, rna, carbohydrate',
+  ])
+})
+
 test('valid is refused on a field every residue has, and beside another test', () => {
   expect(
     filterProblems(

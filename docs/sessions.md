@@ -399,9 +399,13 @@ view.applyFigure({
       `chains` lists;
     - the residue's own properties, on every chain: `plddt`, `bFactor`,
       `hydrophobicity`, `residueName`, `secondaryStructure` and `moleculeType`,
-      valued as the color reads them (`alphaHelix`, `betaStrand`, ...,
-      `protein`, `ligand`, ...), and `mappedChain` (`mapped`, `ligand` or
-      `other`);
+      valued as the color reads them: `secondaryStructure` as `alphaHelix`,
+      `threeTenHelix`, `piHelix`, `betaStrand`, `turn`, `bend`, `coil`, `dna`,
+      `rna` or `carbohydrate`, and `moleculeType` as `protein`, `DNA`, `RNA`,
+      `PNA`, `saccharide`, `water`, `ion`, `lipid`, `other` or `unknown`; and
+      `mappedChain` (`mapped`, `ligand` or `other`). A name outside a field's
+      set, such as `moleculeType` `ligand`, is refused, since no residue reads
+      it;
     - `exon`, the number of the exon a mapped residue's codon is in, as the exon
       color numbers it;
     - any column a `lookup` step in the view's `transform` makes, such as
