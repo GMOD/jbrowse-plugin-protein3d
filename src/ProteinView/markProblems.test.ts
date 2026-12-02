@@ -125,14 +125,14 @@ test('a site, mark or color that does not parse is named', () => {
   expect(
     markProblems(
       [
-        { site: 'not a site!', mark: { type: 'cartoon' } },
+        { site: 'not a site!', mark: ['cartoon'] },
         { site: 'A:12', encoding: { color: { value: 'not a color' } } },
       ],
       [{}],
     ),
   ).toEqual([
     'marks[0].site is a site such as A:248, A:248@NH2, MOV or G:*, not not a site!',
-    'marks[0].mark is one of sphere, stick, cartoon, text, not {"type":"cartoon"}',
+    'marks[0].mark is one of sphere, stick, cartoon, text, not ["cartoon"]',
     'marks[1].encoding.color.value is a CSS color, not "not a color"',
   ])
 })
@@ -414,6 +414,58 @@ test('a saved session’s plural mark types, 2.x and 1.24, lift to the singular,
     ],
   })
   expect(checkedFigure(lifted, [{}])).toEqual(lifted)
+})
+
+const MARK_DEFS = [
+  { site: 'A:1', mark: { type: 'sphere' } },
+  {
+    site: 'A:2',
+    mark: { type: 'text' },
+    encoding: { text: { value: 'x' } },
+  },
+  { filter: [{ field: 'plddt', lt: 50 }], mark: { type: 'stick' } },
+]
+
+const MARK_TYPE_STRINGS = [
+  { site: 'A:1', mark: 'sphere' },
+  { site: 'A:2', mark: 'text', encoding: { text: { value: 'x' } } },
+  { filter: [{ field: 'plddt', lt: 50 }], mark: 'stick' },
+]
+
+test('a mark written as the host’s { type } is stored as its type, on every input', () => {
+  expect(checkedFigure({ marks: MARK_DEFS }, [{}])).toEqual({
+    marks: MARK_TYPE_STRINGS,
+  })
+  expect(checkedStoredFigure({ marks: MARK_DEFS }, [{}])).toEqual({
+    marks: MARK_TYPE_STRINGS,
+  })
+  expect(readableLayers('marks', MARK_DEFS)).toEqual({
+    readable: MARK_TYPE_STRINGS,
+    dropped: [],
+  })
+  expect(
+    checkedStoredFigure(
+      { marks: [{ site: 'A:1', mark: { type: 'spheres' } }] },
+      [{}],
+    ),
+  ).toEqual({ marks: [{ site: 'A:1', mark: 'sphere' }] })
+})
+
+test('a mark definition with a member other than type, or no type, is refused by name', () => {
+  expect(
+    markProblems(
+      [
+        { site: 'A:1', mark: { type: 'sphere', size: 2 } },
+        { site: 'A:2', mark: {} },
+        { site: 'A:3', mark: { type: 'ball' } },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    'marks[0].mark.size is not a member of a mark, which takes type',
+    'marks[1].mark.type is one of sphere, stick, cartoon, text, not undefined',
+    'marks[2].mark is one of sphere, stick, cartoon, text, not "ball"',
+  ])
 })
 
 test('a saved session drops a none mark with no label, which drew nothing', () => {

@@ -33,6 +33,51 @@ function shown(value: unknown) {
     : JSON.stringify(value)
 }
 
+/** A mark written as the host's mark definition, `{ type }`, as the type its
+ * bare string is shorthand for. One with another member stays for the check
+ * to refuse by name. */
+function withMarkType(entry: Record<string, unknown>) {
+  const { mark } = entry
+  return isRecord(mark) &&
+    typeof mark.type === 'string' &&
+    Object.keys(mark).length === 1
+    ? { ...entry, mark: mark.type }
+    : entry
+}
+
+function markTypeProblems(where: string, mark: Record<string, unknown>) {
+  const type = mark.mark
+  return isRecord(type)
+    ? [
+        ...unreadMembers(
+          type,
+          ['type'],
+          `${where}.mark`,
+          'a member of a mark, which takes type',
+        ),
+        ...(typeof type.type === 'string' && MARK_TYPES.includes(type.type)
+          ? []
+          : [
+              `${where}.mark.type is one of ${MARK_TYPES.join(', ')}, not ${shown(type.type)}`,
+            ]),
+      ]
+    : type === 'none'
+      ? liftedLabel(mark)
+        ? []
+        : [
+            `${where}.mark is one of ${MARK_TYPES.join(', ')}, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
+          ]
+      : typeof type === 'string' && Object.hasOwn(SINGULAR_MARKS, type)
+        ? [
+            `${where}.mark is now ${JSON.stringify(SINGULAR_MARKS[type])}, not ${JSON.stringify(type)}: a mark type is singular, as the host's are`,
+          ]
+        : type !== undefined && !MARK_TYPES.some(t => t === type)
+          ? [
+              `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(type)}`,
+            ]
+          : []
+}
+
 function thicknessProblems(
   where: string,
   name: 'size' | 'strokeWidth',
@@ -313,11 +358,12 @@ export function markProblems(
   if (!Array.isArray(marks)) {
     return ['marks is a list']
   }
-  const entryProblems = (mark: unknown, i: number): string[] => {
+  const entryProblems = (written: unknown, i: number): string[] => {
     const where = `marks[${i}]`
-    if (!isRecord(mark)) {
+    if (!isRecord(written)) {
       return [`${where} is an object such as { site: 'A:12', mark: 'sphere' }`]
     }
+    const mark = withMarkType(written)
     const site =
       typeof mark.site === 'string' ? parseSite(mark.site) : undefined
     const structure =
@@ -329,22 +375,7 @@ export function markProblems(
     return [
       ...placementProblems(where, mark, reading),
       ...structureProblems(where, mark.structure, structures.length),
-      ...(mark.mark === 'none'
-        ? liftedLabel(mark)
-          ? []
-          : [
-              `${where}.mark is one of ${MARK_TYPES.join(', ')}, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
-            ]
-        : typeof mark.mark === 'string' &&
-            Object.hasOwn(SINGULAR_MARKS, mark.mark)
-          ? [
-              `${where}.mark is now ${JSON.stringify(SINGULAR_MARKS[mark.mark])}, not ${JSON.stringify(mark.mark)}: a mark type is singular, as the host's are`,
-            ]
-          : mark.mark !== undefined && !MARK_TYPES.some(t => t === mark.mark)
-            ? [
-                `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
-              ]
-            : []),
+      ...markTypeProblems(where, mark),
       ...(mark.label === undefined || liftedLabel(mark)
         ? []
         : mark.filter !== undefined
@@ -418,12 +449,6 @@ function joinsEncoding(encoding: unknown) {
 }
 
 /**
- * A mark or distance written the way 1.23 and 1.24 read it, `style` and a
- * string `color`, in the encoding spelling, the string joining an `encoding`
- * that has no color of its own; any other entry as it is, so a `color` beside
- * an encoding color is refused.
- */
-/**
  * A channel written in the host's shorthand, a bare number, as the
  * `{ value }` it stands for. A bare string is the host's shorthand for a
  * field, which a constant does not take, so it stays for the check to refuse.
@@ -444,11 +469,17 @@ function withValueChannels(encoding: unknown, channels: readonly string[]) {
     : encoding
 }
 
+/**
+ * A mark or distance written the way 1.23 and 1.24 read it, `style` and a
+ * string `color`, in the encoding spelling, the string joining an `encoding`
+ * that has no color of its own; any other entry as it is, so a `color` beside
+ * an encoding color is refused.
+ */
 function migratedLayer(entry: unknown) {
   if (!isRecord(entry)) {
     return entry
   }
-  const { style, color, ...given } = entry
+  const { style, color, ...given } = withMarkType(entry)
   const rest =
     given.encoding === undefined
       ? given
@@ -938,7 +969,7 @@ function storedRecord(
   entry: Record<string, unknown>,
   thickness: 'size' | 'strokeWidth',
 ) {
-  const { encoding, color, ...rest } = entry
+  const { encoding, color, ...rest } = withMarkType(entry)
   const read = isRecord(encoding)
     ? {
         ...(rest.filter !== undefined &&

@@ -1283,6 +1283,13 @@ test('applyFigure refuses a 2.x plural mark type by name, with the singular one'
   )
 })
 
+test('applyFigure takes a mark as the host’s { type } and stores the type', () => {
+  const view = makeView()
+  // @ts-expect-error the stored spelling is the bare type
+  view.applyFigure({ marks: [{ site: 'A:1', mark: { type: 'stick' } }] })
+  expect(view.marks).toEqual([{ site: 'A:1', mark: 'stick' }])
+})
+
 const TWO_X_LEGEND = [
   { site: 'A:57', legend: 'active site' },
   {

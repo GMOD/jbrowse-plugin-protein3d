@@ -243,12 +243,14 @@ structure as a figure without a serialized transcript:
 - `marks`: sites drawn on their own, on any chain. A site is a residue (`B:11`),
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
   (`G:*`); `structure` indexes `structures`; `mark` is `sphere`, `stick`,
-  `cartoon` or `text`, and `encoding.color.value` its color, any CSS color
-  painted opaque, the mark display's spelling. A `cartoon` mark of a chain the
-  structure's `chain` predicates leave out draws a partner protein, such as a
-  virus's envelope protein, in its own color: its polymer only, where a chain
-  site drawn as `sphere` or `stick` takes the chain's glycans and waters too. A
-  bare `G` is the component, every guanine. A `text` mark writes
+  `cartoon` or `text`, shorthand for the host's mark definition
+  `{ "type": "sphere" }`, which the view also takes and stores as the bare type
+  (a member other than `type` is refused), and `encoding.color.value` its color,
+  any CSS color painted opaque, the mark display's spelling. A `cartoon` mark of
+  a chain the structure's `chain` predicates leave out draws a partner protein,
+  such as a virus's envelope protein, in its own color: its polymer only, where
+  a chain site drawn as `sphere` or `stick` takes the chain's glycans and waters
+  too. A bare `G` is the component, every guanine. A `text` mark writes
   `encoding.text.value` beside the site, in its color on a white ground, such as
   a gene's name on its chain,
   `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
