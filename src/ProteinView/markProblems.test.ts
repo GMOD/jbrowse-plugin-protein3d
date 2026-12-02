@@ -703,36 +703,89 @@ test('applyFigure refuses what a saved session drops', () => {
   ).toThrow('marks[0].encoding.opacity is not a channel of a mark')
 })
 
-test('a launch writes a 1.24 none mark as its text, drops one with no label, and drops a 1.24 color that does not parse beside an encoding', () => {
-  expect(
-    readableLayers('marks', [
-      {
-        site: 'A:1',
-        style: 'none',
-        label: 'x',
-        encoding: { size: { value: 2 } },
-      },
-      { site: 'A:2', color: 'zzz', encoding: { opacity: { value: 0.5 } } },
-      { site: 'A:3', mark: 'none' },
-      { site: 'A:4', mark: 'stick', label: 'y', color: '#123456' },
-    ]),
-  ).toEqual({
-    readable: [
+const LAUNCHED_MARKS = [
+  {
+    site: 'A:1',
+    style: 'none',
+    label: 'x',
+    encoding: { size: { value: 2 } },
+  },
+  { site: 'A:2', color: 'zzz', encoding: { opacity: { value: 0.5 } } },
+  { site: 'A:3', mark: 'none' },
+  { site: 'A:4', mark: 'stick', label: 'y', color: '#123456' },
+]
+
+test('a launch keeps every mark at the index it was written at, dropping only what the view does not read, and names each', () => {
+  const { readable, dropped } = readableLayers('marks', LAUNCHED_MARKS)
+  expect(readable).toEqual([
+    { site: 'A:1', style: 'none', label: 'x' },
+    { site: 'A:2' },
+    { site: 'A:3', mark: 'none' },
+    { site: 'A:4', mark: 'stick', label: 'y', color: '#123456' },
+  ])
+  expect(dropped).toEqual([
+    "marks[1].color is now encoding: { color: { value: '#2e9e6b' } }",
+    'marks[1].encoding.opacity is not a channel of a mark, which reads color and size',
+    'marks[2] is a none mark with no label, which draws nothing',
+  ])
+  // the view writes the none mark as its text, drops the one with no label,
+  // and lifts the label to a text mark, after the check
+  expect(checkedStoredFigure({ marks: readable }, [{}])).toEqual({
+    marks: [
       { site: 'A:1', mark: 'text', encoding: { text: { value: 'x' } } },
       { site: 'A:2' },
-      { site: 'A:4', mark: 'stick', color: '#123456' },
+      {
+        site: 'A:4',
+        mark: 'stick',
+        encoding: { color: { value: '#123456' } },
+      },
       {
         site: 'A:4',
         mark: 'text',
         encoding: { text: { value: 'y' }, color: { value: '#123456' } },
       },
     ],
-    dropped: [
-      "marks[1].color is now encoding: { color: { value: '#2e9e6b' } }",
-      'marks[1].encoding.opacity is not a channel of a mark, which reads color and size',
-      'marks[2] is a none mark with no label, which draws nothing',
-    ],
   })
+})
+
+test('a problem names a mark by the index it was written at, past a dropped none mark and a lifted label', () => {
+  expect(() =>
+    checkedStoredFigure(
+      {
+        marks: [
+          { site: 'A:1', mark: 'none' },
+          { site: 'A:2', mark: 'stick', label: 'x' },
+          { site: 'not a site!!', mark: 'sphere' },
+        ],
+      },
+      [{}],
+    ),
+  ).toThrow(
+    'marks[2].site is a site such as A:248, A:248@NH2, MOV or G:*, not not a site!!',
+  )
+  expect(() =>
+    checkedFigure(
+      { marks: [{ site: 'A:1', structure: 3, mark: 'stick', label: 'x' }] },
+      [{}],
+    ),
+  ).toThrow(
+    /^marks\[0\]\.structure is the index of one of the view's 1 structures, not 3$/,
+  )
+})
+
+test('a label on a mark with a filter is refused by name, not lifted to a text mark with no site', () => {
+  expect(() =>
+    checkedFigure(
+      {
+        marks: [
+          { mark: 'stick', filter: [{ field: 'plddt', lt: 50 }], label: 'x' },
+        ],
+      },
+      [{}],
+    ),
+  ).toThrow(
+    /^marks\[0\]\.label is refused on a mark with a filter: text on each residue a filter passes needs encoding\.text\.field, which the view does not read yet$/,
+  )
 })
 
 const FILTER_EXAMPLE = "{ mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] }"

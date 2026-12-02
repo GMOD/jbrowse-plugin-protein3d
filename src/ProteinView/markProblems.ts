@@ -233,13 +233,16 @@ function drawsWhole(structure: DrawnBy | undefined, chain: string) {
  * view's lookup columns a mark's filter reads, unknown before the view lifts
  * its color, when a name that is no field of the view reads as a column.
  * `liftsPlural` reads a 2.x `spheres` or `sticks` as the singular type, as a
- * saved session and a launch do; `applyFigure` refuses one by name.
+ * saved session and a launch do; `applyFigure` refuses one by name. `drops`
+ * names the entries a saved session or a launch leaves out, which are checked
+ * for nothing, so every problem names a mark by the index it was written at.
  */
 export interface MarkReading {
   coverChecked?: boolean
   columns?: readonly string[]
   valued?: Readonly<Record<string, string>>
   liftsPlural?: boolean
+  drops?: (entry: unknown) => boolean
 }
 
 const FILTER_EXAMPLE = "{ mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] }"
@@ -289,7 +292,7 @@ export function markProblems(
   if (!Array.isArray(marks)) {
     return ['marks is a list']
   }
-  return marks.flatMap((mark, i) => {
+  const entryProblems = (mark: unknown, i: number): string[] => {
     const where = `marks[${i}]`
     if (!isRecord(mark)) {
       return [`${where} is an object such as { site: 'A:12', mark: 'sphere' }`]
@@ -306,9 +309,11 @@ export function markProblems(
       ...placementProblems(where, mark, reading),
       ...structureProblems(where, mark.structure, structures.length),
       ...(mark.mark === 'none'
-        ? [
-            `${where}.mark is one of ${MARK_TYPES.join(', ')}, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
-          ]
+        ? liftedLabel(mark)
+          ? []
+          : [
+              `${where}.mark is one of ${MARK_TYPES.join(', ')}, not "none": a mark that writes text alone is ${TEXT_EXAMPLE}, and a none mark with no label drew nothing`,
+            ]
         : typeof mark.mark === 'string' &&
             Object.hasOwn(SINGULAR_MARKS, mark.mark)
           ? [
@@ -319,11 +324,15 @@ export function markProblems(
                 `${where}.mark is one of ${MARK_TYPES.join(', ')}, not ${JSON.stringify(mark.mark)}`,
               ]
             : []),
-      ...(mark.label === undefined
+      ...(mark.label === undefined || liftedLabel(mark)
         ? []
-        : [
-            `${where}.label is now a text mark at the same site, such as ${TEXT_EXAMPLE}, not ${JSON.stringify(mark.label)}`,
-          ]),
+        : mark.filter !== undefined
+          ? [
+              `${where}.label is refused on a mark with a filter: text on each residue a filter passes needs encoding.text.field, which the view does not read yet`,
+            ]
+          : [
+              `${where}.label is now a text mark at the same site, such as ${TEXT_EXAMPLE}, not ${JSON.stringify(mark.label)}`,
+            ]),
       ...(mark.legend === undefined
         ? []
         : typeof mark.legend !== 'string' || mark.legend.trim() === ''
@@ -346,7 +355,10 @@ export function markProblems(
           ]
         : []),
     ]
-  })
+  }
+  return marks.flatMap((mark, i) =>
+    reading.drops?.(mark) ? [] : entryProblems(mark, i),
+  )
 }
 
 /**
@@ -356,6 +368,7 @@ export function markProblems(
 export function distanceProblems(
   distances: unknown,
   structures: readonly DrawnBy[],
+  drops?: (entry: unknown) => boolean,
 ): string[] {
   if (distances === undefined) {
     return []
@@ -365,14 +378,16 @@ export function distanceProblems(
   }
   return distances.flatMap((d, i) => {
     const where = `distances[${i}]`
-    return isRecord(d)
-      ? [
-          ...siteProblems(where, 'a', d.a),
-          ...siteProblems(where, 'b', d.b),
-          ...structureProblems(where, d.structure, structures.length),
-          ...encodingProblems(where, d, 'strokeWidth'),
-        ]
-      : [`${where} is an object such as { a: 'A:46@NZ', b: 'A:80@NZ' }`]
+    return drops?.(d)
+      ? []
+      : isRecord(d)
+        ? [
+            ...siteProblems(where, 'a', d.a),
+            ...siteProblems(where, 'b', d.b),
+            ...structureProblems(where, d.structure, structures.length),
+            ...encodingProblems(where, d, 'strokeWidth'),
+          ]
+        : [`${where} is an object such as { a: 'A:46@NZ', b: 'A:80@NZ' }`]
   })
 }
 
@@ -442,9 +457,12 @@ function migratedList(list: unknown) {
   return Array.isArray(list) ? list.map(migratedLayer) : list
 }
 
+// only a mark at a site: a text mark is written at one
 function liftedLabel(mark: unknown) {
   return isRecord(mark) &&
     mark.mark !== 'text' &&
+    typeof mark.site === 'string' &&
+    mark.filter === undefined &&
     typeof mark.label === 'string' &&
     mark.label.trim() !== ''
     ? { mark, label: mark.label }
@@ -540,11 +558,9 @@ function singularMark(mark: unknown) {
 
 function migratedMarks(list: unknown, liftsPlural: boolean) {
   const migrated = migratedList(list)
-  return liftedLabels(
-    liftsPlural && Array.isArray(migrated)
-      ? migrated.map(singularMark)
-      : migrated,
-  )
+  return liftsPlural && Array.isArray(migrated)
+    ? migrated.map(singularMark)
+    : migrated
 }
 
 function isFiniteNumber(x: unknown): x is number {
@@ -794,23 +810,17 @@ export function checkedFigure<T extends Record<string, unknown>>(
   structures: readonly DrawnBy[],
   reading: MarkReading = {},
 ): T {
+  const marks = migratedMarks(snapshot.marks, reading.liftsPlural === true)
+  const distances = migratedList(snapshot.distances)
   const migrated = {
     ...snapshot,
     ...(snapshot.surface === undefined
       ? {}
       : { surface: liftSurface(snapshot.surface) }),
-    ...(snapshot.marks === undefined
-      ? {}
-      : {
-          marks: migratedMarks(snapshot.marks, reading.liftsPlural === true),
-        }),
-    ...(snapshot.distances === undefined
-      ? {}
-      : { distances: migratedList(snapshot.distances) }),
   }
   const problems = [
-    ...markProblems(migrated.marks, structures, reading),
-    ...distanceProblems(migrated.distances, structures),
+    ...markProblems(marks, structures, reading),
+    ...distanceProblems(distances, structures, reading.drops),
     ...cameraProblems(migrated.camera),
     ...surfaceProblems(snapshot.surface),
     ...flagProblems(migrated),
@@ -818,7 +828,17 @@ export function checkedFigure<T extends Record<string, unknown>>(
   if (problems.length > 0) {
     throw new Error(problems.join('; '))
   }
-  return migrated
+  const kept = (list: unknown) =>
+    Array.isArray(list) && reading.drops
+      ? list.filter(entry => !reading.drops?.(entry))
+      : list
+  return {
+    ...migrated,
+    ...(snapshot.marks === undefined
+      ? {}
+      : { marks: liftedLabels(kept(marks)) }),
+    ...(snapshot.distances === undefined ? {} : { distances: kept(distances) }),
+  }
 }
 
 function pastStructures(entry: unknown, count: number) {
@@ -828,12 +848,6 @@ function pastStructures(entry: unknown, count: number) {
     Number.isInteger(entry.structure) &&
     (entry.structure < 0 || entry.structure >= count)
   )
-}
-
-function withinStructures(list: unknown, count: number) {
-  return Array.isArray(list)
-    ? list.filter(entry => !pastStructures(entry, count))
-    : list
 }
 
 function storedColor(color: unknown) {
@@ -902,12 +916,8 @@ export function readableLayers(key: 'marks' | 'distances', list: unknown[]) {
     (key === 'marks' ? markProblems : distanceProblems)([entry], []).map(
       problem => problem.replace(`${key}[0]`, `${key}[${i}]`),
     )
-  const stored = list
-    .filter(entry => !drawsNothing(entry))
-    .map(entry => storedLayer(entry, thickness))
-  const lifted = key === 'marks' ? liftedLabels(stored) : stored
   return {
-    readable: Array.isArray(lifted) ? lifted : stored,
+    readable: list.map(entry => storedLayer(entry, thickness)),
     dropped: list.flatMap((entry, i) => {
       const left = new Set(problemsOf(storedLayer(entry, thickness), i))
       return drawsNothing(entry)
@@ -917,8 +927,9 @@ export function readableLayers(key: 'marks' | 'distances', list: unknown[]) {
   }
 }
 
-/** A 2.x `none` mark with no label, which drew nothing. */
-function drawsNothing(entry: unknown) {
+/** A 2.x `none` mark with no label, which drew nothing, and which a saved
+ * session and a launch drop. */
+export function drawsNothing(entry: unknown) {
   return (
     isRecord(entry) &&
     (entry.mark ?? entry.style) === 'none' &&
@@ -926,17 +937,10 @@ function drawsNothing(entry: unknown) {
   )
 }
 
-function storedList(
-  list: unknown,
-  count: number,
-  thickness: 'size' | 'strokeWidth',
-) {
-  const within = withinStructures(list, count)
-  return Array.isArray(within)
-    ? within
-        .filter(entry => !drawsNothing(entry))
-        .map(entry => storedLayer(entry, thickness))
-    : within
+function storedList(list: unknown, thickness: 'size' | 'strokeWidth') {
+  return Array.isArray(list)
+    ? list.map(entry => storedLayer(entry, thickness))
+    : list
 }
 
 /**
@@ -965,19 +969,19 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
       ),
       ...(snapshot.marks === undefined
         ? {}
-        : { marks: storedList(snapshot.marks, structures.length, 'size') }),
+        : { marks: storedList(snapshot.marks, 'size') }),
       ...(snapshot.distances === undefined
         ? {}
-        : {
-            distances: storedList(
-              snapshot.distances,
-              structures.length,
-              'strokeWidth',
-            ),
-          }),
+        : { distances: storedList(snapshot.distances, 'strokeWidth') }),
     },
     structures,
-    { ...reading, coverChecked: false, liftsPlural: true },
+    {
+      ...reading,
+      coverChecked: false,
+      liftsPlural: true,
+      drops: entry =>
+        drawsNothing(entry) || pastStructures(entry, structures.length),
+    },
   )
 }
 

@@ -1,6 +1,6 @@
 import { resolveStructureUrl, structureDisplayLabel } from 'p2s_mapper'
 
-import { checkedFigure } from './markProblems'
+import { checkedFigure, drawsNothing } from './markProblems'
 import { liftChains } from './residueFilter'
 
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
@@ -143,7 +143,7 @@ export function proteinViewSnapshot(spec: ProteinViewSpec) {
   checkedFigure(
     { marks: view.marks, distances: view.distances },
     structures.map(liftChains),
-    { liftsPlural: true },
+    { liftsPlural: true, drops: drawsNothing },
   )
   return {
     type: 'ProteinView' as const,
