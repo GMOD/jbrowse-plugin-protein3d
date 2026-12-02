@@ -453,7 +453,7 @@ colors a residue, a `scale` that turns its values into colors, and a `legend`.
 | `mappedChain`            | The chain the transcript maps to, the rest grey    |
 | `alphaMissense`          | Mean AlphaMissense pathogenicity, a lookup (below) |
 | `clinvarPathogenicCount` | ClinVar's pathogenic substitutions, a lookup       |
-| `alignmentDomain`        | The domains and sites a connected MSA view draws   |
+| `alignmentDomain`        | The domains a connected MSA view draws, a lookup   |
 | `exon`                   | The exon of the transcript a residue's codon is in |
 
 or `residue`, the author residue number, which the menu does not list and which
@@ -467,7 +467,7 @@ gives per residue, onto the structure's residues;
 [per-residue values](per-residue-values.md) is the reference, with the
 highlighter idiom and worked examples. Several steps may feed one view. These
 fields and columns are one residue table: a structure's `filter` reads the same
-values, except `structure` and `alignmentDomain`, which only the color reads.
+values, except `structure`, which only the color reads.
 
 Each field has a scale of its own, and a `scale` and `legend` written on the
 color override it, `scale.names` naming its levels or intervals, as they do on a
@@ -491,12 +491,13 @@ JBrowse display:
   scale. `range`, `scheme`, `domainMin`, `domainMax`, `domainMid` and `names`
   (the two ends) override it.
 - `chain`, `structure`, `exon`, `residueName`, `secondaryStructure`,
-  `moleculeType`, `mappedChain`, `alignmentDomain`: an ordinal scale. `domain`
-  lists the values to key, `range` colors them, `names` names them, and
-  `unknown` colors the rest in one "Other" row. `scheme` names a categorical
-  scheme (`tableau10`, `tableau20`, `category10`, `set1`, `set2`, `dark2`,
-  `okabeito`, `tolbright`, `tolmuted`) whose colors the values take, or a ramp
-  sampled once per `domain` value.
+  `moleculeType`, `mappedChain`, `alignmentDomain`: an ordinal scale, the
+  alignment's own colors for `alignmentDomain`. `domain` lists the values to
+  key, `range` colors them, `names` names them, and `unknown` colors the rest in
+  one "Other" row. `scheme` names a categorical scheme (`tableau10`,
+  `tableau20`, `category10`, `set1`, `set2`, `dark2`, `okabeito`, `tolbright`,
+  `tolmuted`) whose colors the values take, or a ramp sampled once per `domain`
+  value.
 - A written `scheme` with no `range` takes the place of a field's own colors,
   such as `residueName`'s or `plddt`'s bands.
 - `legend.title` retitles the key, and `legend.invalid` names its no-value row,
@@ -570,37 +571,93 @@ lands on the painted cartoon.
 
 `alignmentDomain` colors by the domains an MSA view
 ([jbrowse-plugin-msaview](https://github.com/GMOD/jbrowse-plugin-msaview)) draws
-on its query row, such as NCBI CDD hits. In grammar-of-graphics terms:
+on its query row, such as NCBI CDD hits, and draws the alignment's sites as
+sticks on their side chains. It names a lookup of the connected alignment, as
+`alphaMissense` names AlphaMissense's, and the view writes the lookups and the
+mark out. A launch of HBB's AlphaFold model beside an MSA view of its CDD hits,
+
+```json
+{
+  "type": "ProteinView",
+  "gene": "HBB",
+  "encoding": { "color": { "field": "alignmentDomain" } }
+}
+```
+
+opens with:
+
+```json
+{
+  "encoding": { "color": { "field": "alignmentDomain" } },
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "source": "msa",
+        "filter": [{ "field": "kind", "equal": "domain" }]
+      },
+      "ops": [
+        { "op": "smallest", "field": "accession", "as": "alignmentDomain" }
+      ]
+    },
+    {
+      "type": "lookup",
+      "from": {
+        "source": "msa",
+        "filter": [{ "field": "kind", "equal": "site" }]
+      },
+      "ops": [{ "op": "smallest", "field": "accession", "as": "alignmentSite" }]
+    }
+  ],
+  "marks": [
+    {
+      "mark": { "type": "stick", "atoms": "sidechain" },
+      "filter": [{ "field": "alignmentSite", "valid": true }],
+      "encoding": { "color": { "field": "alignmentSite" } }
+    }
+  ]
+}
+```
+
+In grammar-of-graphics terms:
 
 - **Data**: msaview's `connectedDomains`, one feature per accession with its
-  genome regions and a `kind`, `domain` or `site`. The MSA view pairs with the
-  structure by sharing its `connectedViewId`.
-- **Layers**, filtered on `kind`: domains draw with the cartoon mark, and sites
-  draw as sticks on their residues' side chains, over the cartoon. A site such
-  as HBB's heme pocket then shows as side chains reaching into the heme, and
-  never hides the domain it sits in.
-- **Color channel**: both layers read msaview's one color object, a categorical
-  scale from each accession (`domain`) to the color the alignment fills it with
-  (`range`).
-- **Marks**: a backbone mark (cartoon, trace) takes the domain color. An atom
-  mark (ball-and-stick, spacefill, lines) takes the site color where a site
-  covers the residue, so a site residue keeps one color wherever its atoms draw.
-  Mol\*'s own ball-and-stick of a ligand's bonded residues follows the rule too,
-  and HBB's heme-bonded His92 draws in the heme site's color.
-- **Draw order**: within a layer the smaller entry draws on top, so a residue
-  two sites share shows the smaller site.
-- **Guide**: the header legend shows the color object's `scale.names` in two
-  groups, domains as cartoon and sites as side chains.
+  genome regions, a `kind`, `domain` or `site`, and the fields the alignment's
+  marks read. The MSA view pairs with the structure by sharing its
+  `connectedViewId`; the `msa` source of
+  [per-residue values](per-residue-values.md#the-lookup-step-a-named-source)
+  reads it.
+- **Layers**, filtered on `kind`: the `alignmentDomain` column holds the domains
+  and the `alignmentSite` column the sites, so a site never hides the domain it
+  sits in. The view's color paints the structure by the first; the stick mark
+  draws on the residues the second gives a value, over the cartoon. A site such
+  as HBB's heme pocket then shows as side chains reaching into the heme.
+- **Color channel**: both columns read the alignment's one color object over
+  `accession`, each accession in the color the alignment fills it with.
+- **Marks**: every representation of the structure takes the view's color, the
+  domain, Mol\*'s ball-and-stick of a ligand's bonded residues included. The
+  mark's `atoms: "sidechain"` draws each site residue's side chain with the CA
+  it meets the cartoon at, in the site's color.
+- **Draw order**: each residue takes the smallest feature over it, as the
+  alignment draws the smallest on top, so a residue two sites share shows the
+  smaller site.
+- **Guide**: the view's key, "Domains from the alignment", names the domains on
+  the structure, and the mark's key, "Sites from the alignment", the sites.
 
 The plugin maps each region to the transcript's residues, then to the structure
 through its alignment to the transcript, the path a genome hover takes:
 
-- Residues outside every domain, and chains other than the mapped one, stay
-  grey.
-- Toggling a domain or hiding the overlay in the MSA view redraws both layers.
+- Residues outside every domain, and chains other than the mapped one, stay grey
+  under the key's no-value row.
+- Toggling a domain or hiding the overlay in the MSA view redraws both columns.
 - With no MSA view on the genome view, or none showing domains, the structure
-  stays grey and its header row says which.
+  stays grey and its header row says which; the mark says so in a notice.
 - msaview 5.5.0 sends no `kind`, so with it every entry draws on the cartoon.
+- The color menu's **Sites from the alignment as side chains** adds and removes
+  the mark; another color keeps it.
+- Each column reads beside any other color, and a filter or a mark can test it:
+  a structure's `filter: [{ "field": "alignmentDomain", "valid": true }]` draws
+  the residues inside the alignment's domains alone.
 
 The alignment panel also lists the alignment's domains as rows, whatever the
 view colors by; see

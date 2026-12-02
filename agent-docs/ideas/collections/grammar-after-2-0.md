@@ -2,13 +2,15 @@
 name: grammar-after-2-0
 description:
   Spelling still open after 3.0's grammar batch: a ChimeraX-style site syntax,
-  ids on structures, the alignment flags as one object, the alignment domains
-  as a lookup and a filter mark, text per residue, menu entries for residue and
-  position, the host colour equality cases at the next devDependency bump, the
-  ordinal deal and a constant colour's key entry on the view's colour.
+  ids on structures, the alignment flags as one object, what the msa lookup
+  still leaves out, one key for a colour and a mark over one column, text per
+  residue, menu entries for residue and position, the host colour equality
+  cases at the next devDependency bump, the ordinal deal and a constant
+  colour's key entry on the view's colour.
 ---
 
-What 3.0 settled is in `docs/sessions.md`, "Upgrading from 2.x"; what was
+What 3.0 settled is in `docs/sessions.md`, "Upgrading from 2.x", and the
+alignment domains' move into the grammar in "Upgrading from 3.0"; what was
 declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
 `syncResidueMarks`, `markLegend`).
 
@@ -27,37 +29,27 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   `src/ProteinView/model.ts`) could nest as
   `alignment: { show, tracks: {...} }`, one object as `surface` is, the flat
   flags lifting on input.
-- Alignment domains: `alignmentDomain` is a color field that names its source,
-  and its sites draw as a side-chain sticks layer of their own
-  (`src/ProteinView/alignmentSites.ts`). The grammar's spelling would be a
-  lookup, `{ type: 'lookup', from: { source: 'msa' } }` with fields `accession`
-  and `kind`, the color by `accession`, and a `stick` mark with
-  `filter: [{ field: 'kind', equal: 'site' }]`. It waits on msaview's
-  `connectedDomains` contract passing the alignment's marks,
-  `{ filter, encoding: { color } }`, in place of one fixed color object
-  (`readConnectedDomains` in `src/ProteinView/alignmentDomains.ts`). The mark
-  mechanism still lacks:
-  - side-chain-only atoms: a filter mark selects whole residues
-    (`residueKeyTest` in `syncResidueMarks`, `src/ProteinView/residueMarks.ts`);
-    the sites layer selects Mol*'s "Sidechain with Trace" atoms
-    (`ProteinBackboneAtoms` in `drawSiteSticks`). It wants an atom-set member on
-    a mark, applied where `syncResidueMarks` builds the mark's `atomGroups`.
-  - smallest on top: marks draw in list order; a nested site inside a larger
-    domain needs an order by residue count, in `syncResidueMarks` before it
-    draws, or a z member on the mark.
-  - a live source: a lookup's source is fetched once per request through the
-    loader (`makeVariantEffectLoader`, `src/ProteinView/variantEffectLoader.ts`,
-    slots from `variantEffectAsks` in `structureModel.ts`), but the domains
-    change with the MSA view; an `msa` source would read
-    `connectedAlignmentDomains` as a computed, beside the loader rather than
-    through it, and `LOOKUP_SOURCES` in `src/ProteinView/color/sources.ts` would
-    gain its fields.
-  - one key in two groups: the domains and the sites share one accession scale
-    but key apart (`domainLegend` in `alignmentDomains.ts`, read by the view's
-    `domainLegend`), while `markLegend` (`src/ProteinView/markLegend.ts`) gives
-    every mark's entry in one flat list and a field-colored mark keys apart
-    under its own title, so the color and a mark over one field would need the
-    key to group entries by mark within one title.
+- The `msa` lookup (`msaColumnStatus`, `src/ProteinView/alignmentDomains.ts`)
+  takes `smallest` alone (`MSA_OPS`, `src/ProteinView/color/setting.ts`): a
+  `count` of the features over a residue, or `distinct` accessions, would need
+  the transcript's every residue as the records' positions, as ClinVar's
+  `positions` are. It reads msaview 5.23.0's `connectedMarks` for the first mark
+  coloring by each field and only as a pinned categorical scale
+  (`readMarkScales`), so a mark's `filter`, a ramp and a constant are not read;
+  feature fields arrive as names, so a ramp would want numbers first.
+- The colour menu's "Domains from the alignment" writes `alignmentDomain`,
+  colored by accession; coloring by the field the alignment colors its features
+  by, such as `type`, is a lookup of that field the menu does not offer. An
+  entry per field of `connectedMarks` would fit the menu's budget.
+- One key for a colour and a mark over one column: the view's key and a
+  field-colored mark's key list apart (`markColorKeys` in
+  `src/ProteinView/model.ts`, the header's `ColorKey`s), so a mark reading the
+  view's own column through the same scale repeats the view's key. The host
+  merges sections with the same scale and title; doing so here would put the
+  mark's entries in a group of the view's key.
+- `atoms` (`MARK_ATOMS`, `src/ProteinView/residueMarks.ts`) offers `all` and
+  `sidechain`; `backbone`, the atoms `ProteinBackboneAtoms` names, is the third
+  selection Mol\* makes and no mark has asked for it.
 - Text per residue: a text mark refuses a `filter`, since writing text on each
   residue a filter passes needs `encoding.text.field`, which no mark reads yet
   (`placementProblems` in `src/ProteinView/markProblems.ts`).

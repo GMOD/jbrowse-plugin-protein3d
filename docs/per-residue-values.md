@@ -8,8 +8,8 @@ properties (`plddt`, `hydrophobicity`, `chain`, ...; see
 joined onto the residues.
 
 - **In:** a genome track under each residue's codon, ClinVar's or
-  AlphaMissense's records, or values a session gives per residue, joined by a
-  `lookup` step
+  AlphaMissense's records, the features a connected MSA view draws, or values a
+  session gives per residue, joined by a `lookup` step
 - **Out:** the cartoon colored by one value per residue, with a legend
 
 The `lookup` step is this plugin's own. It is not Vega-Lite's `lookup`, which
@@ -234,6 +234,7 @@ records take `filter` and `ops` as a track's features do, and a `count` or
 | --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `clinvar`       | missense substitution ClinVar classifies, placed on the transcript's own codons | `category`, the gravest classification (`pathogenic`, `likely pathogenic`, `conflicting`, `uncertain`, `likely benign`, `benign`, `other`); `substitution`, such as `R248Q` |
 | `alphaMissense` | substitution in AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`         | `score`, 0 to 1; `am_class`, as the file spells it (`LPath`, `Amb`, `LBen`); `substitution`, such as `V600E`                                                                |
+| `msa`           | feature the connected MSA view draws on its query row, one per accession        | `accession`; `name`, as the alignment's key names it; `kind`, `domain` or `site`; and each field the alignment's marks read, such as `type`, as a name                      |
 
 - A field the source does not yield is refused, and the message lists the ones
   it does. So is a value of `category` or `am_class` the source never writes.
@@ -256,6 +257,36 @@ records take `filter` and `ops` as a track's features do, and a `count` or
 - A filter on the column fails closed when the source cannot be read, as a
   track's does:
   `The filter on pathogenic draws nothing: Could not fetch ClinVar variants for NM_000546.6: HTTP 503`.
+
+`msa` reads the features of the first MSA view
+([jbrowse-plugin-msaview](https://github.com/GMOD/jbrowse-plugin-msaview))
+connected to the structure's genome view that shows any. It is read as the
+alignment changes, not fetched once, so toggling a domain or the overlay there
+redraws the structure. Each feature's genome regions are placed on the
+transcript's residues and then on the structure's, the path a genome hover
+takes.
+
+```jsonc
+{
+  "type": "lookup",
+  "from": { "source": "msa", "filter": [{ "field": "kind", "equal": "site" }] },
+  "ops": [{ "op": "smallest", "field": "accession", "as": "alignmentSite" }],
+}
+```
+
+- Its one reduction is `smallest`: a residue takes the value its smallest
+  feature gives `field`, the feature drawn on top where several overlap, as in
+  the alignment. A site inside a domain then reads as the site, so a lookup
+  filtered on `kind` keeps the two apart.
+- A column of `accession` paints in the colors the alignment fills each
+  accession with, and one of another field in the colors the first of the
+  alignment's marks coloring by it deals, titled by that mark's key. msaview
+  5.22.0 and earlier send no marks, so there only `accession` arrives colored.
+- `alignmentDomain` and `alignmentSite` name the two lookups above, filtered on
+  `kind` `domain` and `site`, and keep their titles under any name.
+- With no MSA view on the genome view, none showing domains, or no feature
+  passing the filter, the column is empty and the structure's header row says
+  which.
 
 ### The `lookup` step: values in the session
 
@@ -410,10 +441,10 @@ color or a structure's `filter` reads:
 
 The color's fields and the lookup columns are one residue table, and a
 structure's `filter` reads it the way the color does: every field but
-`structure` and `alignmentDomain`, plus `residue`, the author residue number,
-and `position`, the 1-based transcript position a `values` lookup keys on. A
-filter and the color read the same value off each residue, so a residue the
-color paints in the pLDDT's "Very low" band is the one `{ "lt": 50 }` passes.
+`structure`, plus `residue`, the author residue number, and `position`, the
+1-based transcript position a `values` lookup keys on. A filter and the color
+read the same value off each residue, so a residue the color paints in the
+pLDDT's "Very low" band is the one `{ "lt": 50 }` passes.
 
 The common case is an AlphaFold model drawn without its low-confidence residues,
 which leaves the folded domains and drops the disordered linkers that otherwise
@@ -687,6 +718,14 @@ record whose failed filters include `LowQual`, and a callset that never applied
 filters writes `.` everywhere and passes nothing: the label then says no feature
 passed. The legend names the filter, for a track named `Dog10K VCF`:
 `Dog10K VCF (features per codon where FILTER = PASS)`.
+
+## Upgrading from 3.0
+
+`alignmentDomain` was a field of the view's own, and is now the column of a
+lookup of the `msa` source, which a filter and a mark can read too. A 3.0 color
+of `alignmentDomain` lifts to that lookup and draws the alignment's sites as a
+mark of its own; [sessions](sessions.md#upgrading-from-30) lists what that
+stores and what looks different.
 
 ## Upgrading from 2.x
 

@@ -6,6 +6,8 @@ or a shared link opens on the same picture every time.
 
 - [Saved views](#saved-views): the snapshot shape, shorthands, chain choice
 - [Figures](#figures): camera, surface, marks and distances
+- [Upgrading from 3.0](#upgrading-from-30): what a 3.0 session's
+  `alignmentDomain` color lifts to
 - [Upgrading from 2.x](#upgrading-from-2x): what a 2.x session's spelling lifts
   to
 
@@ -249,14 +251,15 @@ structure as a figure without a serialized transcript:
   (`G:*`); `structure` indexes `structures`; `mark` is `sphere`, `stick`,
   `cartoon` or `text`, shorthand for the host's mark definition
   `{ "type": "sphere" }`, which the view also takes and stores as the bare type
-  (a member other than `type` is refused), and `encoding.color.value` its color,
-  any CSS color painted opaque, the mark display's spelling. A `cartoon` mark of
-  a chain the structure's `chain` predicates leave out draws a partner protein,
-  such as a virus's envelope protein, in its own color: its polymer only, where
-  a chain site drawn as `sphere` or `stick` takes the chain's glycans and waters
-  too. A bare `G` is the component, every guanine. A `text` mark writes
-  `encoding.text.value` beside the site, in its color on a white ground, such as
-  a gene's name on its chain,
+  (a member other than `type` and `atoms` is refused), and
+  `encoding.color.value` its color, any CSS color painted opaque, the mark
+  display's spelling. A `cartoon` mark of a chain the structure's `chain`
+  predicates leave out draws a partner protein, such as a virus's envelope
+  protein, in its own color: its polymer only, where a chain site drawn as
+  `sphere` or `stick` takes the chain's glycans and waters too. A bare `G` is
+  the component, every guanine. A `text` mark writes `encoding.text.value`
+  beside the site, in its color on a white ground, such as a gene's name on its
+  chain,
   `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
   the mark display's spelling of text. It needs its text, a non-blank string,
   and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
@@ -278,6 +281,13 @@ structure as a figure without a serialized transcript:
   session drops that mark or distance: before 1.26.1 removing a structure left
   the indices after it unchanged. A site the loaded structure does not have
   draws nothing and shows a notice above the view.
+  - A `sphere` or `stick` mark's definition takes `atoms`: `all`, the default,
+    draws every atom of each residue, and `sidechain` its side chain, with the
+    CA it meets the backbone at and proline's N, Mol\*'s "Sidechain with Trace",
+    so sticks over a cartoon reach out of it rather than doubling its backbone:
+    `{ "site": "A:248", "mark": { "type": "stick", "atoms": "sidechain" } }`.
+    The view stores the definition only for `sidechain`, and refuses `atoms` on
+    a `cartoon` or `text` mark.
   - A mark takes a `site` or a `filter`, never both and never neither. A
     `filter` is the field predicates a structure's `filter` takes, over the same
     residue table, and the mark draws on every residue they pass:
@@ -301,11 +311,10 @@ structure as a figure without a serialized transcript:
     is:
     `{ "mark": "sphere", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
     colors each sphere by its residue's AlphaMissense score, and its key joins
-    the view's legend under its own title. `alignmentDomain` colors the view
-    alone and is refused there, and a string `legend` beside a field color is
-    refused, since `encoding.color.legend` titles that key. A site mark takes
-    `{ value, name }` alone, and a text mark takes no filter: a text per residue
-    needs `encoding.text.field`, which the view does not read yet.
+    the view's legend under its own title. A string `legend` beside a field
+    color is refused, since `encoding.color.legend` titles that key. A site mark
+    takes `{ value, name }` alone, and a text mark takes no filter: a text per
+    residue needs `encoding.text.field`, which the view does not read yet.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
@@ -426,14 +435,14 @@ view.applyFigure({
       places: `{ "field": "position", "range": [100, 300] }` draws a domain by
       the transcript's numbering whatever the structure's author numbers are;
     - any column a `lookup` step in the view's `transform` makes, such as
-      `{ "field": "af", "gte": 0.01 }`, and `alphaMissense` or
-      `clinvarPathogenicCount`, whose lookups the view adds to `transform` when
-      no step gives a column of that name, as it does for the color.
+      `{ "field": "af", "gte": 0.01 }`, and `alphaMissense`,
+      `clinvarPathogenicCount`, `alignmentDomain` or `alignmentSite`, whose
+      lookups the view adds to `transform` when no step gives a column of that
+      name, as it does for the color.
 
-    `structure` and `alignmentDomain` are color fields alone and are refused: a
-    structure's filter reads its own residues, and the alignment's domains have
-    no value a predicate could name. `residue` and `chain` narrow the structure
-    as it loads; every other field narrows it once its values are known, so the
+    `structure` is a color field alone and is refused: a structure's filter
+    reads its own residues. `residue` and `chain` narrow the structure as it
+    loads; every other field narrows it once its values are known, so the
     structure draws what the rest admit until then. A residue the field says
     nothing about passes no predicate: a ligand under `hydrophobicity`, or
     another chain under `exon`, `position` or a column, which place values on
@@ -485,6 +494,70 @@ structure has there: `Glu46` on wild type, `Lys46` on the mutant.
 Under `encoding: { color: { field: 'mappedChain' } }` a bound ligand draws
 orange; crystallization additives (glycerol, sulfate, PEG and the like) stay
 grey.
+
+## Upgrading from 3.0
+
+3.0's `alignmentDomain` was a field of the view's own that drew two layers: the
+cartoon by the domain a residue sits in, and sticks on the side chains of the
+alignment's sites, in one key of two groups. 4.0 spells both in the grammar
+every other color and mark uses. A 3.0 session, a launch, `setColor` and the
+color menu's **Domains from the alignment** all lift
+`{ "encoding": { "color": { "field": "alignmentDomain" } } }` to:
+
+```json
+{
+  "encoding": { "color": { "field": "alignmentDomain" } },
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "source": "msa",
+        "filter": [{ "field": "kind", "equal": "domain" }]
+      },
+      "ops": [
+        { "op": "smallest", "field": "accession", "as": "alignmentDomain" }
+      ]
+    },
+    {
+      "type": "lookup",
+      "from": {
+        "source": "msa",
+        "filter": [{ "field": "kind", "equal": "site" }]
+      },
+      "ops": [{ "op": "smallest", "field": "accession", "as": "alignmentSite" }]
+    }
+  ],
+  "marks": [
+    {
+      "mark": { "type": "stick", "atoms": "sidechain" },
+      "filter": [{ "field": "alignmentSite", "valid": true }],
+      "encoding": { "color": { "field": "alignmentSite" } }
+    }
+  ]
+}
+```
+
+The mark joins the end of the session's `marks`, so the marks written keep the
+index a notice names them by, and the lift adds it once. A color of
+`alignmentDomain` lifts this way only while no lookup step gives the column; a
+session saved afterwards holds the steps and reads as written. The color menu's
+**Sites from the alignment as side chains** adds and removes the mark, and
+another color from the menu keeps it and the lookup it reads.
+
+| 3.0                                                                                                   | 4.0                                                                                                                                                                                                                                         | On input                             |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| The cartoon colored by the smallest domain over each residue                                          | The same colors, through the `alignmentDomain` column                                                                                                                                                                                       | Lifted on every input and `setColor` |
+| Sticks on each site residue's side chain and CA, the smallest site's color on top                     | The same residues, atoms and colors, through the stick mark; its bonds draw at the stick mark's proportions, a little thicker beside the atoms                                                                                              | Lifted on every input and `setColor` |
+| One key, "Domains (cartoon)" and "Sites (side chains)"                                                | The view's key, "Domains from the alignment", and the mark's, "Sites from the alignment", the same entries in each; the domain key gains a no-value row for the residues outside every domain, and lists the domains on the structure alone | Nothing to lift: the key changes     |
+| Mol\*'s own ball-and-stick, such as a ligand's bonded residues, in the site's color at a site residue | In the domain's color, as every representation of the structure takes the view's color; the site's sticks over the side chain keep the site's color                                                                                         | Nothing to lift: the picture changes |
+| `alignmentDomain` refused in a filter and on a mark's color                                           | A lookup column a structure's filter and a mark read like any other                                                                                                                                                                         | Read on every input                  |
+| No sticks, and no word, where the alignment has no site on the structure or none is connected         | The mark draws nothing and says why in a notice above the view, beside the header row's line for the color                                                                                                                                  | Nothing to lift                      |
+
+Against msaview 5.22.0 and earlier, which send the features and one color object
+over `accession`, the lift draws the same picture. From msaview 5.23.0 a column
+of another field the alignment's marks color by, such as `type`, paints in the
+alignment's colors for it; see
+[per-residue values](per-residue-values.md#the-lookup-step-a-named-source).
 
 ## Upgrading from 2.x
 
