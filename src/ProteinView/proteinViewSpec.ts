@@ -1,6 +1,6 @@
 import { resolveStructureUrl, structureDisplayLabel } from 'p2s_mapper'
 
-import { checkedFigure, drawsNothing } from './markProblems'
+import { checkedFigure, drawsNothing, figurePart } from './markProblems'
 import { liftChains } from './residueFilter'
 
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
@@ -99,8 +99,8 @@ export interface ProteinViewSpec {
   surface?: ProteinSurface
   distances?: DistanceMeasurement[]
   marks?: ResidueMark[]
-  silhouettes?: FigurePart
-  occlusion?: FigurePart
+  silhouettes?: FigurePart | boolean
+  occlusion?: FigurePart | boolean
 }
 
 /** The figure properties of a view, which applyFigure sets at runtime. */
@@ -139,7 +139,7 @@ export function defaultDisplayName(structures: ProteinStructureSpec[]) {
  * saved session's snapshot would only drop.
  */
 export function proteinViewSnapshot(spec: ProteinViewSpec) {
-  const { structures, ...view } = spec
+  const { structures, silhouettes, occlusion, ...view } = spec
   checkedFigure(
     { marks: view.marks, distances: view.distances },
     structures.map(liftChains),
@@ -148,6 +148,10 @@ export function proteinViewSnapshot(spec: ProteinViewSpec) {
   return {
     type: 'ProteinView' as const,
     ...view,
+    ...(silhouettes === undefined
+      ? {}
+      : { silhouettes: figurePart(silhouettes) }),
+    ...(occlusion === undefined ? {} : { occlusion: figurePart(occlusion) }),
     structures: structures.map(structure => ({
       ...structure,
       userProvidedTranscriptSequence:

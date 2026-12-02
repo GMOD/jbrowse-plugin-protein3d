@@ -39,6 +39,7 @@ import {
   checkedFigureChange,
   checkedStoredFigure,
   markProblems,
+  figurePart,
   partDrawn,
 } from './markProblems'
 import { measurementNotices, syncMeasurements } from './measurements'
@@ -686,10 +687,10 @@ function stateModelFactory() {
           self.dismissedFigureNotices = []
         }
         if (Object.hasOwn(figure, 'silhouettes')) {
-          self.silhouettes = figure.silhouettes
+          self.silhouettes = figurePart(figure.silhouettes)
         }
         if (Object.hasOwn(figure, 'occlusion')) {
-          self.occlusion = figure.occlusion
+          self.occlusion = figurePart(figure.occlusion)
         }
       },
     }))

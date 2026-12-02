@@ -353,7 +353,7 @@ test("a figure's layers and camera reach the view from the launch", () => {
   expect(settings).toMatchObject(figure)
 })
 
-test('a 2.x boolean silhouettes or occlusion lifts to the part it is', () => {
+test('a boolean silhouettes or occlusion lifts to the part it stands for', () => {
   const { settings, warnings } = accepted({
     gene: 'TP53',
     silhouettes: true,
@@ -361,7 +361,7 @@ test('a 2.x boolean silhouettes or occlusion lifts to the part it is', () => {
   })
   expect(warnings).toEqual([])
   expect(settings.silhouettes).toEqual({ show: true })
-  expect(settings.occlusion).toBeUndefined()
+  expect(settings.occlusion).toEqual({ show: false })
 })
 
 test('a 1.x surface opacity lifts to the channel', () => {

@@ -795,30 +795,34 @@ export interface FigurePart {
 
 export const FIGURE_PARTS = ['silhouettes', 'occlusion'] as const
 
-/** A 2.x boolean part as the part it is: `true` is `{ show: true }`, and
- * `false` draws none, as no part does. */
+/** A boolean part, the shorthand every figure link writes, as the part it
+ * stands for: `true` is `{ show: true }` and `false` `{ show: false }`. */
 export function liftPart(value: unknown) {
-  return value === true ? { show: true } : value === false ? undefined : value
+  return typeof value === 'boolean' ? { show: value } : value
 }
 
-export function partProblems(key: string, part: unknown): string[] {
+/** The part a figure change sets, its boolean shorthand lifted. */
+export function figurePart(part: FigurePart | boolean | undefined) {
+  return typeof part === 'boolean' ? { show: part } : part
+}
+
+export function partProblems(key: string, written: unknown): string[] {
+  const part = liftPart(written)
   return part === undefined
     ? []
-    : typeof part === 'boolean'
-      ? [`${key} is now { show: ${part} }, a part as surface is, not ${part}`]
-      : !isRecord(part)
-        ? [`${key} is an object such as { show: true }, not ${shown(part)}`]
-        : [
-            ...unreadMembers(
-              part,
-              ['show'],
-              key,
-              'a member of a part, which takes show',
-            ),
-            ...(part.show === undefined || typeof part.show === 'boolean'
-              ? []
-              : [`${key}.show is true or false, not ${shown(part.show)}`]),
-          ]
+    : !isRecord(part)
+      ? [`${key} is an object such as { show: true }, not ${shown(part)}`]
+      : [
+          ...unreadMembers(
+            part,
+            ['show'],
+            key,
+            'a member of a part, which takes show',
+          ),
+          ...(part.show === undefined || typeof part.show === 'boolean'
+            ? []
+            : [`${key}.show is true or false, not ${shown(part.show)}`]),
+        ]
 }
 
 export function isFigurePart(value: unknown): value is FigurePart {
@@ -864,6 +868,12 @@ export function checkedFigure<T extends Record<string, unknown>>(
     ...(snapshot.surface === undefined
       ? {}
       : { surface: liftSurface(snapshot.surface) }),
+    ...Object.fromEntries(
+      FIGURE_PARTS.filter(key => Object.hasOwn(snapshot, key)).map(key => [
+        key,
+        liftPart(snapshot[key]),
+      ]),
+    ),
   }
   const problems = [
     ...markProblems(marks, structures, reading),
@@ -1013,12 +1023,6 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
   return checkedFigure(
     {
       ...snapshot,
-      ...Object.fromEntries(
-        FIGURE_PARTS.filter(key => Object.hasOwn(snapshot, key)).map(key => [
-          key,
-          liftPart(snapshot[key]),
-        ]),
-      ),
       ...(snapshot.marks === undefined
         ? {}
         : { marks: storedList(snapshot.marks, 'size') }),

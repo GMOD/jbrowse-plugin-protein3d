@@ -233,8 +233,10 @@ structure as a figure without a serialized transcript:
   too.
 - `silhouettes`: outlines around every object, a part as `surface` is and as a
   host display's `legend: { show }` is: `{ "show": true }` draws them, and
-  `show: false` or leaving it unset draws none. A member other than `show` is
-  refused by name.
+  `show: false` or leaving it unset draws none. `true` and `false` are shorthand
+  for `{ "show": true }` and `{ "show": false }` on every input, `applyFigure`
+  included, and the view stores the part. A member other than `show` is refused
+  by name.
 - `occlusion`: ambient occlusion, which darkens crevices and folds so a cartoon
   reads as depth, a part spelled as `silhouettes` is; with `silhouettes`,
   Mol\*'s illustrative look.
@@ -482,9 +484,10 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
   A saved session whose `chain` predicate draws a chain whole still draws a
   `cartoon` mark of that chain over it, as 2.x did; a launch or `applyFigure`
   refuses that mark, as 2.x refused it beside `chains`.
-- `silhouettes: true` and `occlusion: true` become the parts `{ "show": true }`,
-  and `false` becomes no part, which draws none. A saved session and a launch
-  lift them; `applyFigure` refuses a boolean by name with the part's spelling.
+- `silhouettes` and `occlusion` are stored as parts, `{ "show": true }` or
+  `{ "show": false }`. The 2.x booleans stay as shorthand on every input, a
+  saved session, a launch and `applyFigure`, so every figure link opens as it
+  did; a script that reads `view.silhouettes` gets the part.
 - Mark types are singular, as the host's and Vega-Lite's are: `spheres` becomes
   `sphere` and `sticks` becomes `stick`, 1.24's `style` included. A saved
   session and a launch lift them; `applyFigure` refuses a plural by name with

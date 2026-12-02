@@ -1111,19 +1111,16 @@ test('a surface member the view does not read is refused by name', () => {
 
 const TWO_X_FLAGS = { silhouettes: true, occlusion: false }
 
-test('a 2.x boolean silhouettes or occlusion loads as the part it is, and applyFigure refuses one by name', () => {
-  // @ts-expect-error the 2.x spelling, which the type no longer has
+test('a boolean silhouettes or occlusion is shorthand for the part it stands for, on every input', () => {
+  // @ts-expect-error the stored spelling is the part
   const view = ProteinView.create({ type: 'ProteinView', ...TWO_X_FLAGS })
   expect(view.silhouettes).toEqual({ show: true })
-  expect(view.occlusion).toBeUndefined()
+  expect(view.occlusion).toEqual({ show: false })
   const snapshot = getSnapshot(view)
   expect(getSnapshot(ProteinView.create(snapshot))).toEqual(snapshot)
-  expect(() => {
-    // @ts-expect-error the 2.x spelling, which the type no longer has
-    view.applyFigure(TWO_X_FLAGS)
-  }).toThrow(
-    'silhouettes is now { show: true }, a part as surface is, not true; occlusion is now { show: false }, a part as surface is, not false',
-  )
+  view.applyFigure({ silhouettes: false, occlusion: true })
+  expect(view.silhouettes).toEqual({ show: false })
+  expect(view.occlusion).toEqual({ show: true })
   expect(() => {
     // @ts-expect-error a part takes show alone, which is the refusal
     view.applyFigure({ occlusion: { show: 'yes', strength: 2 } })
