@@ -39,6 +39,7 @@ import { markLegend } from './markLegend'
 import {
   checkedFigureChange,
   checkedStoredFigure,
+  droppedOnLoad,
   markProblems,
   figurePart,
   partDrawn,
@@ -298,6 +299,12 @@ function stateModelFactory() {
         marks: types.frozen<ResidueMark[] | undefined>(),
         /**
          * #property
+         * what a saved session's marks and distances lost on load, one line
+         * each for the banner; never saved
+         */
+        droppedOnLoad: types.frozen<readonly string[]>([]),
+        /**
+         * #property
          * silhouettes around every object, a part (see FigurePart,
          * applyFigureStyle)
          */
@@ -385,6 +392,10 @@ function stateModelFactory() {
             displayName:
               snapshot.displayName ??
               defaultDisplayName(snapshot.structures ?? []),
+            droppedOnLoad: droppedOnLoad(
+              { marks: snapshot.marks, distances: snapshot.distances },
+              structures.length,
+            ),
             ...storedColorSetting(
               { color, colorScheme, encoding, transform },
               read,
@@ -394,6 +405,7 @@ function stateModelFactory() {
         )
       },
     )
+    .postProcessSnapshot(({ droppedOnLoad: _dropped, ...snapshot }) => snapshot)
     .volatile(() => ({
       /**
        * #volatile
@@ -704,6 +716,9 @@ function stateModelFactory() {
           Object.hasOwn(figure, 'distances')
         ) {
           self.dismissedFigureNotices = []
+          if (self.droppedOnLoad.length > 0) {
+            self.droppedOnLoad = []
+          }
         }
         if (Object.hasOwn(figure, 'silhouettes')) {
           self.silhouettes = figurePart(figure.silhouettes)
@@ -1209,6 +1224,7 @@ function stateModelFactory() {
           ...self.notices,
           ...[
             ...colorNotices(self.colorSetting, self.colorPresets),
+            ...self.droppedOnLoad,
             ...thicknessNotices(self.marks, self.distances),
             ...self.figureNotices.marks,
             ...self.figureNotices.distances,

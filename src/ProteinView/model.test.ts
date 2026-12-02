@@ -171,6 +171,29 @@ test("a figure notice goes with the sync that no longer finds it, beside the vie
   ])
 })
 
+// A notice names a mark by the index the view stores it at, what a session
+// saved afterwards holds, and the line for a dropped one explains the shift
+test('a mark a saved session drops says so, and the notices name the rest where the view stores them', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }],
+    marks: [
+      // @ts-expect-error the 2.x none mark, which a saved session drops
+      { site: 'A:1', mark: 'none' },
+      { site: 'A:1', mark: 'sphere', encoding: { size: { value: 5 } } },
+    ],
+    distances: [{ a: 'A:1', b: 'A:2', structure: 3 }],
+  })
+  expect(view.report.notices).toEqual([
+    'marks[0] was dropped on load, a none mark with no label, which draws nothing; the marks after it are numbered one place lower',
+    "distances[0] was dropped on load, its structure 3 is past the view's 1; the distances after it are numbered one place lower",
+    "marks[0].encoding.size.value is 5, a multiple of the default thickness, not px as a host display's is: it draws 5 times as thick",
+  ])
+  expect(getSnapshot(view)).not.toHaveProperty('droppedOnLoad')
+  view.applyFigure({ distances: [] })
+  expect(view.report.notices).toHaveLength(1)
+})
+
 test('a size or strokeWidth above 3 notes that it is a multiple of the default thickness, not px', () => {
   const view = makeView()
   view.applyFigure({

@@ -1030,6 +1030,38 @@ export function drawsNothing(entry: unknown) {
   )
 }
 
+function dropReason(entry: unknown, count: number) {
+  return drawsNothing(entry)
+    ? 'a none mark with no label, which draws nothing'
+    : isRecord(entry) && pastStructures(entry, count)
+      ? `its structure ${String(entry.structure)} is past the view's ${count}`
+      : undefined
+}
+
+/**
+ * A line for each mark and distance a saved session drops (see
+ * checkedStoredFigure), so the notices that name the rest by the index the
+ * view stores them at read against the list as it was written.
+ */
+export function droppedOnLoad(
+  snapshot: { marks?: unknown; distances?: unknown },
+  count: number,
+) {
+  return (['marks', 'distances'] as const).flatMap(key => {
+    const list = snapshot[key]
+    return Array.isArray(list)
+      ? list.flatMap((entry, i) => {
+          const reason = dropReason(entry, count)
+          return reason === undefined
+            ? []
+            : [
+                `${key}[${i}] was dropped on load, ${reason}; the ${key} after it are numbered one place lower`,
+              ]
+        })
+      : []
+  })
+}
+
 function storedList(list: unknown, thickness: 'size' | 'strokeWidth') {
   return Array.isArray(list)
     ? list.map(entry => storedLayer(entry, thickness))
