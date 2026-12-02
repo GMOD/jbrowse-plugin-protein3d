@@ -12,6 +12,8 @@ export interface FieldPredicate<Field extends string = string> {
   /** `[low, high]`, both ends included */
   range?: readonly number[]
   oneOf?: readonly (string | number)[]
+  /** `false` passes exactly the values that are missing, `true` the rest */
+  valid?: boolean
 }
 
 /** What values a field holds, so which tests it takes. */
@@ -27,7 +29,7 @@ const KIND_NAMES = {
 } as const
 
 const BOUNDS = ['lt', 'lte', 'gt', 'gte', 'range'] as const
-const OPERATORS = ['equal', ...BOUNDS, 'oneOf'] as const
+const OPERATORS = ['equal', ...BOUNDS, 'oneOf', 'valid'] as const
 
 const TAKES = `a predicate takes field and one of ${OPERATORS.join(', ')}`
 
@@ -38,6 +40,8 @@ const TAKES = `a predicate takes field and one of ${OPERATORS.join(', ')}`
  */
 export interface PredicateGrammar {
   kindOf: (field: unknown) => ValueKind | undefined
+  /** Whether a field can lack a value, so `valid` tests something */
+  canLackValue: (field: string) => boolean
   fields: string
   example: string
 }
@@ -78,6 +82,11 @@ function operatorProblems(
 ) {
   if (key === 'range') {
     return rangeProblems(where, value)
+  }
+  if (key === 'valid') {
+    return typeof value === 'boolean'
+      ? []
+      : [`${where}.valid is true or false, not ${JSON.stringify(value)}`]
   }
   if (key === 'oneOf') {
     return Array.isArray(value) &&
@@ -139,6 +148,9 @@ function predicateProblems(
     if (!OPERATORS.some(op => op === key)) {
       return [`${where}.${key} is not an operator: ${TAKES}`]
     }
+    if (key === 'valid' && !grammar.canLackValue(String(field))) {
+      return [`${where}.valid is refused: ${String(field)} always has a value`]
+    }
     if (kind === 'string' && BOUNDS.some(op => op === key)) {
       return [
         `${where}.${key} is refused: ${String(field)} is ${KIND_NAMES[kind].one}, so it takes equal or oneOf`,
@@ -152,7 +164,11 @@ function predicateProblems(
   const { low, high } = bounds(tests)
   return low > high
     ? [`${where} selects nothing: its bounds run from ${low} to ${high}`]
-    : []
+    : tests.valid === false && named.length > 1
+      ? [
+          `${where} selects nothing: valid: false passes only a missing value, which no other test passes`,
+        ]
+      : []
 }
 
 /** What is wrong with a list of predicates, one line each; empty when

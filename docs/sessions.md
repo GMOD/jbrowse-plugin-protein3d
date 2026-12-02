@@ -343,8 +343,10 @@ view.applyFigure({
     nothing, since showing what the filter asks to hide is the worse error, and
     the structure's row in the view header names the column and the reason.
   - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
-    ends included) and `oneOf`. `chain` is a string, so it takes `equal` and
-    `oneOf` alone.
+    ends included), `oneOf`, and on a column `valid`: `false` draws the mapped
+    chain's residues the column has no value for, `true` those it has one for.
+    `chain` is a string, so it takes `equal` and `oneOf` alone; `residue` and
+    `chain` always have a value, so they refuse `valid`.
   - A structure draws the residues every predicate passes, and `chains` is one
     more test beside them: `chains: ["B"]` with `{ field: "residue", lte: 184 }`
     draws residues 1-184 of B and nothing else.

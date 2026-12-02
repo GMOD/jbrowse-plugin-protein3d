@@ -36,6 +36,7 @@ function isField(field: unknown): field is FilterField {
 
 function grammarOf(columns: readonly string[]): PredicateGrammar {
   return {
+    canLackValue: field => !isField(field),
     kindOf: field =>
       isField(field)
         ? FIELDS[field].kind
@@ -123,18 +124,20 @@ export interface ColumnResidues {
   labelSeqIds: ReadonlySet<number>
 }
 
+/**
+ * The residues of the mapped entity every predicate over a lookup column
+ * passes, a residue the column gives no value being missing.
+ */
 export function residuesPassingColumns(
   filter: StructureFilter | undefined,
-  entityId: string,
+  entity: { entityId: string; seqIds: readonly number[] } | undefined,
   placed: Readonly<Record<string, PlacedValues<number | string> | undefined>>,
 ): ColumnResidues {
   const predicates = columnPredicates(filter)
-  const [first] = predicates
-  const firstPlaced = first ? placed[first.field] : undefined
   return {
-    entityId,
+    entityId: entity?.entityId ?? '',
     labelSeqIds: new Set(
-      [...(firstPlaced?.byLabelSeqId.keys() ?? [])].filter(id =>
+      (entity?.seqIds ?? []).filter(id =>
         predicates.every(predicate =>
           passesPredicate(
             placed[predicate.field]?.byLabelSeqId.get(id),

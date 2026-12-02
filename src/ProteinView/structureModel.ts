@@ -1791,7 +1791,7 @@ const Structure = types
         ? undefined
         : residuesPassingColumns(
             self.filter,
-            self.mappedEntity?.entityId ?? '',
+            self.mappedEntity,
             Object.fromEntries(
               Object.entries(self.filterColumnStatuses).map(
                 ([name, status]) => [name, status.placed],

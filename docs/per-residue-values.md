@@ -189,9 +189,10 @@ track...** in the header's palette menu writes the same two members.
   predicates, over feature fields named as `field` names them:
   `{ "field": "FILTER", "equal": "PASS" }`,
   `{ "field": "INFO.AF", "gte": 0.01 }`. A predicate takes `equal`, `oneOf`,
-  `lt`, `lte`, `gt`, `gte` or `range`. A list field passes `equal` and `oneOf`
-  when any entry does; the bounds test the number a `field` would read, a list's
-  highest. A feature without the field passes nothing.
+  `lt`, `lte`, `gt`, `gte`, `range` or `valid`. A list field passes `equal` and
+  `oneOf` when any entry does; the bounds test the number a `field` would read,
+  a list's highest. A feature without the field passes nothing but
+  `"valid": false`, which keeps exactly those; `"valid": true` keeps the rest.
 - A track that leaves the structure grey says so beside the structure's label:
   no features under the transcript's coding bases at all (which a count would
   otherwise paint as all zeros, though a VCF missing the chromosome looks the
@@ -371,7 +372,10 @@ ExAC allele frequency of 0.01 or more:
   0.01. A residue with no value passes no test, so the other chains and the
   ligands are not drawn either.
 - A column takes the operators a feature field does, numbers or names: `equal`,
-  `oneOf`, `lt`, `lte`, `gt`, `gte`, `range`.
+  `oneOf`, `lt`, `lte`, `gt`, `gte`, `range`, `valid`.
+  `{ "field": "af", "valid": false }` draws the mapped chain's residues the
+  column gives no value, and refuses another test beside it, which no missing
+  value passes.
 - The structure draws every residue its other predicates admit until the
   column's values arrive, then narrows. Session highlights and alignment sites
   follow the same residues. The view's ready marker waits for the values.

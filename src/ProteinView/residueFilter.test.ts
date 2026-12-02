@@ -41,11 +41,11 @@ test.each([
     [{ field: 'residues', lte: 184 }],
   ],
   [
-    'filter[0] tests nothing: a predicate takes field and one of equal, lt, lte, gt, gte, range, oneOf',
+    'filter[0] tests nothing: a predicate takes field and one of equal, lt, lte, gt, gte, range, oneOf, valid',
     [{ field: 'residue' }],
   ],
   [
-    'filter[0].below is not an operator: a predicate takes field and one of equal, lt, lte, gt, gte, range, oneOf',
+    'filter[0].below is not an operator: a predicate takes field and one of equal, lt, lte, gt, gte, range, oneOf, valid',
     [{ field: 'residue', below: 184 }],
   ],
   [
@@ -162,8 +162,9 @@ test('a residue passes the column filter where every column has a value that pas
       ]),
     },
   }
+  const entity = { entityId: '1', seqIds: [1, 2, 3, 4, 5] }
   expect(
-    residuesPassingColumns([{ field: 'af', gte: 0.01 }], '1', placed),
+    residuesPassingColumns([{ field: 'af', gte: 0.01 }], entity, placed),
   ).toEqual({ entityId: '1', labelSeqIds: new Set([1, 3, 4]) })
   expect(
     residuesPassingColumns(
@@ -172,14 +173,55 @@ test('a residue passes the column filter where every column has a value that pas
         { field: 'class', equal: 'benign' },
         { field: 'residue', lte: 2 },
       ],
-      '1',
+      entity,
       placed,
     ),
   ).toEqual({ entityId: '1', labelSeqIds: new Set([1, 4]) })
 })
 
 test('no residue passes a column that has no values', () => {
-  expect(residuesPassingColumns([{ field: 'af', gte: 0.01 }], '1', {})).toEqual(
-    { entityId: '1', labelSeqIds: new Set() },
-  )
+  expect(
+    residuesPassingColumns(
+      [{ field: 'af', gte: 0.01 }],
+      { entityId: '1', seqIds: [1, 2] },
+      {},
+    ),
+  ).toEqual({ entityId: '1', labelSeqIds: new Set() })
+})
+
+test('valid: false passes the residues of the mapped entity a column gives no value', () => {
+  const placed = {
+    class: {
+      entityId: '1',
+      byLabelSeqId: new Map([
+        [1, 'benign'],
+        [3, 'pathogenic'],
+      ]),
+    },
+  }
+  const entity = { entityId: '1', seqIds: [1, 2, 3, 4] }
+  expect(
+    residuesPassingColumns([{ field: 'class', valid: false }], entity, placed),
+  ).toEqual({ entityId: '1', labelSeqIds: new Set([2, 4]) })
+  expect(
+    residuesPassingColumns([{ field: 'class', valid: true }], entity, placed),
+  ).toEqual({ entityId: '1', labelSeqIds: new Set([1, 3]) })
+})
+
+test('valid is refused on a field every residue has, and beside another test', () => {
+  expect(
+    filterProblems(
+      [
+        { field: 'residue', valid: false },
+        { field: 'af', valid: 'no' },
+        { field: 'af', valid: false, gte: 0.1 },
+      ],
+      'filter',
+      ['af'],
+    ),
+  ).toEqual([
+    'filter[0].valid is refused: residue always has a value',
+    'filter[1].valid is true or false, not "no"',
+    'filter[2] selects nothing: valid: false passes only a missing value, which no other test passes',
+  ])
 })
