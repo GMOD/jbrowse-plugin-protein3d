@@ -49,7 +49,7 @@ describe('settingRefusals', () => {
       }),
     ).toEqual([
       'transform[0].from.trackId is a track id',
-      'transform[0].ops[0].op is one of mean, max, min, count',
+      'transform[0].ops[0].op is one of mean, max, min, count, distinct',
       'transform[1].from.values is numbers or names keyed by 1-based transcript position',
       "transform[2] is a lookup step, { type: 'lookup', from, ops or fields }",
     ])
@@ -74,6 +74,25 @@ describe('settingRefusals', () => {
     ).toEqual([
       "transform[0].ops[1] is { op: \"count\" } with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }",
       "transform[1].ops[0] is { op: \"max\", field: \"INFO.AF_EXAC\" } with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }",
+    ])
+  })
+
+  it('- refuses distinct with no field to count the values of', () => {
+    expect(
+      settingRefusals({
+        transform: [
+          {
+            type: 'lookup',
+            from: { trackId: 't' },
+            ops: [
+              { op: 'distinct', as: 'alleles' },
+              { op: 'distinct', field: 'ALT', as: 'alts' },
+            ],
+          },
+        ],
+      }),
+    ).toEqual([
+      `transform[0].ops[0] is { op: "distinct" } with no field: name the field whose distinct values it counts, such as { op: 'distinct', field: 'ALT', as: 'alleles' }`,
     ])
   })
 

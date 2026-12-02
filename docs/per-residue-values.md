@@ -164,12 +164,13 @@ track...** in the header's palette menu writes the same two members.
   bigWig or bedGraph, a feature track, or a variant track. Where features
   overlap a base, the highest score counts.
 - Each entry of `ops` makes one column, reducing the features under a residue's
-  codon. `op` is `mean`, `max`, `min` or `count`. `field` names what to read, in
-  place of `score`, spelled as jbrowse-components' variant displays name a
-  record field: `INFO.AF`, `QUAL`, or `INFO.AF.1` for one allele. A VCF record
-  has no `score`, so a variant track needs a `field`, or `count`. A list, which
-  is what a multi-allelic site's `INFO.AF` holds, gives its highest number, the
-  same rule as overlapping features. A `jexl:` expression is refused.
+  codon. `op` is `mean`, `max`, `min`, `count` or `distinct`. `field` names what
+  to read, in place of `score`, spelled as jbrowse-components' variant displays
+  name a record field: `INFO.AF`, `QUAL`, or `INFO.AF.1` for one allele. A VCF
+  record has no `score`, so a variant track needs a `field`, or `count`. A list,
+  which is what a multi-allelic site's `INFO.AF` holds, gives its highest
+  number, the same rule as overlapping features. A `jexl:` expression is
+  refused.
 - `as` names the column, and every op needs one, `count` included, as in
   Vega-Lite's aggregate transform. The color's `field` is that name. An op
   without it is refused, naming the step and the op.
@@ -184,6 +185,11 @@ track...** in the header's palette menu writes the same two members.
   that base's residue. A residue no feature falls on reads **0**, not grey,
   because the request searched every codon of the transcript, so no feature is
   an observed zero, not a missing value.
+- `op: "distinct"` paints how many different values `field` holds among the
+  features on each residue's codon, Vega-Lite's name for it, so it needs a
+  `field`. Each entry of a list is one value, so
+  `{ "op": "distinct", "field": "ALT", "as": "alleles" }` counts the different
+  alternate alleles. Like a count it reads 0 where no feature falls.
 - `from.filter` keeps only the features every predicate passes, for a count and
   a score alike. It is the structure `filter`'s grammar, Vega-Lite's field
   predicates, over feature fields named as `field` names them:
@@ -376,8 +382,8 @@ ExAC allele frequency of 0.01 or more:
   `{ "field": "af", "valid": false }` draws the mapped chain's residues the
   column gives no value, and refuses another test of the same column, which no
   missing value passes. `valid` is refused on a column with a `default`, which
-  fills every residue, and on a `count`, which reads 0 where no feature falls,
-  so only a residue outside the alignment would lack a value;
+  fills every residue, and on a `count` or a `distinct`, which read 0 where no
+  feature falls, so only a residue outside the alignment would lack a value;
   `{ "field": "variants", "equal": 0 }` draws the residues with no feature.
 - The structure draws every residue its other predicates admit until the
   column's values arrive, then narrows. Session highlights and alignment sites

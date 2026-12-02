@@ -20,7 +20,7 @@ import type { FeatureFilter } from '../featureFields'
 // No `sum`, though the host has it: a codon's bases each hold their highest
 // overlapping score, so one feature across a codon would add three times and
 // two variants on one base once (review, 2026-12-01).
-export const LOOKUP_OPS = ['mean', 'max', 'min', 'count'] as const
+export const LOOKUP_OPS = ['mean', 'max', 'min', 'count', 'distinct'] as const
 
 export type LookupOp = (typeof LOOKUP_OPS)[number]
 
@@ -291,6 +291,11 @@ function aggregateProblems(aggregate: unknown, where: string) {
         ...(aggregate.op === 'count' && aggregate.field !== undefined
           ? [`${where}.field is refused: count counts features and reads none`]
           : []),
+        ...(aggregate.op === 'distinct' && aggregate.field === undefined
+          ? [
+              `${where} is { op: "distinct" } with no field: name the field whose distinct values it counts, such as { op: 'distinct', field: 'ALT', as: 'alleles' }`,
+            ]
+          : []),
         ...(aggregate.as === undefined
           ? [
               `${where} is ${describeOp(aggregate)} with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }`,
@@ -423,8 +428,10 @@ export function columnNamesOf(transform: unknown) {
 function countColumns(step: unknown) {
   return isRecord(step) && Array.isArray(step.ops)
     ? step.ops.flatMap(op =>
-        isRecord(op) && op.op === 'count' && typeof op.as === 'string'
-          ? [op.as]
+        isRecord(op) &&
+        (op.op === 'count' || op.op === 'distinct') &&
+        typeof op.as === 'string'
+          ? [{ name: op.as, op: op.op }]
           : [],
       )
     : []
@@ -432,8 +439,9 @@ function countColumns(step: unknown) {
 
 /**
  * The columns `valid` misleads on, each with why: a values lookup's
- * `default` gives every residue a value, and a count reads 0 where no feature
- * falls, so `valid` there tells only whether a residue aligns.
+ * `default` gives every residue a value, and a count or a distinct reads 0
+ * where no feature falls, so `valid` there tells only whether a residue
+ * aligns.
  */
 export function valuedColumnsOf(transform: unknown) {
   const steps: unknown[] = Array.isArray(transform) ? transform : []
@@ -449,9 +457,9 @@ export function valuedColumnsOf(transform: unknown) {
         : [],
     ),
     ...steps.flatMap(step =>
-      countColumns(step).map(name => [
+      countColumns(step).map(({ name, op }) => [
         name,
-        `a count reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature`,
+        `a ${op} reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature`,
       ]),
     ),
   ])

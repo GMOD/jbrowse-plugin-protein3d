@@ -328,3 +328,23 @@ test('valid: false beside valid: true on one field is refused', () => {
     'filter selects nothing: one predicate wants af missing and another tests its value',
   ])
 })
+
+test('valid is refused on a distinct column, which reads 0 where no feature falls', () => {
+  const transform = [
+    {
+      type: 'lookup',
+      from: { trackId: 'cohort' },
+      ops: [{ op: 'distinct', field: 'ALT', as: 'alleles' }],
+    },
+  ]
+  expect(
+    filterProblems(
+      [{ field: 'alleles', valid: true }],
+      'filter',
+      columnNamesOf(transform),
+      valuedColumnsOf(transform),
+    ),
+  ).toEqual([
+    'filter[0].valid is refused: a distinct reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature',
+  ])
+})
