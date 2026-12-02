@@ -506,7 +506,9 @@ wrote still load: `plddt-confidence`, `chain-id`, `secondary-structure`,
 `mapped-chain`, `alphamissense`, `clinvar` and `alignment-domains` become the
 fields above in that order, and `default` or an unknown name becomes `{}`. What
 the lift converts, and what then looks different, is in
-[Upgrading from 1.x](per-residue-values.md#upgrading-from-1x).
+[Upgrading from 1.x](per-residue-values.md#upgrading-from-1x). A 2.x launch's
+`chains` and marks open as before; what the view stores in their place is in
+[Upgrading from 2.x](sessions.md#upgrading-from-2x).
 
 `alphaMissense` and `clinvarPathogenicCount` color by variant effect, one value
 per residue. Each names a lookup of a

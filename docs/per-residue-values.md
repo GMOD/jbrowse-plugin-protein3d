@@ -678,6 +678,13 @@ filters writes `.` everywhere and passes nothing: the label then says no feature
 passed. The legend names the filter, for a track named `Dog10K VCF`:
 `Dog10K VCF (features per codon where FILTER = PASS)`.
 
+## Upgrading from 2.x
+
+A 2.x color, transform and structure filter read as they did, and nothing here
+lifts. What 3.0 adds reads alongside: a filter's protein fields, the color field
+`residue`, and marks with a `filter`. A structure's `chains` and a mark's
+`label` lift on load; [sessions](sessions.md#upgrading-from-2x) lists them.
+
 ## Upgrading from 1.x
 
 A 1.36 flat `color` still loads: the view lifts it to the spelling above when it
