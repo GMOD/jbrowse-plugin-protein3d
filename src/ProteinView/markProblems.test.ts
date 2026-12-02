@@ -276,10 +276,9 @@ test('a text mark writes its encoding.text, in its color and size', () => {
           mark: 'text',
           encoding: {
             text: { value: 'VHL' },
-            color: { value: '#d62728' },
+            color: { value: '#d62728', name: 'VHL' },
             size: { value: 2 },
           },
-          legend: 'VHL',
         },
       ],
       [{}],
@@ -314,7 +313,7 @@ test('a text mark needs its text, and a geometry mark writes none', () => {
   ])
 })
 
-test('a 2.x label lifts to the text mark it is, and a round trip is stable', () => {
+test('a 2.x label and legend lift to the text mark and the color name they are, and a round trip is stable', () => {
   const lifted = checkedFigure(
     {
       marks: [
@@ -343,15 +342,19 @@ test('a 2.x label lifts to the text mark it is, and a round trip is stable', () 
       {
         site: 'A:*',
         mark: 'text',
-        legend: 'VHL',
-        encoding: { text: { value: 'VHL' }, color: { value: '#1f77b4' } },
+        encoding: {
+          text: { value: 'VHL' },
+          color: { value: '#1f77b4', name: 'VHL' },
+        },
       },
       {
         site: 'B:12',
         structure: 1,
         mark: 'sphere',
-        legend: 'hotspot',
-        encoding: { color: { value: '#d62728' }, size: { value: 0.5 } },
+        encoding: {
+          color: { value: '#d62728', name: 'hotspot' },
+          size: { value: 0.5 },
+        },
       },
       { site: 'B:61', mark: 'stick' },
       {
@@ -428,12 +431,63 @@ test('a saved session drops a none mark with no label, which drew nothing', () =
   ).toEqual({ marks: [{ site: 'A:3', mark: 'stick' }] })
 })
 
-test('a legend is text for the key', () => {
-  expect(markProblems([{ site: 'A:57', legend: 'active site' }], [{}])).toEqual(
-    [],
-  )
-  expect(markProblems([{ site: 'A:57', legend: '' }], [{}])).toEqual([
-    'marks[0].legend is the text for the key, not ""',
+test('a constant color names its key entry with name, and a 2.x legend lifts to it on every input', () => {
+  expect(
+    checkedFigure(
+      {
+        marks: [
+          { site: 'A:57', legend: 'active site' },
+          {
+            site: 'A:58',
+            legend: 'active site',
+            encoding: { color: { value: '#1f77b4' } },
+          },
+        ],
+      },
+      [{}],
+    ),
+  ).toEqual({
+    marks: [
+      {
+        site: 'A:57',
+        encoding: { color: { value: '#f28e2b', name: 'active site' } },
+      },
+      {
+        site: 'A:58',
+        encoding: { color: { value: '#1f77b4', name: 'active site' } },
+      },
+    ],
+  })
+  expect(
+    markProblems(
+      [
+        { site: 'A:1', legend: '' },
+        {
+          site: 'A:2',
+          encoding: { color: { value: '#d62728', legend: { title: 'x' } } },
+        },
+        { site: 'A:3', encoding: { color: { value: '#d62728', name: ' ' } } },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    `marks[0].legend is now encoding.color.name, the text for the key, such as { value: '#d62728', name: 'active site' }, not ""`,
+    "marks[1].encoding.color.legend is refused beside a value: a constant color's key entry is its name, such as { value: '#d62728', name: 'active site' }",
+    'marks[2].encoding.color.name is the text for the key, not " "',
+  ])
+  expect(
+    distanceProblems(
+      [
+        {
+          a: 'A:1',
+          b: 'A:2',
+          encoding: { color: { value: '#111', name: 'x' } },
+        },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    'distances[0].encoding.color.name is not a member of a constant color, which takes a value',
   ])
 })
 
@@ -867,8 +921,12 @@ test('a filter mark colors by a field through the view color’s channel, and a 
         {
           mark: 'stick',
           filter: pathogenic,
-          legend: 'pathogenic',
-          encoding: { color: { value: '#d62728' } },
+          encoding: { color: { value: '#d62728', name: 'pathogenic' } },
+        },
+        {
+          mark: 'stick',
+          filter: pathogenic,
+          encoding: { color: { field: 'plddt', name: 'confidence' } },
         },
       ],
       [{}],
@@ -879,6 +937,7 @@ test('a filter mark colors by a field through the view color’s channel, and a 
     'marks[2].encoding.color.field is a field of the view or a lookup column (clinvarPathogenicCount, alphaMissense), not "gnomad"',
     "marks[3].encoding.color.field is refused: alignmentDomain colors the view alone, whose layers draw the alignment's domains and sites",
     'marks[4].legend is refused beside a color field, whose key encoding.color.legend titles',
+    "marks[6].encoding.color.name is refused beside a field: a field color's key is its legend, such as { field, legend: { title } }",
   ])
 })
 

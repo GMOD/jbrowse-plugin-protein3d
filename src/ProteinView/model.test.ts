@@ -1261,6 +1261,34 @@ test('applyFigure refuses a 2.x plural mark type by name, with the singular one'
   )
 })
 
+const TWO_X_LEGEND = [
+  { site: 'A:57', legend: 'active site' },
+  {
+    site: 'A:58',
+    legend: 'active site',
+    encoding: { color: { value: 'red' } },
+  },
+]
+
+test('a 2.x mark legend loads and applies as its color’s name, which keys the mark', () => {
+  const view = ProteinView.create({ type: 'ProteinView', marks: TWO_X_LEGEND })
+  const named = [
+    {
+      site: 'A:57',
+      encoding: { color: { value: '#f28e2b', name: 'active site' } },
+    },
+    {
+      site: 'A:58',
+      encoding: { color: { value: 'red', name: 'active site' } },
+    },
+  ]
+  expect(view.marks).toEqual(named)
+  expect(view.markKey).toEqual([{ label: 'active site', color: '#f28e2b' }])
+  view.applyFigure({ marks: [] })
+  view.applyFigure({ marks: TWO_X_LEGEND })
+  expect(view.marks).toEqual(named)
+})
+
 test('applyFigure checks a mark against the structure it draws on', () => {
   const view = ProteinView.create({
     type: 'ProteinView',

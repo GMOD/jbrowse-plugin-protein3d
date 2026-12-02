@@ -72,7 +72,7 @@ import {
   liftChains,
   tablePredicates,
 } from './residueFilter'
-import { markColumns } from './residueMarks'
+import { colorFieldOf, markColumns } from './residueMarks'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import { residueValuesStatus } from './residueValuesStatus'
 import {
@@ -1886,7 +1886,7 @@ const Structure = types
      */
     markTable(mark: FilterMark): MarkTable {
       const tested = tablePredicates(mark.filter).map(p => p.field)
-      const color = mark.encoding?.color?.field
+      const color = colorFieldOf(mark)
       const statuses = [
         ...new Set([
           ...tablePredicates(self.filter).map(p => p.field),

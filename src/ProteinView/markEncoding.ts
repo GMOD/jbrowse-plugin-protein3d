@@ -19,8 +19,10 @@ export interface ThicknessChannel {
   value: number
 }
 
-/** A mark's constants: its color, and `size` scaling its geometry. */
-export interface MarkEncoding extends ConstantEncoding {
+/** A mark's constants: its color, whose `name` is the mark's entry in the
+ * view's key as a scale's `names` are, and `size` scaling its geometry. */
+export interface MarkEncoding {
+  color?: { value: string; name?: string }
   size?: ThicknessChannel
 }
 

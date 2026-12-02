@@ -7,6 +7,7 @@ import {
   filterProblemsOfAnyColumn,
   narrowsWithinChains,
 } from './residueFilter'
+import { DEFAULT_MARK_COLOR } from './residueMarks'
 import { parseSite } from './residueSpec'
 
 import type { FilterPredicate } from './residueFilter'
@@ -57,20 +58,35 @@ function thicknessProblems(
       ]
 }
 
-function colorProblems(where: string, color: unknown) {
+// a mark's constant color names its key entry with `name`, parallel to a
+// scale's `names`; a distance's has no key
+function colorProblems(where: string, color: unknown, keyed: boolean) {
   const path = `${where}.encoding.color`
+  const { legend, ...members } = isRecord(color) ? color : {}
   return !isRecord(color)
     ? [`${path} is an object such as { value: '#2e9e6b' }`]
     : [
         ...unreadMembers(
-          color,
-          ['value'],
+          keyed ? members : color,
+          keyed ? ['value', 'name'] : ['value'],
           path,
-          'a member of a constant color, which takes a value',
+          keyed
+            ? 'a member of a constant color, which takes a value and a name'
+            : 'a member of a constant color, which takes a value',
         ),
+        ...(keyed && legend !== undefined
+          ? [
+              `${path}.legend is refused beside a value: a constant color's key entry is its name, such as { value: '#d62728', name: 'active site' }`,
+            ]
+          : []),
         ...(isMarkColor(color.value)
           ? []
           : [`${path}.value is a CSS color, not ${shown(color.value)}`]),
+        ...(!keyed ||
+        color.name === undefined ||
+        (typeof color.name === 'string' && color.name.trim() !== '')
+          ? []
+          : [`${path}.name is the text for the key, not ${shown(color.name)}`]),
       ]
 }
 
@@ -85,13 +101,18 @@ function fieldColorProblems(
   filtered: boolean,
   columns: readonly string[] | undefined,
 ) {
-  const { field } = color
+  const { field, name, ...channel } = color
   return !filtered
     ? [
         `${where}.encoding.color.field is refused: a site mark draws one color, { value }; a mark with a filter colors by a field`,
       ]
     : [
-        ...settingRefusals({ encoding: { color } }).map(
+        ...(name === undefined
+          ? []
+          : [
+              `${where}.encoding.color.name is refused beside a field: a field color's key is its legend, such as { field, legend: { title } }`,
+            ]),
+        ...settingRefusals({ encoding: { color: { ...channel, field } } }).map(
           problem => `${where}.${problem}`,
         ),
         ...(field === 'alignmentDomain'
@@ -129,7 +150,7 @@ function channelProblems(
       ? []
       : thickness === 'size' && isRecord(color) && color.field !== undefined
         ? fieldColorProblems(where, color, reading.filtered, reading.columns)
-        : colorProblems(where, color)),
+        : colorProblems(where, color, thickness === 'size')),
     ...(encoding[thickness] === undefined
       ? []
       : thicknessProblems(where, thickness, valueChannel(encoding[thickness]))),
@@ -335,15 +356,13 @@ export function markProblems(
             ]),
       ...(mark.legend === undefined
         ? []
-        : typeof mark.legend !== 'string' || mark.legend.trim() === ''
+        : fieldColored
           ? [
-              `${where}.legend is the text for the key, not ${JSON.stringify(mark.legend)}`,
+              `${where}.legend is refused beside a color field, whose key encoding.color.legend titles`,
             ]
-          : fieldColored
-            ? [
-                `${where}.legend is refused beside a color field, whose key encoding.color.legend titles`,
-              ]
-            : []),
+          : [
+              `${where}.legend is now encoding.color.name, the text for the key, such as { value: '#d62728', name: 'active site' }, not ${JSON.stringify(mark.legend)}`,
+            ]),
       ...encodingProblems(where, mark, 'size', reading.columns),
       ...(coverChecked &&
       mark.filter === undefined &&
@@ -481,15 +500,17 @@ function colorOf({ encoding, color }: Record<string, unknown>) {
       : undefined
 }
 
+// in the geometry mark's color, whose key entry the geometry mark keeps
 function textMark(mark: Record<string, unknown>, label: string) {
   const color = colorOf(mark)
+  const value = isRecord(color) ? color.value : undefined
   return {
     site: mark.site,
     ...(mark.structure === undefined ? {} : { structure: mark.structure }),
     mark: 'text',
     encoding: {
       text: { value: label },
-      ...(color === undefined ? {} : { color }),
+      ...(value === undefined ? {} : { color: { value } }),
     },
   }
 }
@@ -556,10 +577,36 @@ function singularMark(mark: unknown) {
     : mark
 }
 
+/**
+ * A 2.x mark's string `legend` as the name of its constant color's key entry,
+ * in the default color where the mark named none. One beside a field color, a
+ * color that names its entry already, or one that is not text, stays for the
+ * check to refuse.
+ */
+function namedLegend(mark: unknown) {
+  const { legend, encoding, ...rest } = isRecord(mark) ? mark : {}
+  const color = isRecord(encoding) ? encoding.color : undefined
+  return typeof legend !== 'string' ||
+    legend.trim() === '' ||
+    (color !== undefined && !isRecord(color)) ||
+    (isRecord(color) && (color.field !== undefined || color.name !== undefined))
+    ? mark
+    : {
+        ...rest,
+        encoding: {
+          ...(isRecord(encoding) ? encoding : {}),
+          color: {
+            ...(isRecord(color) ? color : { value: DEFAULT_MARK_COLOR }),
+            name: legend,
+          },
+        },
+      }
+}
+
 function migratedMarks(list: unknown, liftsPlural: boolean) {
   const migrated = migratedList(list)
-  return liftsPlural && Array.isArray(migrated)
-    ? migrated.map(singularMark)
+  return Array.isArray(migrated)
+    ? migrated.map(mark => namedLegend(liftsPlural ? singularMark(mark) : mark))
     : migrated
 }
 
@@ -852,7 +899,12 @@ function pastStructures(entry: unknown, count: number) {
 
 function storedColor(color: unknown) {
   return isRecord(color) && color.value !== undefined
-    ? { color: { value: color.value } }
+    ? {
+        color: {
+          value: color.value,
+          ...(typeof color.name === 'string' ? { name: color.name } : {}),
+        },
+      }
     : {}
 }
 

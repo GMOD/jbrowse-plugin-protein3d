@@ -37,15 +37,14 @@ export { RESIDUE_MARKS_TAG } from './structureCells'
  * mark of a chain the structure's `chain` predicates leave out draws that
  * chain's polymer, a partner protein say, in its own color; as spheres or
  * sticks a chain site takes every residue of the chain, its glycans and
- * waters included. `legend` names the mark's color in the view's key, as
- * "active site" for red spheres; marks with the same `legend` share one
+ * waters included. `encoding.color.name` names the mark's color in the
+ * view's key, as "active site" for red spheres; marks with the same name share one
  * entry. markProblems checks a snapshot's marks.
  */
 export interface SiteMark {
   site: string
   structure?: number
   mark?: MarkGeometry
-  legend?: string
   encoding?: MarkEncoding
 }
 
@@ -60,12 +59,11 @@ export interface FilterMark {
   filter: FilterPredicate[]
   structure?: number
   mark?: MarkGeometry
-  legend?: string
   encoding?: FilterMarkEncoding
 }
 
 export interface FilterMarkEncoding {
-  color?: ColorChannel
+  color?: ColorChannel | MarkEncoding['color']
   size?: MarkEncoding['size']
 }
 
@@ -77,7 +75,6 @@ export interface TextMark {
   site: string
   structure?: number
   mark: 'text'
-  legend?: string
   encoding: TextEncoding
 }
 
@@ -92,7 +89,7 @@ export function isFilterMark(mark: ResidueMark): mark is FilterMark {
 /** The lookup columns a filter mark's filter tests or its color reads, and
  * any other name it reads that is no column, which the caller looks up. */
 export function markColumns(mark: FilterMark) {
-  const field = mark.encoding?.color?.field
+  const field = colorFieldOf(mark)
   return [
     ...filterColumns(mark.filter),
     ...(field === undefined ? [] : [field]),
@@ -171,10 +168,18 @@ export function drawsOn(mark: FilterMark, j: number) {
   return mark.structure === undefined || mark.structure === j
 }
 
+/** The field a filter mark's color reads, undefined for a constant. */
+export function colorFieldOf(mark: FilterMark) {
+  const channel = mark.encoding?.color
+  return channel && 'field' in channel ? channel.field : undefined
+}
+
 function fieldColorOf(mark: FilterMark) {
   const channel = mark.encoding?.color
-  const field = channel?.field
-  return channel && field !== undefined ? { channel, field } : undefined
+  const field = colorFieldOf(mark)
+  return channel && 'field' in channel && field !== undefined
+    ? { channel, field }
+    : undefined
 }
 
 let revision = 0
@@ -289,7 +294,7 @@ export function syncResidueMarks({
             ready = true
             if (read.colorFailure !== undefined) {
               notices.push(
-                `marks[${index}] colors by ${String(mark.encoding?.color?.field)}, which draws grey on ${onWhich(j, structures.length)}: ${read.colorFailure}`,
+                `marks[${index}] colors by ${String(colorFieldOf(mark))}, which draws grey on ${onWhich(j, structures.length)}: ${read.colorFailure}`,
               )
             }
             for (const structure of molstarStructures) {

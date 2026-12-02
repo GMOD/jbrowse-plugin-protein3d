@@ -253,20 +253,22 @@ structure as a figure without a serialized transcript:
   the mark display's spelling of text. It needs its text, a non-blank string,
   and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
   residue drawn as spheres, write a sphere mark and a text mark at the same
-  site. `legend` is text for the view's key: one entry for each distinct text,
-  in the color of the first mark that has it, such as `"legend": "hotspots"` on
-  every mark of an active site. It is a string, not the object a color channel's
-  `legend` is. A `site` is an address in the structure's own numbering, the one
-  `distances` and figure anchors use, not a field predicate; write a residue
-  with its chain, `A:248`, since a bare `R248` reads as a component id. A
-  session written with the older `style` and string `color` (1.23 and 1.24)
-  loads in this spelling, the string color joining an `encoding` beside it; one
-  whose marks or distances still do not read is refused with the reason. A
-  launch or `applyFigure` whose mark or distance names a structure the view
-  lacks is refused too, while a saved session drops that mark or distance:
-  before 1.26.1 removing a structure left the indices after it unchanged. A site
-  the loaded structure does not have draws nothing and shows a notice above the
-  view.
+  site. A constant color's `name` is the mark's entry in the view's key, as a
+  scale's `names` name its colors: one entry for each distinct name, in the
+  color of the first mark that has it, such as
+  `"color": { "value": "#d62728", "name": "hotspots" }` on every mark of an
+  active site. A field color is keyed by its `legend` instead, so `name` is
+  refused beside a `field`, and `legend` beside a `value`. A `site` is an
+  address in the structure's own numbering, the one `distances` and figure
+  anchors use, not a field predicate; write a residue with its chain, `A:248`,
+  since a bare `R248` reads as a component id. A session written with the older
+  `style` and string `color` (1.23 and 1.24) loads in this spelling, the string
+  color joining an `encoding` beside it; one whose marks or distances still do
+  not read is refused with the reason. A launch or `applyFigure` whose mark or
+  distance names a structure the view lacks is refused too, while a saved
+  session drops that mark or distance: before 1.26.1 removing a structure left
+  the indices after it unchanged. A site the loaded structure does not have
+  draws nothing and shows a notice above the view.
   - A mark takes a `site` or a `filter`, never both and never neither. A
     `filter` is the field predicates a structure's `filter` takes, over the same
     residue table, and the mark draws on every residue they pass:
@@ -285,15 +287,16 @@ structure as a figure without a serialized transcript:
     a notice above the view, naming the mark and the structure, and so does a
     filter no residue passes. A `setColor` that drops a column a mark reads is
     refused, as for a structure's filter.
-  - A filter mark's `encoding.color` takes `{ value }`, or the view color's own
-    channel, `{ field, scale, legend }`, resolved as the view color is:
+  - A filter mark's `encoding.color` takes `{ value, name }`, or the view
+    color's own channel, `{ field, scale, legend }`, resolved as the view color
+    is:
     `{ "mark": "sphere", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
     colors each sphere by its residue's AlphaMissense score, and its key joins
     the view's legend under its own title. `alignmentDomain` colors the view
     alone and is refused there, and a string `legend` beside a field color is
     refused, since `encoding.color.legend` titles that key. A site mark takes
-    `{ value }` alone, and a text mark takes no filter: a text per residue needs
-    `encoding.text.field`, which the view does not read yet.
+    `{ value, name }` alone, and a text mark takes no filter: a text per residue
+    needs `encoding.text.field`, which the view does not read yet.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
@@ -489,12 +492,22 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
 - A mark's `label` becomes a text mark, and `mark: "none"` leaves the spelling:
   - `{ "site": "A:*", "mark": "none", "label": "VHL" }` becomes
     `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`
-    in its place, keeping its color, `structure` and `legend`. A size on it,
-    which 2.x read on no `none` mark, is dropped.
+    in its place, keeping its color, its key entry and `structure`. A size on
+    it, which 2.x read on no `none` mark, is dropped.
   - A `sphere`, `stick` or `cartoon` mark with a `label` keeps its place without
     it, and a text mark at the same site and structure, in the same color, joins
     the end of `marks`, so every mark keeps the index a problem names it by. The
-    `legend` stays on the geometry mark alone.
+    key entry stays on the geometry mark alone.
+  - A label on a mark with a `filter` is refused by name: text on each residue a
+    filter passes needs `encoding.text.field`, which the view does not read yet.
+- A mark's string `legend` becomes its constant color's `name`:
+  `{ "site": "A:57", "legend": "active site", "encoding": { "color": { "value": "#d62728" } } }`
+  becomes
+  `{ "site": "A:57", "encoding": { "color": { "value": "#d62728", "name": "active site" } } }`,
+  and a mark that named no color takes the default orange it drew in. Marks that
+  shared a legend share one entry still. Every input lifts it: a saved session,
+  a launch and `applyFigure`. A `legend` beside a field color, which its own
+  `legend` keys, is refused.
   - A `none` mark with no label drew nothing: a saved session drops it, a launch
     drops it with a warning, and `applyFigure` refuses it by name.
   - A `label` beside a `text` mark, or one that is not text, is refused by name
