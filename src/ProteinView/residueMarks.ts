@@ -4,7 +4,7 @@ import { proteinColorThemeOf } from './color/themeNames'
 import loadMolstar from './loadMolstar'
 import { encodedColor, encodedThickness } from './markEncoding'
 import { markPlacedKey } from './placedValueRegistry'
-import { filterColumns } from './residueFilter'
+import { filterColumns, residueKeyTest } from './residueFilter'
 import { parseSite, siteExpression } from './residueSpec'
 import { serialPerPlugin } from './serialPerPlugin'
 import {
@@ -348,10 +348,7 @@ export function syncResidueMarks({
             structure,
             {
               expression: MS.struct.generator.atomGroups({
-                'residue-test': MS.core.set.has([
-                  MS.set(...passing),
-                  MS.ammp('residueKey'),
-                ]),
+                'residue-test': residueKeyTest(MS, passing),
               }),
               label: `marks[${index}]`,
             },

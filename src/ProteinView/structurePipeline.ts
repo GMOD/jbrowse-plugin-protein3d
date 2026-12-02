@@ -346,6 +346,22 @@ async function drawOnlyPart(
   await update.commit()
 }
 
+// the residues each structure was last narrowed to: Mol* rebuilds a component
+// whose expression is a new object, so a recolor that passes the same
+// residues leaves the components as they are
+const narrowedTo = new WeakMap<Structure, ReadonlySet<number>>()
+
+function sameKeys(
+  drawn: ReadonlySet<number> | undefined,
+  keys: ReadonlySet<number>,
+) {
+  return (
+    drawn !== undefined &&
+    drawn.size === keys.size &&
+    [...keys].every(key => drawn.has(key))
+  )
+}
+
 /**
  * Narrow each structure to the residues its whole filter passes, once what
  * the predicates read per residue is known, and resolve to those residues'
@@ -374,10 +390,13 @@ export function drawOnlyTableResidues({
           table,
         )
         keys.set(molstarStructure, residueKeys)
-        await drawOnlyPart(plugin, [{ ref: root.transform.ref }], {
-          filter,
-          residueKeys,
-        })
+        if (!sameKeys(narrowedTo.get(molstarStructure), residueKeys)) {
+          await drawOnlyPart(plugin, [{ ref: root.transform.ref }], {
+            filter,
+            residueKeys,
+          })
+          narrowedTo.set(molstarStructure, residueKeys)
+        }
       }
     }
     return keys

@@ -4,6 +4,7 @@ import { expect, test } from 'vitest'
 import { loadCaOnly, loadPocket } from '../test_data/molstarPlugin'
 import { drawnResidueIds } from './drawnResidueIds'
 import loadMolstar from './loadMolstar'
+import { residueKeyTest } from './residueFilter'
 import { drawOnlyTableResidues } from './structurePipeline'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
@@ -173,4 +174,52 @@ test('an AlphaFold model drawn without its low-confidence residues', async () =>
       '1': [1, 2, 3, 4, 8, 9, 10],
     })
   })
+})
+
+test('a narrowing that passes the same residues leaves the components as they are', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { StateSelection, StateTransforms } = await loadMolstar()
+    const filter = [{ field: 'af', gte: 0.5 }]
+    const { structures } = await loadCaOnly(
+      plugin,
+      [{ asym: 'A', entity: '1', residues: ['MET', 'LYS', 'ALA', 'GLY'] }],
+      { filter },
+    )
+    const versions = () =>
+      plugin.state.data
+        .select(
+          StateSelection.Generators.ofTransformer(
+            StateTransforms.Model.StructureComponent,
+          ),
+        )
+        .map(cell => cell.transform.version)
+    const narrow = (labelSeqIds: number[]) =>
+      drawOnlyTableResidues({
+        plugin,
+        structures: [
+          {
+            molstarStructure: structures[0]!,
+            filter,
+            table: {
+              entityId: '1',
+              confidence: false,
+              placed: { af: placedOn(labelSeqIds) },
+            },
+          },
+        ],
+      })
+    await narrow([2, 4])
+    const first = versions()
+    await narrow([4, 2])
+    expect(versions()).toEqual(first)
+    await narrow([3])
+    expect(versions()).not.toEqual(first)
+    expect(await drawn(plugin, structures)).toEqual({ '1': [3] })
+  })
+})
+
+test('a residue set of 200k keys builds a MolScript test', async () => {
+  const { MolScriptBuilder: MS } = await loadMolstar()
+  const keys = new Set(Array.from({ length: 200_000 }, (_, i) => i))
+  expect(() => residueKeyTest(MS, keys)).not.toThrow()
 })

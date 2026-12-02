@@ -215,6 +215,15 @@ function predicateTests(MS: Builder, predicate: HeldPredicate): Expression[] {
   ]
 }
 
+/**
+ * A test that an atom's residue is one `keys` names, Mol*'s residue indices.
+ * The set is built from a list, not spread into `MS.set`, whose arguments
+ * overflow the call stack at about 125k residues.
+ */
+export function residueKeyTest(MS: Builder, keys: ReadonlySet<number>) {
+  return MS.core.set.has([MS.core.type.set([...keys]), MS.ammp('residueKey')])
+}
+
 function allOf(MS: Builder, tests: Expression[]) {
   return tests.length === 0
     ? undefined
@@ -281,9 +290,7 @@ export function drawnTests(
     chainTest: allOf(MS, at('chain')),
     residueTest: allOf(MS, [
       ...at('residue'),
-      ...(residueKeys
-        ? [MS.core.set.has([MS.set(...residueKeys), MS.ammp('residueKey')])]
-        : []),
+      ...(residueKeys ? [residueKeyTest(MS, residueKeys)] : []),
     ]),
   }
 }
