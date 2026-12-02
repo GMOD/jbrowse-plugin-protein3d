@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 
 import { parseStructure } from '../test_data/molstarStructure'
 import { resolvedColor } from './color/resolve'
+import { SOURCE_COLORS } from './color/sources'
 import { COMPACT_TRACK_HEIGHT, NORMAL_TRACK_HEIGHT } from './constants'
 import stateModelFactory from './model'
 import { removeMolstarStructure } from './removeStructure'
@@ -630,8 +631,59 @@ test('a session that saved a colorScheme loads its color channel', () => {
   })
   expect(view.colorSetting).toEqual({
     encoding: { color: { field: 'clinvarPathogenicCount' } },
+    transform: [SOURCE_COLORS.clinvarPathogenicCount.step],
+  })
+})
+
+test('a 2.x session coloring by a field that named a source loads its lookup, and a filter may test the column', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [
+      {
+        url: 'a.cif',
+        filter: [{ field: 'clinvarPathogenicCount', gte: 1 }],
+      },
+    ],
+    encoding: { color: { field: 'clinvarPathogenicCount' } },
+  })
+  expect(view.transform).toEqual([SOURCE_COLORS.clinvarPathogenicCount.step])
+  expect(getSnapshot(view).transform).toEqual([
+    SOURCE_COLORS.clinvarPathogenicCount.step,
+  ])
+  expect(resolvedColor(view.colorSetting, view.colorPresets)).toMatchObject({
+    title: 'ClinVar pathogenic variants',
+    paint: { type: 'threshold', names: ['0', '1', '2', '3', '4 or more'] },
+  })
+  expect(() =>
+    ProteinView.create({
+      type: 'ProteinView',
+      structures: [
+        { url: 'a.cif', filter: [{ field: 'alphaMissense', valid: true }] },
+      ],
+      encoding: { color: { field: 'alphaMissense' } },
+    }),
+  ).not.toThrow()
+})
+
+test('the palette menu writes a source field by name, and it lifts as a saved one does', () => {
+  const view = makeView()
+  view.chooseColor({
+    encoding: { color: { field: 'alphaMissense' } },
     transform: [],
   })
+  expect(view.colorSetting).toEqual({
+    encoding: { color: { field: 'alphaMissense' } },
+    transform: [SOURCE_COLORS.alphaMissense.step],
+  })
+  expect(resolvedColor(view.colorSetting, view.colorPresets)).toMatchObject({
+    title: 'AlphaMissense pathogenicity',
+    paint: { type: 'linear', domainMin: 0, domainMax: 1, domainMid: 0.5 },
+  })
+  view.chooseColor({
+    encoding: { color: { field: 'clinvarPathogenicCount' } },
+    transform: [],
+  })
+  expect(view.transform).toEqual([SOURCE_COLORS.clinvarPathogenicCount.step])
 })
 
 test('the hydrophobicity row follows a range the view color sets', () => {
@@ -850,7 +902,11 @@ test('a saved session whose color cannot be painted still opens, uncolored', () 
     // @ts-expect-error a color no CSS names
     color: { field: 'alphaMissense', range: ['bleu', '#0000ff'] },
   })
-  expect(unknown.colorSetting).toEqual({ encoding: {}, transform: [] })
+  // the lookup the field lifted to reads alone, so it stays for a filter
+  expect(unknown.colorSetting).toEqual({
+    encoding: {},
+    transform: [SOURCE_COLORS.alphaMissense.step],
+  })
   const unknownField = ProteinView.create({
     type: 'ProteinView',
     structures: [],

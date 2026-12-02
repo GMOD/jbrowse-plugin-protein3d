@@ -9,6 +9,12 @@ import {
 import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
 import { PROTEIN_FIELDS, isProteinField } from './presets'
+import {
+  LOOKUP_SOURCE_NAMES,
+  isLookupSource,
+  sourceFieldProblems,
+  sourceFilterProblems,
+} from './sources'
 
 import type {
   ColorLegendSlots,
@@ -16,6 +22,7 @@ import type {
   FieldPresets,
 } from '../../vendor/jbrowse-color/colorScale'
 import type { FeatureFilter } from '../featureFields'
+import type { LookupSource } from './sources'
 
 // No `sum`, though the host has it: a codon's bases each hold their highest
 // overlapping score, so one feature across a codon would add three times and
@@ -34,6 +41,14 @@ export interface LookupAggregate {
 export interface TrackLookup {
   type: 'lookup'
   from: { trackId: string; filter?: FeatureFilter }
+  ops: readonly LookupAggregate[]
+}
+
+/** A source the plugin reads by name, its records taking `filter` and
+ * `ops` as a track's features do. */
+export interface SourceLookup {
+  type: 'lookup'
+  from: { source: LookupSource; filter?: FeatureFilter }
   ops: readonly LookupAggregate[]
 }
 
@@ -64,7 +79,7 @@ export interface ValuesRowsLookup {
 
 export type ValuesLookup = ValuesMapLookup | ValuesRowsLookup
 
-export type LookupStep = TrackLookup | ValuesLookup
+export type LookupStep = TrackLookup | SourceLookup | ValuesLookup
 
 /** The host's channel, with the key's name for the no-value row. */
 export interface ColorChannel extends ColorSlots {
@@ -85,11 +100,21 @@ export function isTrackLookup(step: LookupStep): step is TrackLookup {
   return 'trackId' in step.from
 }
 
+export function isSourceLookup(step: LookupStep): step is SourceLookup {
+  return 'source' in step.from
+}
+
 export type LookupColumn =
   | {
       kind: 'track'
       name: string
       step: TrackLookup
+      aggregate: LookupAggregate
+    }
+  | {
+      kind: 'source'
+      name: string
+      step: SourceLookup
       aggregate: LookupAggregate
     }
   | { kind: 'values'; name: string; step: ValuesLookup }
@@ -105,9 +130,16 @@ export function lookupColumns(
           step,
           aggregate,
         }))
-      : 'fields' in step
-        ? step.fields.map(name => ({ kind: 'values', name, step }))
-        : [{ kind: 'values', name: step.as ?? DEFAULT_VALUES_COLUMN, step }],
+      : isSourceLookup(step)
+        ? step.ops.map(aggregate => ({
+            kind: 'source',
+            name: aggregate.as,
+            step,
+            aggregate,
+          }))
+        : 'fields' in step
+          ? step.fields.map(name => ({ kind: 'values', name, step }))
+          : [{ kind: 'values', name: step.as ?? DEFAULT_VALUES_COLUMN, step }],
   )
 }
 
@@ -274,22 +306,49 @@ function describeOp({ op, field }: Record<string, unknown>) {
   return `{ op: ${JSON.stringify(op)}${typeof field === 'string' ? `, field: ${JSON.stringify(field)}` : ''} }`
 }
 
-function aggregateProblems(aggregate: unknown, where: string) {
+interface OpReading {
+  /** what a count counts */
+  noun: string
+  example: string
+  fieldProblems: (op: unknown, field: unknown, where: string) => string[]
+}
+
+const TRACK_READING: OpReading = {
+  noun: 'features',
+  example: "{ op: 'max', field: 'INFO.AF', as: 'af' }",
+  fieldProblems: (_op, field, where) =>
+    field === undefined || isFeatureFieldName(field)
+      ? []
+      : [
+          `${where}.field is a field name such as INFO.AF, not a jexl: expression`,
+        ],
+}
+
+function sourceReading(source: LookupSource): OpReading {
+  return {
+    noun: 'records',
+    example: "{ op: 'distinct', field: 'substitution', as: 'variants' }",
+    fieldProblems: (op, field, where) =>
+      sourceFieldProblems(source, op, field, where),
+  }
+}
+
+function aggregateProblems(
+  aggregate: unknown,
+  where: string,
+  reading: OpReading,
+) {
   return !isRecord(aggregate)
-    ? [
-        `${where} is an object, such as { op: 'max', field: 'INFO.AF', as: 'af' }`,
-      ]
+    ? [`${where} is an object, such as ${reading.example}`]
     : [
         ...(LOOKUP_OPS.some(op => op === aggregate.op)
           ? []
           : [`${where}.op is one of ${LOOKUP_OPS.join(', ')}`]),
-        ...(aggregate.field === undefined || isFeatureFieldName(aggregate.field)
-          ? []
-          : [
-              `${where}.field is a field name such as INFO.AF, not a jexl: expression`,
-            ]),
+        ...reading.fieldProblems(aggregate.op, aggregate.field, where),
         ...(aggregate.op === 'count' && aggregate.field !== undefined
-          ? [`${where}.field is refused: count counts features and reads none`]
+          ? [
+              `${where}.field is refused: count counts ${reading.noun} and reads none`,
+            ]
           : []),
         ...(aggregate.op === 'distinct' && aggregate.field === undefined
           ? [
@@ -298,7 +357,7 @@ function aggregateProblems(aggregate: unknown, where: string) {
           : []),
         ...(aggregate.as === undefined
           ? [
-              `${where} is ${describeOp(aggregate)} with no as: name the column it makes, such as { op: 'max', field: 'INFO.AF', as: 'af' }`,
+              `${where} is ${describeOp(aggregate)} with no as: name the column it makes, such as ${reading.example}`,
             ]
           : typeof aggregate.as === 'string' && aggregate.as !== ''
             ? []
@@ -306,8 +365,21 @@ function aggregateProblems(aggregate: unknown, where: string) {
       ]
 }
 
+function opsProblems(
+  step: Record<string, unknown>,
+  where: string,
+  reading: OpReading,
+) {
+  return Array.isArray(step.ops) && step.ops.length > 0
+    ? step.ops.flatMap((aggregate, j) =>
+        aggregateProblems(aggregate, `${where}.ops[${j}]`, reading),
+      )
+    : [`${where}.ops is a list of reductions, such as [${reading.example}]`]
+}
+
 const STEP_MEMBERS = {
   track: { step: ['type', 'from', 'ops'], from: ['trackId', 'filter'] },
+  source: { step: ['type', 'from', 'ops'], from: ['source', 'filter'] },
   map: { step: ['type', 'from', 'as', 'default'], from: ['values'] },
   rows: {
     step: ['type', 'from', 'fields', 'default'],
@@ -317,6 +389,7 @@ const STEP_MEMBERS = {
 
 const STEP_KINDS = {
   track: 'a lookup of a genome track',
+  source: 'a lookup of a named source',
   map: 'a lookup of values keyed by position',
   rows: 'a lookup of rows of values',
 }
@@ -408,15 +481,25 @@ function stepProblems(step: unknown, i: number) {
           ...(step.from.filter === undefined
             ? []
             : featureFilterProblems(step.from.filter, `${where}.from.filter`)),
-          ...(Array.isArray(step.ops) && step.ops.length > 0
-            ? step.ops.flatMap((aggregate, j) =>
-                aggregateProblems(aggregate, `${where}.ops[${j}]`),
-              )
-            : [
-                `${where}.ops is a list of reductions, such as [{ op: 'max', field: 'INFO.AF', as: 'af' }]`,
-              ]),
+          ...opsProblems(step, where, TRACK_READING),
         ]
-      : valuesProblems(step, step.from, where)
+      : step.from.source !== undefined
+        ? [
+            ...unreadProblems('source', step, step.from, where),
+            ...(isLookupSource(step.from.source)
+              ? [
+                  ...sourceFilterProblems(
+                    step.from.source,
+                    step.from.filter,
+                    `${where}.from.filter`,
+                  ),
+                  ...opsProblems(step, where, sourceReading(step.from.source)),
+                ]
+              : [
+                  `${where}.from.source is one of ${LOOKUP_SOURCE_NAMES.join(', ')}, not ${JSON.stringify(step.from.source)}`,
+                ]),
+          ]
+        : valuesProblems(step, step.from, where)
 }
 
 export function columnNamesOf(transform: unknown) {
@@ -431,7 +514,13 @@ function countColumns(step: unknown) {
         isRecord(op) &&
         (op.op === 'count' || op.op === 'distinct') &&
         typeof op.as === 'string'
-          ? [{ name: op.as, op: op.op }]
+          ? [
+              {
+                name: op.as,
+                op: op.op,
+                named: isRecord(step.from) && step.from.source !== undefined,
+              },
+            ]
           : [],
       )
     : []
@@ -457,9 +546,11 @@ export function valuedColumnsOf(transform: unknown) {
         : [],
     ),
     ...steps.flatMap(step =>
-      countColumns(step).map(({ name, op }) => [
+      countColumns(step).map(({ name, op, named }) => [
         name,
-        `a ${op} reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature`,
+        named
+          ? `a ${op} reads 0 where no record passes, so valid tells only whether a residue is placed; test equal: 0 for the residues with none`
+          : `a ${op} reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature`,
       ]),
     ),
   ])

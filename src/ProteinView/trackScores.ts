@@ -55,7 +55,7 @@ export function scoreByBase(
   return scores
 }
 
-function reduce(scores: readonly number[], stat: ScoreStat) {
+export function reduceScores(scores: readonly number[], stat: ScoreStat) {
   return stat === 'max'
     ? Math.max(...scores)
     : stat === 'min'
@@ -76,7 +76,7 @@ export function scoreByResidue(
   for (const [pos, bases] of Object.entries(p2gCodon)) {
     const scores = bases.flatMap(base => baseScores.get(base) ?? [])
     if (scores.length > 0) {
-      byPosition.set(Number(pos), reduce(scores, stat))
+      byPosition.set(Number(pos), reduceScores(scores, stat))
     }
   }
   return byPosition

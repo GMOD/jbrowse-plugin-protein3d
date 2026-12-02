@@ -1,4 +1,9 @@
-import { DEFAULT_VALUES_COLUMN, colorColumn, isTrackLookup } from './setting'
+import {
+  DEFAULT_VALUES_COLUMN,
+  colorColumn,
+  isSourceLookup,
+  isTrackLookup,
+} from './setting'
 
 import type {
   ColorSetting,
@@ -11,7 +16,7 @@ function withoutColumns(
   step: LookupStep,
   names: readonly (string | undefined)[],
 ): LookupStep[] {
-  return isTrackLookup(step)
+  return isTrackLookup(step) || isSourceLookup(step)
     ? step.ops.some(op => !names.includes(op.as))
       ? [{ ...step, ops: step.ops.filter(op => !names.includes(op.as)) }]
       : []
