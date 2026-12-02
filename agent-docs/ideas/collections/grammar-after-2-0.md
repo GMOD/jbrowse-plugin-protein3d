@@ -2,8 +2,9 @@
 name: grammar-after-2-0
 description:
   Spelling still open after 3.0's grammar batch: a ChimeraX-style site syntax,
-  ids on structures, the alignment flags as one object, and the alignment
-  domains as a lookup and a filter mark.
+  ids on structures, the alignment flags as one object, the alignment domains
+  as a lookup and a filter mark, text per residue, menu entries for residue and
+  position, and the next re-sync of the host's colour code.
 ---
 
 What 3.0 settled is in `docs/sessions.md`, "Upgrading from 2.x"; what was
@@ -56,3 +57,17 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
     every mark's entry in one flat list and a field-colored mark keys apart
     under its own title, so the color and a mark over one field would need the
     key to group entries by mark within one title.
+- Text per residue: a text mark refuses a `filter`, since writing text on each
+  residue a filter passes needs `encoding.text.field`, which no mark reads yet
+  (`placementProblems` in `src/ProteinView/markProblems.ts`).
+- Colour menu: `residue` and `position` color from a launch, a session or
+  `setColor`, but the header's palette menu lists `PROTEIN_FIELDS` alone
+  (`src/ProteinView/components/ProteinViewHeader.tsx`), so neither has an entry
+  there.
+- Host colour code: re-sync `src/vendor/jbrowse-color` (`pnpm sync-host-color`)
+  once the host's categorical `scheme` names, `{ value, name }` and
+  `legend.invalid` land on its main; then delete the ordinal-`scheme` notice in
+  `colorNotices` (`src/ProteinView/color/setting.ts`) and adopt the host's
+  sampling of a threshold range longer than its intervals. At the next
+  `@jbrowse/core` devDependency bump, add the equality cases for ramp `names`
+  and `invalid` to `src/ProteinView/color/paint.test.ts`.
