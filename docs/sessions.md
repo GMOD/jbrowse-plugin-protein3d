@@ -258,10 +258,11 @@ structure as a figure without a serialized transcript:
   and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
   residue drawn as spheres, write a sphere mark and a text mark at the same
   site. A constant color's `name` is the mark's entry in the view's key, as a
-  scale's `names` name its colors: one entry for each distinct name, in the
-  color of the first mark that has it, such as
+  scale's `names` name its colors: one entry for each distinct name, such as
   `"color": { "value": "#d62728", "name": "hotspots" }` on every mark of an
-  active site. A field color is keyed by its `legend` instead, so `name` is
+  active site. A launch or `applyFigure` refuses a name written on two colors,
+  which the one entry could not show; a saved session draws it in the first
+  mark's color. A field color is keyed by its `legend` instead, so `name` is
   refused beside a `field`, and `legend` beside a `value`. A `site` is an
   address in the structure's own numbering, the one `distances` and figure
   anchors use, not a field predicate; write a residue with its chain, `A:248`,
@@ -456,6 +457,8 @@ view.applyFigure({
     them, such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes: `chains: ["B"]` with
     `{ field: "residue", lte: 184 }` draws residues 1-184 of B and nothing else.
+    Within one predicate every operator must pass too, so `equal` beside `oneOf`
+    is refused: the pair either adds nothing or passes no value.
   - The residues it leaves out are not drawn at all: a session highlight on one
     draws nothing rather than spheres in empty space. They stay loaded, mapped
     and selectable, so the alignment panel, the genome mapping and `marks` read
@@ -479,8 +482,9 @@ grey.
 
 ## Upgrading from 2.x
 
-A 2.x session or launch link opens and draws as before: the view lifts each
-retired spelling when it reads a saved session, a launch, `addStructure` or
+A 2.x session or launch link opens and draws as before, except where a row below
+says the picture changes or a spelling is refused: the view lifts each retired
+spelling when it reads a saved session, a launch, `addStructure` or
 `applyFigure`, and a session saved afterwards holds the 3.0 spelling, which 2.x
 does not read. "Every input" means all four that take the member.
 
@@ -493,7 +497,7 @@ does not read. "Every input" means all four that take the member.
 | A `sphere`, `stick` or `cartoon` mark with a `label`                                             | The mark without it, and a text mark at the same site and structure, in its color, at the end of `marks`, so every mark keeps the index a problem names it by; the key entry stays on the geometry mark | Lifted on every input; a label on a mark with a `filter`, beside a `text` mark, or one that is not text, is refused by name                                                                                                                                                     |
 | `mark: "none"` with no label, which drew nothing                                                 | Nothing                                                                                                                                                                                                 | A saved session drops it and says so in the banner, as it does a mark or distance whose `structure` is past the last, so the notices that name the rest by their stored index read against what was written; a launch drops it with a warning, `applyFigure` refuses it by name |
 | `mark: "spheres"`, `"sticks"` (1.24's `style` included)                                          | `mark: "sphere"`, `"stick"`, as the host's and Vega-Lite's are                                                                                                                                          | Lifted from a saved session and a launch; `applyFigure` refuses a plural by name with the singular                                                                                                                                                                              |
-| A mark's `legend: "active site"`                                                                 | `encoding.color: { "value": "#d62728", "name": "active site" }`, the default orange where the mark named no color; marks sharing a name share one key entry                                             | Lifted on every input; a `legend` beside a field color, which its own `legend` keys, is refused                                                                                                                                                                                 |
+| A mark's `legend: "active site"`                                                                 | `encoding.color: { "value": "#d62728", "name": "active site" }`, the default orange where the mark named no color; marks sharing a name share one key entry                                             | Lifted on every input; a `legend` beside a field color, which its own `legend` keys, is refused; marks sharing a `legend` in two colors draw as 2.x drew them, keyed in the first's color, while a launch or `applyFigure` refuses a `name` written on two colors               |
 | A field color's `legend.missingLabel`                                                            | `legend.invalid`, the key's name for the residues `scale.invalid` colors: the scale gives their color and the legend their name                                                                         | Lifted wherever a color is read, the view's and a filter mark's, on every input and `setColor`; one written beside `invalid` is refused by name                                                                                                                                 |
 | `silhouettes: true`, `occlusion: false`                                                          | `{ "show": true }`, `{ "show": false }`, parts as `surface` is; `view.silhouettes` reads the part                                                                                                       | The booleans stay shorthand on every input; the view stores the part                                                                                                                                                                                                            |
 | No shorthand: `size`, `strokeWidth` and `surface.encoding.opacity` took `{ "value": 0.5 }` alone | A bare number, `"size": 0.5`, is shorthand for `{ "value": 0.5 }`, the host's shorthand; the view stores the object                                                                                     | Read on every input; a bare color string stays refused, since the host reads a bare string as a field                                                                                                                                                                           |
@@ -501,6 +505,9 @@ does not read. "Every input" means all four that take the member.
 | A residue `moleculeType` could not tell drew in the unkeyed no-value grey                        | It reads `unknown` and paints in the key's `Unknown` color                                                                                                                                              | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
 | A `size` or `strokeWidth` above 3 drew without comment                                           | It draws the same, and the banner and `view.report`'s notices add a line saying it is a multiple of the default thickness, not px as a host display's is                                                | Nothing to lift                                                                                                                                                                                                                                                                 |
 | A cartoon mark of a chain the structure's `chain` predicate draws whole                          | Unchanged in a saved session, which draws it as 2.x did                                                                                                                                                 | A launch or `applyFigure` refuses it, as 2.x refused it beside `chains`                                                                                                                                                                                                         |
+| An ordinal `scale.scheme`, which 2.x ignored                                                     | It paints: a categorical scheme (`tableau10`, `set2`, `okabeito` and the rest) gives the values its colors, and a ramp with a `domain` is sampled once per domain value                                 | Nothing to lift: the picture changes; a ramp with no `domain` keeps the row palette, with the host's notice                                                                                                                                                                     |
+| A `range` shorter than its domain beside a ramp `scheme`                                         | The rest from the scheme, as the host fills them; 2.x filled them from the default ramp, or on an ordinal scale from the row palette                                                                    | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
+| A predicate's `equal` beside `oneOf`, both to pass                                               | Refused, as the host warns of the pair: it adds nothing where the `oneOf` lists the `equal` value and passes nothing where it does not                                                                  | Refused by name on every input, a saved session's structure `filter` included; write one of the two                                                                                                                                                                             |
 
 What 3.0 adds reads alongside the 2.x spelling: the residue table a structure's
 `filter`, a filter mark and the color share (`residue`, `position`, the

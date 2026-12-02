@@ -318,15 +318,38 @@ ordinal for names, so `scale` can be left out.
   color, and its open ends follow the positive values. `domainMid` sits on the
   scale, and the key runs the ramp end to end.
 - **`threshold`**: `domain` gives ascending cuts, as numbers, and `range` one
-  color more than cuts. A value on a cut takes the interval above. `names` names
-  the intervals, and `legend.descending` lists the highest first.
+  color more than cuts. An interval `range` leaves out takes the ramp `scheme`
+  sampled once per interval, else the default ramp's sample. A value on a cut
+  takes the interval above. `names` names the intervals, and `legend.descending`
+  lists the highest first.
 - **`ordinal`**: `domain` lists the names to key, in order, and `range` gives
   each a color. A name `domain` leaves out is dealt the next color of the row
   palette, first seen first, or the `unknown` color when one is written, in one
   shared "Other" row of the key.
 - **`invalid`** is the color of a residue with no value, on every scale type.
-- An ordinal `scheme` is ignored with a notice: the host names no categorical
-  schemes yet, so list `range` colors instead.
+
+`scheme` names a ramp (`viridis`, `magma`, `inferno`, `cividis`, `juicebox`,
+`fall`, `reds`, `blues`, `redblue`, `purpleorange`, `redgreyblue`,
+`redyellowblue`) or a categorical scheme (`tableau10`, `tableau20`,
+`category10`, `set1`, `set2`, `dark2`, `okabeito`, `tolbright`, `tolmuted`), the
+host's names, and `range` colors win over it where they are listed:
+
+- On an ordinal scale a categorical scheme gives the `domain` its colors in
+  order, and deals every other name, first seen first, the scheme's colors left
+  and then their re-lit laps, so no name leaves the scheme; `reverse` turns it
+  round. List the names in `domain` to pin each one's color.
+- A ramp on an ordinal scale is sampled once per `domain` value. With no
+  `domain` it paints the row palette, and the banner says so.
+- A categorical scheme on a ramp or threshold scale paints the default ramp, and
+  the banner says so.
+
+```json
+{
+  "encoding": {
+    "color": { "field": "chain", "scale": { "scheme": "okabeito" } }
+  }
+}
+```
 
 ### The no-value row
 

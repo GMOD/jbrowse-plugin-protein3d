@@ -4,7 +4,8 @@ description:
   Spelling still open after 3.0's grammar batch: a ChimeraX-style site syntax,
   ids on structures, the alignment flags as one object, the alignment domains
   as a lookup and a filter mark, text per residue, menu entries for residue and
-  position, and the next re-sync of the host's colour code.
+  position, the host colour equality cases at the next devDependency bump, the
+  ordinal deal and a constant colour's key entry on the view's colour.
 ---
 
 What 3.0 settled is in `docs/sessions.md`, "Upgrading from 2.x"; what was
@@ -64,10 +65,17 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   `setColor`, but the header's palette menu lists `PROTEIN_FIELDS` alone
   (`src/ProteinView/components/ProteinViewHeader.tsx`), so neither has an entry
   there.
-- Host colour code: re-sync `src/vendor/jbrowse-color` (`pnpm sync-host-color`)
-  once the host's categorical `scheme` names, `{ value, name }` and
-  `legend.invalid` land on its main; then delete the ordinal-`scheme` notice in
-  `colorNotices` (`src/ProteinView/color/setting.ts`) and adopt the host's
-  sampling of a threshold range longer than its intervals. At the next
-  `@jbrowse/core` devDependency bump, add the equality cases for ramp `names`
-  and `invalid` to `src/ProteinView/color/paint.test.ts`.
+- Host colour equality: at the next `@jbrowse/core` devDependency bump, hold
+  `src/ProteinView/color/paint.test.ts` to the release for ramp `names` and
+  `invalid`, the categorical schemes (held to the vendored
+  `src/vendor/jbrowse-color/categoricalSchemes.ts` until then) and a `range`
+  shorter than its domain filled from the scheme.
+- Ordinal deal: a value `domain` leaves out takes the next color of the row
+  palette or a categorical scheme, first seen first (`dealColors`,
+  `src/ProteinView/color/paint.ts`, the host's `dealRowColors`), while the
+  host's color channel deals it a slot hashed from the value that avoids near
+  twins (`categoricalColorScale`, `packages/core/src/ui/colors.ts`), so an
+  unlisted value can take another color here than on a genome track.
+- Constant color key: the host's display color takes `{ value, name }`, a
+  constant's key entry, which the view's own `encoding.color` refuses as no
+  member of a channel; a mark's constant takes it.

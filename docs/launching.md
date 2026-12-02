@@ -485,14 +485,18 @@ JBrowse display:
 ```
 
 - `plddt`, `clinvarPathogenicCount`: a threshold scale. `domain` is the cuts,
-  `range` one color more than cuts and `names` the intervals.
+  `range` one color more than cuts, a ramp `scheme` the intervals `range` leaves
+  out, and `names` the intervals.
 - `hydrophobicity`, `alphaMissense`, `bFactor`, `residue`, `position`: a linear
   scale. `range`, `scheme`, `domainMin`, `domainMax`, `domainMid` and `names`
   (the two ends) override it.
 - `chain`, `structure`, `exon`, `residueName`, `secondaryStructure`,
   `moleculeType`, `mappedChain`, `alignmentDomain`: an ordinal scale. `domain`
   lists the values to key, `range` colors them, `names` names them, and
-  `unknown` colors the rest in one "Other" row.
+  `unknown` colors the rest in one "Other" row. `scheme` names a categorical
+  scheme (`tableau10`, `tableau20`, `category10`, `set1`, `set2`, `dark2`,
+  `okabeito`, `tolbright`, `tolmuted`) whose colors the values take, or a ramp
+  sampled once per `domain` value.
 - `legend.title` retitles the key, and `legend.invalid` names its no-value row,
   the residues `scale.invalid` colors. 2.x's `legend.missingLabel` lifts to it.
 
