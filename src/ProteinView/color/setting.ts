@@ -11,6 +11,7 @@ import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
 import { PROTEIN_FIELDS, isProteinField } from './presets'
 import {
   LOOKUP_SOURCE_NAMES,
+  SOURCE_COLORS,
   isLookupSource,
   sourceFieldProblems,
   sourceFilterProblems,
@@ -310,12 +311,14 @@ interface OpReading {
   /** what a count counts */
   noun: string
   example: string
+  distinctExample: string
   fieldProblems: (op: unknown, field: unknown, where: string) => string[]
 }
 
 const TRACK_READING: OpReading = {
   noun: 'features',
   example: "{ op: 'max', field: 'INFO.AF', as: 'af' }",
+  distinctExample: "{ op: 'distinct', field: 'ALT', as: 'alleles' }",
   fieldProblems: (_op, field, where) =>
     field === undefined || isFeatureFieldName(field)
       ? []
@@ -328,6 +331,8 @@ function sourceReading(source: LookupSource): OpReading {
   return {
     noun: 'records',
     example: "{ op: 'distinct', field: 'substitution', as: 'variants' }",
+    distinctExample:
+      "{ op: 'distinct', field: 'substitution', as: 'variants' }",
     fieldProblems: (op, field, where) =>
       sourceFieldProblems(source, op, field, where),
   }
@@ -344,15 +349,14 @@ function aggregateProblems(
         ...(LOOKUP_OPS.some(op => op === aggregate.op)
           ? []
           : [`${where}.op is one of ${LOOKUP_OPS.join(', ')}`]),
-        ...reading.fieldProblems(aggregate.op, aggregate.field, where),
         ...(aggregate.op === 'count' && aggregate.field !== undefined
           ? [
               `${where}.field is refused: count counts ${reading.noun} and reads none`,
             ]
-          : []),
+          : reading.fieldProblems(aggregate.op, aggregate.field, where)),
         ...(aggregate.op === 'distinct' && aggregate.field === undefined
           ? [
-              `${where} is { op: "distinct" } with no field: name the field whose distinct values it counts, such as { op: 'distinct', field: 'ALT', as: 'alleles' }`,
+              `${where} is { op: "distinct" } with no field: name the field whose distinct values it counts, such as ${reading.distinctExample}`,
             ]
           : []),
         ...(aggregate.as === undefined
@@ -677,7 +681,7 @@ export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
         columns.includes(field)
           ? []
           : [
-              `encoding.color.field: "${field}" is none of the view's fields (${Object.keys(PROTEIN_FIELDS).join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
+              `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
             ]),
         ...hostColorNotices(color, presets),
         ...((color.scale?.type ?? fieldScaleOf(presets, field ?? '')) ===

@@ -322,16 +322,15 @@ function joinFetch<T>(
   return waiting.values
 }
 
-function sharedFetch<T>(
+async function sharedFetch<T>(
   cache: Map<string, CacheEntry<T>>,
   key: string,
   load: (signal: AbortSignal) => Promise<T>,
   signal?: AbortSignal,
   { lingering = false } = {},
 ) {
-  return signal?.aborted
-    ? Promise.reject<T>(signal.reason)
-    : joinFetch(cache, key, load, signal, lingering)
+  signal?.throwIfAborted()
+  return joinFetch(cache, key, load, signal, lingering)
 }
 
 const alphaMissenseCache = new Map<

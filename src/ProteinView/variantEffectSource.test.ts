@@ -81,7 +81,12 @@ function gatedFetch() {
       )
     }),
   )
-  return { signals, release: () => release() }
+  return {
+    signals,
+    release: () => {
+      release()
+    },
+  }
 }
 
 test('a column whose read changes mid-download keeps the download the source shares', async () => {

@@ -221,7 +221,7 @@ describe('colorNotices', () => {
   it('- names a field that is no protein field or lookup column', () => {
     const s = setting({ field: 'mean_score' })
     expect(colorNotices(s, viewPresets(s))[0]).toMatch(
-      /"mean_score" is none of the view's fields/,
+      /"mean_score" is none of the view's fields \(plddt, .*, exon, alphaMissense, clinvarPathogenicCount\)/,
     )
   })
 
@@ -515,12 +515,14 @@ describe('a lookup of a named source', () => {
         { op: 'max', field: 'category', as: 'b' },
         { op: 'count', field: 'substitution', as: 'c' },
         { op: 'distinct', as: 'd' },
+        { op: 'count', field: 'bogus', as: 'e' },
       ]),
     ).toEqual([
       "transform[0].ops[0].op is mean, but ClinVar's records carry no number; count them with count, or their values with distinct",
       'transform[0].ops[1].op max reads a number, and category is a name; count its values with distinct',
       'transform[0].ops[2].field is refused: count counts records and reads none',
-      `transform[0].ops[3] is { op: "distinct" } with no field: name the field whose distinct values it counts, such as { op: 'distinct', field: 'ALT', as: 'alleles' }`,
+      `transform[0].ops[3] is { op: "distinct" } with no field: name the field whose distinct values it counts, such as { op: 'distinct', field: 'substitution', as: 'variants' }`,
+      'transform[0].ops[4].field is refused: count counts records and reads none',
     ])
     expect(
       refusals({ source: 'alphaMissense' }, [{ op: 'mean', as: 'am' }]),

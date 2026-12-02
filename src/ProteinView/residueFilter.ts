@@ -1,4 +1,5 @@
 import { isProteinField } from './color/presets'
+import { SOURCE_COLORS, isSourceColor, sourceName } from './color/sources'
 import { passesPredicate } from './featureFields'
 import { predicateListProblems } from './fieldPredicates'
 
@@ -49,7 +50,9 @@ function grammarOf(
     unreadField: field =>
       isProteinField(field)
         ? `${field} is a color field, which a filter does not read`
-        : undefined,
+        : isSourceColor(field)
+          ? `${field} is the column of a lookup of ${sourceName(SOURCE_COLORS[field].step.from.source)}, which the view lacks; color by ${field}, or write that lookup in transform`
+          : undefined,
     kindOf: field =>
       isField(field)
         ? FIELDS[field].kind

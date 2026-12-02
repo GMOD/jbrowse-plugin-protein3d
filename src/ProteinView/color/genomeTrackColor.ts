@@ -41,8 +41,9 @@ function columnNameOf(op: LookupOp, field: string) {
 /**
  * The setting the genome-track dialog writes: a lookup of the track, its
  * reduction the color's field. It takes the place of the one column the
- * color read from a track and leaves the view's other lookups and columns,
- * bar one that gives the same column. The same track keeps the filter written on it and the score
+ * color read from a track, or from a named source unless a structure's filter
+ * tests it (`filtered`), and leaves the view's other lookups and columns, bar
+ * one that gives the same column. The same track keeps the filter written on it and the score
  * field it read, unless the dialog asked for one, and on the same scale the
  * color's members, a threshold its colors and names only while the cuts make
  * as many intervals.
@@ -54,11 +55,13 @@ export function trackColorSetting(
     stat,
     scoreField,
     cuts,
+    filtered = [],
   }: {
     trackId: string
     stat: LookupOp
     scoreField?: string
     cuts?: readonly number[]
+    filtered?: readonly string[]
   },
 ): ColorSetting {
   const column = colorColumn(setting)
@@ -82,7 +85,11 @@ export function trackColorSetting(
   const sameBands =
     cuts !== undefined && sameScale?.scale?.range?.length === cuts.length + 1
   const filter = sameTrack?.step.from.filter
-  const replaced = column?.kind === 'track' ? column.name : undefined
+  const replaced =
+    column?.kind === 'track' ||
+    (column?.kind === 'source' && !filtered.includes(column.name))
+      ? column.name
+      : undefined
   return {
     encoding: {
       color: {

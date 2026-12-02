@@ -38,10 +38,14 @@ type MenuField = ProteinField | SourceColorField
 // a session's own values have no menu entry, since only a session can give
 // them; a source's color is written by its field's name, which lifts to its
 // lookup (liftColor)
-const FIELD_CHOICES: MenuField[] = [
-  ...Object.keys(PROTEIN_FIELDS).filter(isProteinField),
+const PROTEIN_CHOICES: MenuField[] =
+  Object.keys(PROTEIN_FIELDS).filter(isProteinField)
+
+const FIELD_CHOICES = PROTEIN_CHOICES.toSpliced(
+  PROTEIN_CHOICES.indexOf('mappedChain') + 1,
+  0,
   ...Object.keys(SOURCE_COLORS).filter(isSourceColor),
-]
+)
 
 function fieldLabel(field: MenuField) {
   return isProteinField(field)

@@ -266,6 +266,19 @@ test('valid is refused on a column a default fills', () => {
   ])
 })
 
+test('a source field in a filter with no lookup giving it says how to get one', () => {
+  expect(filterProblems([{ field: 'clinvarPathogenicCount', gte: 1 }])).toEqual(
+    [
+      'filter[0].field is residue or chain, not "clinvarPathogenicCount": clinvarPathogenicCount is the column of a lookup of ClinVar, which the view lacks; color by clinvarPathogenicCount, or write that lookup in transform',
+    ],
+  )
+  expect(
+    filterProblems([{ field: 'alphaMissense', gte: 0.5 }], 'filter', [
+      'alphaMissense',
+    ]),
+  ).toEqual([])
+})
+
 test('a color field in a filter is named as one', () => {
   expect(filterProblems([{ field: 'plddt', gte: 70 }])).toEqual([
     'filter[0].field is residue or chain, not "plddt": plddt is a color field, which a filter does not read',
