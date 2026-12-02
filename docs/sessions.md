@@ -181,8 +181,8 @@ A session can fix everything a structure figure needs.
     "mode": "orthographic",
   },
   "surface": { "encoding": { "opacity": { "value": 0.55 } } },
-  "silhouettes": true,
-  "occlusion": true,
+  "silhouettes": { "show": true },
+  "occlusion": { "show": true },
   "marks": [
     {
       "site": "A:220",
@@ -207,7 +207,7 @@ structure as a figure without a serialized transcript:
   "type": "ProteinView",
   "gene": "TP53",
   "marks": [{ "site": "A:248", "mark": "spheres" }],
-  "silhouettes": true,
+  "silhouettes": { "show": true },
 }
 ```
 
@@ -229,9 +229,13 @@ structure as a figure without a serialized transcript:
   `{ surface: { show: false, encoding: { opacity: { value: 0.3 } } } }` keeps
   the opacity for when it is shown again. Leaving `surface` unset draws none
   too.
-- `silhouettes`: outlines around every object.
+- `silhouettes`: outlines around every object, a part as `surface` is and as a
+  host display's `legend: { show }` is: `{ "show": true }` draws them, and
+  `show: false` or leaving it unset draws none. A member other than `show` is
+  refused by name.
 - `occlusion`: ambient occlusion, which darkens crevices and folds so a cartoon
-  reads as depth; with `silhouettes`, Mol\*'s illustrative look.
+  reads as depth, a part spelled as `silhouettes` is; with `silhouettes`,
+  Mol\*'s illustrative look.
 - `marks`: sites drawn on their own, on any chain. A site is a residue (`B:11`),
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
   (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks`,
@@ -340,7 +344,7 @@ const saved = view.currentCamera()
 view.applyFigure({
   camera: { ...saved, radius: 20 },
   marks: [{ site: 'A:248', mark: 'spheres' }],
-  silhouettes: true,
+  silhouettes: { show: true },
 })
 ```
 
@@ -467,6 +471,9 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
   A saved session whose `chain` predicate draws a chain whole still draws a
   `cartoon` mark of that chain over it, as 2.x did; a launch or `applyFigure`
   refuses that mark, as 2.x refused it beside `chains`.
+- `silhouettes: true` and `occlusion: true` become the parts `{ "show": true }`,
+  and `false` becomes no part, which draws none. A saved session and a launch
+  lift them; `applyFigure` refuses a boolean by name with the part's spelling.
 - A mark's `label` becomes a text mark, and `mark: "none"` leaves the spelling:
   - `{ "site": "A:*", "mark": "none", "label": "VHL" }` becomes
     `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`

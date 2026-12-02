@@ -1039,8 +1039,8 @@ const FIGURE: ProteinFigure = {
   surface: { encoding: { opacity: { value: 0.4 } } },
   marks: [{ site: 'A:248', mark: 'spheres' }],
   distances: [{ a: 'A:46@NZ', b: 'A:80@NZ' }],
-  silhouettes: true,
-  occlusion: true,
+  silhouettes: { show: true },
+  occlusion: { show: true },
 }
 
 test('applyFigure sets each figure property and the snapshot carries it', () => {
@@ -1092,16 +1092,41 @@ test('a surface member the view does not read is refused by name', () => {
   )
 })
 
+const TWO_X_FLAGS = { silhouettes: true, occlusion: false }
+
+test('a 2.x boolean silhouettes or occlusion loads as the part it is, and applyFigure refuses one by name', () => {
+  // @ts-expect-error the 2.x spelling, which the type no longer has
+  const view = ProteinView.create({ type: 'ProteinView', ...TWO_X_FLAGS })
+  expect(view.silhouettes).toEqual({ show: true })
+  expect(view.occlusion).toBeUndefined()
+  const snapshot = getSnapshot(view)
+  expect(getSnapshot(ProteinView.create(snapshot))).toEqual(snapshot)
+  expect(() => {
+    // @ts-expect-error the 2.x spelling, which the type no longer has
+    view.applyFigure(TWO_X_FLAGS)
+  }).toThrow(
+    'silhouettes is now { show: true }, a part as surface is, not true; occlusion is now { show: false }, a part as surface is, not false',
+  )
+  expect(() => {
+    // @ts-expect-error a part takes show alone, which is the refusal
+    view.applyFigure({ occlusion: { show: 'yes', strength: 2 } })
+  }).toThrow(
+    'occlusion.strength is not a member of a part, which takes show; occlusion.show is true or false, not "yes"',
+  )
+  view.applyFigure({ occlusion: { show: false } })
+  expect(view.occlusion).toEqual({ show: false })
+})
+
 test('applyFigure leaves the properties it does not name, and clears an undefined one', () => {
   const view = makeView()
-  view.applyFigure({ marks: [{ site: 'A:1' }], silhouettes: true })
+  view.applyFigure({ marks: [{ site: 'A:1' }], silhouettes: { show: true } })
   view.applyFigure({ surface: {} })
   expect(view.marks).toEqual([{ site: 'A:1' }])
-  expect(view.silhouettes).toBe(true)
+  expect(view.silhouettes).toEqual({ show: true })
   expect(view.surface).toEqual({})
   view.applyFigure({ marks: undefined, silhouettes: undefined })
   expect(view.marks).toBeUndefined()
-  expect(view.silhouettes).toBe(false)
+  expect(view.silhouettes).toBeUndefined()
   expect(view.surface).toEqual({})
 })
 
@@ -1110,7 +1135,7 @@ test('a figure change is one set of patches, which undo reverts', () => {
   view.applyFigure({ marks: [{ site: 'A:1' }] })
   const before = getSnapshot(view)
   const recorder = recordPatches(view)
-  view.applyFigure({ marks: [{ site: 'A:2' }], occlusion: true })
+  view.applyFigure({ marks: [{ site: 'A:2' }], occlusion: { show: true } })
   recorder.stop()
   expect(recorder.patches.map(p => p.path).sort()).toEqual([
     '/marks',
@@ -1151,15 +1176,15 @@ test('applyFigure refuses the whole change when any of it does not read', () => 
     view.applyFigure({
       marks: [{ site: 'A:1' }],
       surface: { encoding: { opacity: { value: 2 } } },
-      // @ts-expect-error a flag is a boolean, which is the refusal
+      // @ts-expect-error a part is an object, which is the refusal
       silhouettes: 'yes',
       distances: [{ a: 'A:1', b: '??' }],
     })
   }).toThrow(
-    'distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??; surface.encoding.opacity.value is a number from 0 to 1, not 2; silhouettes is true or false, not "yes"',
+    'distances[0].b is a site such as A:248, A:248@NH2, MOV or G:*, not ??; surface.encoding.opacity.value is a number from 0 to 1, not 2; silhouettes is an object such as { show: true }, not "yes"',
   )
   expect(view.marks).toBeUndefined()
-  expect(view.silhouettes).toBe(false)
+  expect(view.silhouettes).toBeUndefined()
 })
 
 const TWO_X_MARKS = [

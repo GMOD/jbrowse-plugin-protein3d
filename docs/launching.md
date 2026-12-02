@@ -345,8 +345,8 @@ spec entry or from code.
 | `surface`                        | No       | A translucent molecular surface, `{ show, encoding: { opacity: { value } } }`; see [figures](sessions.md#figures)                                                                   |
 | `marks`                          | No       | Sites, or the residues a `filter` passes, drawn as spheres, sticks, a cartoon or text, with `encoding` color, size and text, and a key `legend`; see [figures](sessions.md#figures) |
 | `distances`                      | No       | Dashed distances between two sites, with `encoding` color and strokeWidth, such as `[{ "a": "A:46", "b": "A:80" }]`                                                                 |
-| `silhouettes`                    | No       | Outlines around every object, for a figure                                                                                                                                          |
-| `occlusion`                      | No       | Ambient occlusion, for a figure                                                                                                                                                     |
+| `silhouettes`                    | No       | Outlines around every object, `{ show }`                                                                                                                                            |
+| `occlusion`                      | No       | Ambient occlusion, `{ show }`                                                                                                                                                       |
 
 \* Provide `gene` alone, a structure (`url`, `data`, `uniprotId`,
 `alphaFoldComplexId`, `pdbId`, `datasetId` or `structures`), or both. `gene`

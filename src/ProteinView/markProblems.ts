@@ -659,12 +659,51 @@ export function surfaceProblems(surface: unknown): string[] {
         : liftedSurfaceProblems(surface)
 }
 
+/** A part of the figure the view draws or not, spelled as a host display's
+ * part is (`legend: { show }`) and as `surface` is: present and not
+ * `show: false` draws it. */
+export interface FigurePart {
+  show?: boolean
+}
+
+export const FIGURE_PARTS = ['silhouettes', 'occlusion'] as const
+
+/** A 2.x boolean part as the part it is: `true` is `{ show: true }`, and
+ * `false` draws none, as no part does. */
+export function liftPart(value: unknown) {
+  return value === true ? { show: true } : value === false ? undefined : value
+}
+
+export function partProblems(key: string, part: unknown): string[] {
+  return part === undefined
+    ? []
+    : typeof part === 'boolean'
+      ? [`${key} is now { show: ${part} }, a part as surface is, not ${part}`]
+      : !isRecord(part)
+        ? [`${key} is an object such as { show: true }, not ${shown(part)}`]
+        : [
+            ...unreadMembers(
+              part,
+              ['show'],
+              key,
+              'a member of a part, which takes show',
+            ),
+            ...(part.show === undefined || typeof part.show === 'boolean'
+              ? []
+              : [`${key}.show is true or false, not ${shown(part.show)}`]),
+          ]
+}
+
+export function isFigurePart(value: unknown): value is FigurePart {
+  return value !== undefined && partProblems('part', value).length === 0
+}
+
+export function partDrawn(part: FigurePart | undefined) {
+  return part !== undefined && part.show !== false
+}
+
 function flagProblems(figure: Record<string, unknown>) {
-  return (['silhouettes', 'occlusion'] as const).flatMap(key =>
-    figure[key] === undefined || typeof figure[key] === 'boolean'
-      ? []
-      : [`${key} is true or false, not ${JSON.stringify(figure[key])}`],
-  )
+  return FIGURE_PARTS.flatMap(key => partProblems(key, figure[key]))
 }
 
 /**
@@ -852,6 +891,12 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
   return checkedFigure(
     {
       ...snapshot,
+      ...Object.fromEntries(
+        FIGURE_PARTS.filter(key => Object.hasOwn(snapshot, key)).map(key => [
+          key,
+          liftPart(snapshot[key]),
+        ]),
+      ),
       ...(snapshot.marks === undefined
         ? {}
         : { marks: storedList(snapshot.marks, structures.length, 'size') }),

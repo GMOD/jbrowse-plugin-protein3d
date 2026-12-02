@@ -39,6 +39,7 @@ import {
   checkedFigureChange,
   checkedStoredFigure,
   markProblems,
+  partDrawn,
 } from './markProblems'
 import { measurementNotices, syncMeasurements } from './measurements'
 import { defaultDisplayName } from './proteinViewSpec'
@@ -80,6 +81,7 @@ import { attachViewInteractions } from './viewInteractions'
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
 import type { PaintedColor } from './applyColorTheme'
 import type { ColorSetting, LookupStep } from './color/setting'
+import type { FigurePart } from './markProblems'
 import type { DistanceMeasurement } from './measurements'
 import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
 import type { FigureNoticeKind } from './reportPluginFailure'
@@ -294,15 +296,16 @@ function stateModelFactory() {
         marks: types.frozen<ResidueMark[] | undefined>(),
         /**
          * #property
-         * silhouettes around every object, for a figure (see applyFigureStyle)
-         */
-        silhouettes: false,
-        /**
-         * #property
-         * ambient occlusion, darkening crevices and folds, for a figure (see
+         * silhouettes around every object, a part (see FigurePart,
          * applyFigureStyle)
          */
-        occlusion: false,
+        silhouettes: types.frozen<FigurePart | undefined>(),
+        /**
+         * #property
+         * ambient occlusion, darkening crevices and folds, a part (see
+         * applyFigureStyle)
+         */
+        occlusion: types.frozen<FigurePart | undefined>(),
         /**
          * #property
          */
@@ -683,10 +686,10 @@ function stateModelFactory() {
           self.dismissedFigureNotices = []
         }
         if (Object.hasOwn(figure, 'silhouettes')) {
-          self.silhouettes = figure.silhouettes === true
+          self.silhouettes = figure.silhouettes
         }
         if (Object.hasOwn(figure, 'occlusion')) {
-          self.occlusion = figure.occlusion === true
+          self.occlusion = figure.occlusion
         }
       },
     }))
@@ -1134,7 +1137,10 @@ function stateModelFactory() {
             if (plugin) {
               loadMolstar()
                 .then(({ Color }) => {
-                  applyFigureStyle(plugin, Color, { silhouettes, occlusion })
+                  applyFigureStyle(plugin, Color, {
+                    silhouettes: partDrawn(silhouettes),
+                    occlusion: partDrawn(occlusion),
+                  })
                 })
                 .catch(reportPluginFailure(self, plugin))
             }

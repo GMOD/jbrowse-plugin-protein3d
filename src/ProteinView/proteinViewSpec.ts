@@ -5,7 +5,7 @@ import { liftChains } from './residueFilter'
 
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
 import type { LookupStep } from './color/setting'
-import type { FIGURE_KEYS } from './markProblems'
+import type { FIGURE_KEYS, FigurePart } from './markProblems'
 import type { DistanceMeasurement } from './measurements'
 import type { StructureFilter } from './residueFilter'
 import type { ResidueMark } from './residueMarks'
@@ -99,8 +99,8 @@ export interface ProteinViewSpec {
   surface?: ProteinSurface
   distances?: DistanceMeasurement[]
   marks?: ResidueMark[]
-  silhouettes?: boolean
-  occlusion?: boolean
+  silhouettes?: FigurePart
+  occlusion?: FigurePart
 }
 
 /** The figure properties of a view, which applyFigure sets at runtime. */

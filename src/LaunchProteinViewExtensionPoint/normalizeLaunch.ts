@@ -2,6 +2,9 @@ import { isPairwiseAlignment, resolveStructureUrl } from 'p2s_mapper'
 
 import {
   cameraProblems,
+  isFigurePart,
+  liftPart,
+  partProblems,
   liftSurface,
   readableLayers,
   surfaceProblems,
@@ -370,8 +373,18 @@ function readViewSettings(
       ),
       warnings,
     ),
-    silhouettes: flag('silhouettes'),
-    occlusion: flag('occlusion'),
+    silhouettes: readLayer(
+      'silhouettes',
+      isFigurePart,
+      part => partProblems('silhouettes', part),
+      liftPart,
+    ),
+    occlusion: readLayer(
+      'occlusion',
+      isFigurePart,
+      part => partProblems('occlusion', part),
+      liftPart,
+    ),
   } satisfies Record<keyof LaunchViewSettings, unknown>
 }
 
