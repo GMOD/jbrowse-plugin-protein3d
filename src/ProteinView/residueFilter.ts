@@ -218,18 +218,20 @@ export function liftChains({
  * The view's structures with `chains` lifted into each `filter`, refused with
  * every problem their filters have. A filter that does not read would
  * otherwise draw a structure the session did not ask for — or all of it.
+ * `first` is the index the first of them takes among the view's structures.
  */
 export function checkedStructureFilters(
   structures: readonly ProteinStructureSpec[] | undefined,
   columns: readonly string[] = [],
   valued: Readonly<Record<string, string>> = {},
+  first = 0,
 ) {
   const given = structures ?? []
   const problems = given.flatMap((structure, i) => [
-    ...chainsProblems(structure.chains, `structures[${i}]`),
+    ...chainsProblems(structure.chains, `structures[${first + i}]`),
     ...filterProblems(
       structure.filter,
-      `structures[${i}].filter`,
+      `structures[${first + i}].filter`,
       columns,
       valued,
     ),

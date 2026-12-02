@@ -807,6 +807,29 @@ test('a structure added at runtime lifts its chains too', () => {
   ])
 })
 
+test('a structure added at runtime is checked and lifts its lookups as a snapshot’s is, and refused whole', () => {
+  const view = makeView()
+  expect(() => {
+    // @ts-expect-error a chain id string, which is the refusal
+    view.addStructure({ url: 'c.cif', chains: 'A' })
+  }).toThrow(
+    'structures[2].chains is a list of author chain ids such as ["A"], not "A"',
+  )
+  expect(() => {
+    view.addStructure({ url: 'c.cif', filter: [{ field: 'bogus', equal: 1 }] })
+  }).toThrow('structures[2].filter[0].field is one of')
+  expect(view.structures).toHaveLength(2)
+  expect(view.transform).toEqual([])
+  view.addStructure({
+    url: 'c.cif',
+    filter: [{ field: 'alphaMissense', gt: 0.5 }],
+  })
+  expect(view.transform).toEqual([SOURCE_COLORS.alphaMissense.step])
+  expect(view.structures.at(-1)?.filter).toEqual([
+    { field: 'alphaMissense', gt: 0.5 },
+  ])
+})
+
 test('chains that are not a list of chain ids are refused by name', () => {
   expect(() =>
     ProteinView.create({

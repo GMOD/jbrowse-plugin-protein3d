@@ -593,10 +593,28 @@ function stateModelFactory() {
        * #action
        * Adds a structure at runtime (e.g. the Add-structure dialog). Takes the
        * full declarative spec so a dialog-added structure is a first-class
-       * citizen, identical to one hydrated from a launch snapshot.
+       * citizen, identical to one hydrated from a launch snapshot: its
+       * `chains` and `filter` are checked as a snapshot's are, a filter field
+       * naming a source adds its lookup to `transform`, and a structure that
+       * does not read is refused whole.
        */
       addStructure(structure: ProteinStructureSpec) {
-        self.structures.push(Structure.create(structure))
+        const { transform } = checkedColorSetting(
+          liftColor(
+            { encoding: self.encoding, transform: self.transform },
+            fieldsRead({ structures: [structure] }),
+          ),
+        )
+        const checked = checkedStructureFilters(
+          [structure],
+          columnNamesOf(transform),
+          valuedColumnsOf(transform),
+          self.structures.length,
+        )
+        if (transform !== self.transform) {
+          self.transform = transform
+        }
+        self.structures.push(...checked.map(spec => Structure.create(spec)))
       },
       /**
        * #action
