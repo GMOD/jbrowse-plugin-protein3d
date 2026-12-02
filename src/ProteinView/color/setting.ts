@@ -8,7 +8,12 @@ import {
 } from '../../vendor/jbrowse-color/colorScale'
 import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
-import { PROTEIN_FIELDS, isColorField, isProteinField } from './presets'
+import {
+  PROTEIN_FIELDS,
+  isColorField,
+  isProteinField,
+  presetsUnderScheme,
+} from './presets'
 import {
   LOOKUP_SOURCE_NAMES,
   SOURCE_COLORS,
@@ -685,7 +690,7 @@ export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
           : [
               `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), 'residue', 'position', ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
             ]),
-        ...hostColorNotices(color, presets),
+        ...hostColorNotices(color, presetsUnderScheme(color, presets)),
       ]
     : []
 }

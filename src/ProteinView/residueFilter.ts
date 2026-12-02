@@ -202,22 +202,45 @@ export function filterPairLines(
   )
 }
 
-/** The same for each lookup step's `from.filter`, less the steps `known`
- * already holds as they are. */
+function canonical(value: unknown): string {
+  return Array.isArray(value)
+    ? `[${value.map(canonical).join(',')}]`
+    : isRecordValue(value)
+      ? `{${Object.keys(value)
+          .toSorted()
+          .map(key => `${JSON.stringify(key)}:${canonical(value[key])}`)
+          .join(',')}}`
+      : String(JSON.stringify(value))
+}
+
+function stepFrom(step: unknown) {
+  return isRecordValue(step) && isRecordValue(step.from) ? step.from : {}
+}
+
+function sourceKey(from: Record<string, unknown>) {
+  return canonical({ trackId: from.trackId, source: from.source })
+}
+
+/**
+ * The same for each lookup step's `from.filter`, less each predicate a step
+ * of `known` on the same track or source already holds, whatever its key
+ * order, so only a pair the caller newly wrote is refused.
+ */
 export function transformPairLines(transform: unknown, known: unknown = []) {
-  const kept = new Set(
-    (Array.isArray(known) ? known : []).map(step => JSON.stringify(step)),
+  const held = new Set(
+    (Array.isArray(known) ? known : []).flatMap(step => {
+      const from = stepFrom(step)
+      return Array.isArray(from.filter)
+        ? from.filter.map(p => `${sourceKey(from)} ${canonical(p)}`)
+        : []
+    }),
   )
-  return (Array.isArray(transform) ? transform : []).flatMap((step, i) =>
-    kept.has(JSON.stringify(step))
-      ? []
-      : equalAndOneOfLines(
-          isRecordValue(step) && isRecordValue(step.from)
-            ? step.from.filter
-            : undefined,
-          `transform[${i}].from.filter`,
-        ),
-  )
+  return (Array.isArray(transform) ? transform : []).flatMap((step, i) => {
+    const from = stepFrom(step)
+    return equalAndOneOfLines(from.filter, `transform[${i}].from.filter`, p =>
+      held.has(`${sourceKey(from)} ${canonical(p)}`),
+    )
+  })
 }
 
 /**
@@ -239,13 +262,6 @@ export function pairNotices({
     ...filterPairLines(marks, 'marks'),
     ...transformPairLines(transform),
   ]
-}
-
-/** Throws every line of `lines` at once, if there are any. */
-export function refusedLines(lines: readonly string[]) {
-  if (lines.length > 0) {
-    throw new Error(lines.join('; '))
-  }
 }
 
 function chainsProblems(chains: unknown, where: string) {
@@ -286,17 +302,21 @@ export function checkedStructureFilters(
   columns: readonly string[] = [],
   valued: Readonly<Record<string, string>> = {},
   first = 0,
+  refused: readonly string[] = [],
 ) {
   const given = structures ?? []
-  const problems = given.flatMap((structure, i) => [
-    ...chainsProblems(structure.chains, `structures[${first + i}]`),
-    ...filterProblems(
-      structure.filter,
-      `structures[${first + i}].filter`,
-      columns,
-      valued,
-    ),
-  ])
+  const problems = [
+    ...refused,
+    ...given.flatMap((structure, i) => [
+      ...chainsProblems(structure.chains, `structures[${first + i}]`),
+      ...filterProblems(
+        structure.filter,
+        `structures[${first + i}].filter`,
+        columns,
+        valued,
+      ),
+    ]),
+  ]
   if (problems.length > 0) {
     throw new Error(problems.join('; '))
   }

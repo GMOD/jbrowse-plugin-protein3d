@@ -18,6 +18,7 @@ import {
   PROTEIN_FIELDS,
   PROTEIN_FIELD_PRESETS,
   isProteinField,
+  presetsUnderScheme,
 } from './presets'
 import {
   DEFAULT_VALUES_COLUMN,
@@ -217,10 +218,11 @@ function scalePaint(
 /** Undefined while the color names no field and no value: Mol*'s own. */
 export function resolvedColor(
   setting: ColorSetting,
-  presets: FieldPresets,
+  fieldPresets: FieldPresets,
   values: FieldValues = {},
 ): ResolvedColor | undefined {
   const written = setting.encoding.color
+  const presets = presetsUnderScheme(written, fieldPresets)
   const field = written?.field
   const color = written && field ? withPreset(written, presets) : written
   const type = color?.scale?.type ?? fieldScaleOf(presets, field ?? '')

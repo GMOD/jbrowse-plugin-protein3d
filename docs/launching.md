@@ -497,6 +497,8 @@ JBrowse display:
   scheme (`tableau10`, `tableau20`, `category10`, `set1`, `set2`, `dark2`,
   `okabeito`, `tolbright`, `tolmuted`) whose colors the values take, or a ramp
   sampled once per `domain` value.
+- A written `scheme` with no `range` takes the place of a field's own colors,
+  such as `residueName`'s or `plddt`'s bands.
 - `legend.title` retitles the key, and `legend.invalid` names its no-value row,
   the residues `scale.invalid` colors. 2.x's `legend.missingLabel` lifts to it.
 

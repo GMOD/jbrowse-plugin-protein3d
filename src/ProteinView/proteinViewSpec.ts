@@ -5,7 +5,6 @@ import { storedDistance } from './measurements'
 import {
   filterPairLines,
   liftChains,
-  refusedLines,
   transformPairLines,
 } from './residueFilter'
 import { storedMark } from './residueMarks'
@@ -158,14 +157,15 @@ export function proteinViewSnapshot(spec: ProteinViewSpec) {
     surface,
     ...view
   } = spec
-  refusedLines([
-    ...filterPairLines(structures, 'structures'),
-    ...transformPairLines(view.transform),
-  ])
-  checkedFigure({ marks, distances }, structures.map(liftChains), {
-    liftsPlural: true,
-    drops: drawsNothing,
-  })
+  checkedFigure(
+    { marks, distances },
+    structures.map(liftChains),
+    { liftsPlural: true, drops: drawsNothing },
+    [
+      ...filterPairLines(structures, 'structures'),
+      ...transformPairLines(view.transform),
+    ],
+  )
   return {
     type: 'ProteinView' as const,
     ...view,

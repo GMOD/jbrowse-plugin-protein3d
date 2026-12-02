@@ -1,4 +1,9 @@
-import type { FieldPresets } from '../../vendor/jbrowse-color/colorScale'
+import { presetOf } from '../../vendor/jbrowse-color/colorScale'
+
+import type {
+  ColorSlots,
+  FieldPresets,
+} from '../../vendor/jbrowse-color/colorScale'
 
 /**
  * Mol*'s residue-name, secondary-structure and molecule-type colors and
@@ -229,3 +234,22 @@ export const PROTEIN_FIELD_PRESETS = {
     legend: { title: 'Transcript position' },
   },
 } as const satisfies FieldPresets & Record<ProteinField, unknown>
+
+/**
+ * `presets` with the color's field's preset `range` left out where the color
+ * writes a `scheme` and no `range`: the scheme the reader asked for wins over
+ * the preset's default colors, as a written `range` would.
+ */
+export function presetsUnderScheme(
+  color: ColorSlots | undefined,
+  presets: FieldPresets,
+): FieldPresets {
+  const field = color?.field ?? ''
+  const preset = presetOf(presets, field)
+  const { range, ...scale } = preset.scale
+  return range?.length &&
+    color?.scale?.scheme !== undefined &&
+    !color.scale.range?.length
+    ? { ...presets, [field]: { ...preset, scale } }
+    : presets
+}

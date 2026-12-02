@@ -9,8 +9,9 @@
 //
 // A module that imports nothing is copied whole; from one that does, only the
 // named top-level declarations are taken, with the imports they need written
-// here. --check exits 1 when the copy differs from what the checkout gives,
-// ignoring the commit stamp.
+// here, and without the leading comment of those `uncommented` names, which
+// speaks of declarations the copy leaves out. --check exits 1 when the copy
+// differs from what the checkout gives, ignoring the commit stamp.
 
 import { execFileSync } from 'child_process'
 import { createHash } from 'crypto'
@@ -127,6 +128,7 @@ const MODULES = [
       'schemeLapColors',
     ],
     exports: ['schemePalettes', 'schemeLapColors'],
+    uncommented: ['okabeIto', 'set1Published', 'hexList'],
   },
   {
     file: 'rampMidT.ts',
@@ -148,7 +150,7 @@ function declaredNames(statement) {
       : []
 }
 
-function extract(source, names, exports = []) {
+function extract(source, names, exports = [], uncommented = []) {
   const sourceFile = ts.createSourceFile(
     'module.ts',
     source,
@@ -173,14 +175,18 @@ function extract(source, names, exports = []) {
   return names
     .map(name => {
       const { leading, code } = byName.get(name)
-      return `${leading}${exports.includes(name) ? 'export ' : ''}${code}`
+      return `${uncommented.includes(name) ? '' : leading}${exports.includes(name) ? 'export ' : ''}${code}`
     })
     .join('\n\n')
 }
 
-function vendored(host, commit, { from, names, imports = [], exports }) {
+function vendored(
+  host,
+  commit,
+  { from, names, imports = [], exports, uncommented },
+) {
   const source = fs.readFileSync(path.join(host, from), 'utf8')
-  const body = names ? extract(source, names, exports) : source
+  const body = names ? extract(source, names, exports, uncommented) : source
   if (!names && /^import /m.test(body)) {
     throw new Error(`${from} imports other host code; name what to take`)
   }

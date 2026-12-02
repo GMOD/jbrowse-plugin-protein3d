@@ -187,13 +187,18 @@ function predicateProblems(
  * The host's equal-and-oneof, one line per predicate of `predicates` writing
  * both: every test must pass, so the pair adds nothing or admits nothing. A
  * number and text alike as text are left alone, since a track lookup's filter
- * matches a number `equal` to text that reads as that number.
+ * matches a number `equal` to text that reads as that number. One `held`
+ * passes was already there.
  */
-export function equalAndOneOfLines(predicates: unknown, where: string) {
+export function equalAndOneOfLines(
+  predicates: unknown,
+  where: string,
+  held: (predicate: unknown) => boolean = () => false,
+) {
   return (Array.isArray(predicates) ? predicates : []).flatMap((p, i) => {
     const { equal, oneOf } = isRecord(p) ? p : {}
     const at = `${where}[${i}]`
-    return equal === undefined || !Array.isArray(oneOf)
+    return equal === undefined || !Array.isArray(oneOf) || held(p)
       ? []
       : oneOf.includes(equal)
         ? [

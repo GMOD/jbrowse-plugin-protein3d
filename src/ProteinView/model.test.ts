@@ -2,6 +2,7 @@ import { getSnapshot, recordPatches, types } from '@jbrowse/mobx-state-tree'
 import { expect, test, vi } from 'vitest'
 
 import { parseStructure } from '../test_data/molstarStructure'
+import { trackColorSetting } from './color/genomeTrackColor'
 import { resolvedColor } from './color/resolve'
 import { SOURCE_COLORS } from './color/sources'
 import { COMPACT_TRACK_HEIGHT, NORMAL_TRACK_HEIGHT } from './constants'
@@ -830,13 +831,73 @@ test('a 2.x session writing equal beside oneOf opens and notes the pair, which a
     'transform[0].from.filter[0] writes equal 1 beside a oneOf not listing it',
   )
   expect(() => {
-    view.addStructure({ url: 'b.cif', filter: chainPair })
-  }).toThrow('structures[1].filter[0] writes equal "C" beside a oneOf')
+    view.addStructure({
+      url: 'b.cif',
+      filter: [...chainPair, { field: 'residue', gte: 200, lte: 100 }],
+    })
+  }).toThrow(
+    /structures\[1\]\.filter\[0\] writes equal "C" beside a oneOf.*; structures\[1\]\.filter\[1\] selects nothing/,
+  )
   expect(() => {
     view.applyFigure({
       marks: [{ filter: [{ field: 'chain', equal: 'A', oneOf: ['A'] }] }],
     })
   }).toThrow('marks[0].filter[0] writes equal "A" beside a oneOf listing it')
+})
+
+test('the genome-track dialog keeps a held equal beside oneOf, for either stat and whatever its key order', () => {
+  const filter = [{ field: 'FILTER', equal: 'PASS', oneOf: ['PASS'] }]
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }],
+    encoding: { color: { field: 'count' } },
+    transform: [
+      {
+        ops: [{ op: 'count', as: 'count' }],
+        from: { filter, trackId: 'vcf' },
+        type: 'lookup',
+      },
+    ],
+  })
+  for (const stat of ['max', 'count'] as const) {
+    view.setColor(
+      trackColorSetting(view.colorSetting, { trackId: 'vcf', stat }),
+    )
+  }
+  expect(view.transform).toEqual([
+    {
+      type: 'lookup',
+      from: { trackId: 'vcf', filter },
+      ops: [{ op: 'count', as: 'count' }],
+    },
+  ])
+  expect(() => {
+    view.setColor({
+      ...view.colorSetting,
+      transform: [
+        {
+          type: 'lookup',
+          from: {
+            trackId: 'vcf',
+            filter: [...filter, { field: 'QUAL', equal: 1, oneOf: [1] }],
+          },
+          ops: [{ op: 'count', as: 'count' }],
+        },
+      ],
+    })
+  }).toThrow('transform[0].from.filter[1] writes equal 1 beside a oneOf')
+  expect(() => {
+    view.setColor({
+      ...view.colorSetting,
+      transform: [
+        {
+          type: 'lookup',
+          from: { trackId: 'other', filter },
+          ops: [{ op: 'count', as: 'count' }],
+        },
+      ],
+    })
+  }).toThrow('transform[0].from.filter[0] writes equal "PASS" beside a oneOf')
 })
 
 test('a snapshot whose marks use the 1.24 spelling loads in the encoding spelling', () => {

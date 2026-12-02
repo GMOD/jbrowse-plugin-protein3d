@@ -61,7 +61,6 @@ import {
   filterPairLines,
   filterProblems,
   pairNotices,
-  refusedLines,
   transformPairLines,
 } from './residueFilter'
 import {
@@ -630,14 +629,12 @@ function stateModelFactory() {
             fieldsRead({ structures: [structure] }),
           ),
         )
-        refusedLines(
-          filterPairLines([structure], 'structures', self.structures.length),
-        )
         const checked = checkedStructureFilters(
           [structure],
           columnNamesOf(transform),
           valuedColumnsOf(transform),
           self.structures.length,
+          filterPairLines([structure], 'structures', self.structures.length),
         )
         if (transform !== self.transform) {
           self.transform = transform

@@ -1,6 +1,6 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
+// Copied by scripts/sync-host-color.mjs from jbrowse-components 3578c0c1218ff0b59c00b6db1d50888e5106e56a
 // packages/core/src/util/colorScale.ts
-// sha256 821e0277923421fb4debcdf9e5ce362769ae7d06befc83d0e88d9f5c89ae644e of what follows; edit the host and re-sync.
+// sha256 9e3cc3481e267780cfc23e5f92f77c9c76347e27330393242dbb4dab67c5c330 of what follows; edit the host and re-sync.
 
 /**
  * The scales a color object paints through, in a module that imports
@@ -83,7 +83,8 @@ export type CategoricalSchemeName = (typeof CATEGORICAL_SCHEMES)[number]
 export function isCategoricalScheme(
   scheme: unknown,
 ): scheme is CategoricalSchemeName {
-  return CATEGORICAL_SCHEMES.some(name => name === scheme)
+  const names: readonly unknown[] = CATEGORICAL_SCHEMES
+  return names.includes(scheme)
 }
 
 /** A channel's `scale` as written, Vega-Lite's scale object. */

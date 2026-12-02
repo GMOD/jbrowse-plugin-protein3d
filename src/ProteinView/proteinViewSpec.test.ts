@@ -83,6 +83,22 @@ test('a launch refuses equal beside oneOf in a structure filter and a lookup fil
   )
 })
 
+test('a launch refuses equal beside oneOf together with every other problem', () => {
+  expect(() =>
+    proteinViewSnapshot({
+      structures: [
+        {
+          url: 'a.cif',
+          filter: [{ field: 'chain', equal: 'A', oneOf: ['A'] }],
+        },
+      ],
+      marks: [{ site: 'A:78', encoding: { size: { value: -2 } } }],
+    }),
+  ).toThrow(
+    'structures[0].filter[0] writes equal "A" beside a oneOf listing it: both must pass, so the oneOf adds nothing; write equal alone; marks[0].encoding.size.value is a number above 0',
+  )
+})
+
 test('a launch passes chains on as written, for the view to check by name and lift', () => {
   const snap = proteinViewSnapshot({
     structures: [

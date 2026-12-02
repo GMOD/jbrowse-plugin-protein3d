@@ -1,6 +1,6 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
+// Copied by scripts/sync-host-color.mjs from jbrowse-components 3578c0c1218ff0b59c00b6db1d50888e5106e56a
 // packages/core/src/ui/colors.ts (category10, dark2, set2, okabeIto, tolBright, tolMuted, set1Published, hexList, vegaTableau10, vegaTableau20, schemePalettes, schemeLaps, schemeLapColors)
-// sha256 23ce74f391206a123de93ed63f41255a742ab69607aaa03103b4d1d7daba3a2e of what follows; edit the host and re-sync.
+// sha256 dbdf67a984e2a64433fc9e76cb59342fad8da2694995b31020b05371b93f67fb of what follows; edit the host and re-sync.
 
 import { PALETTE_LAP_TONES, ROW_MAX_LIGHTNESS, lapColorAt } from './rowPalette'
 
@@ -41,10 +41,6 @@ const set2 = [
   '#b3b3b3',
 ]
 
-// The four below are as their sources publish them less the black or grey,
-// which reads as "no value" on a fill (see NEUTRALS).
-
-// Okabe & Ito, "Color Universal Design" (2008), jfly.uni-koeln.de/color
 const okabeIto = [
   '#e69f00',
   '#56b4e9',
@@ -78,9 +74,6 @@ const tolMuted = [
   '#aa4499',
 ]
 
-// ColorBrewer Set1 (Cynthia Brewer, colorbrewer2.org) in its published order,
-// as Vega's `set1` and d3-scale-chromatic's schemeSet1 list it; `set1` above
-// leads with the blue
 const set1Published = [
   '#e41a1c',
   '#377eb8',
@@ -93,9 +86,6 @@ const set1Published = [
   '#999999',
 ]
 
-// Vega's tableau10 and tableau20 as vega-scale publishes them
-// (packages/vega-scale/src/palettes.js), greys included; `tableau10` above
-// is Tableau's own hexes, which the row palette deals
 const hexList = (packed: string) =>
   Array.from(
     { length: packed.length / 6 },

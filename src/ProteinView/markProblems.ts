@@ -967,12 +967,14 @@ function nameClashProblems(marks: unknown) {
 
 /**
  * The figure properties migrated from the 1.24 spelling of `marks` and
- * `distances`, then refused with every problem found in any of them.
+ * `distances`, then refused with every problem found in any of them, after
+ * the caller's own `refused`.
  */
 export function checkedFigure<T extends Record<string, unknown>>(
   snapshot: T,
   structures: readonly DrawnBy[],
   reading: MarkReading = {},
+  refused: readonly string[] = [],
 ): T {
   const marks = migratedMarks(snapshot.marks, reading.liftsPlural === true)
   const distances = migratedList(snapshot.distances)
@@ -989,6 +991,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
     ),
   }
   const problems = [
+    ...refused,
     ...markProblems(marks, structures, reading),
     ...(reading.freshlyWritten === false
       ? []

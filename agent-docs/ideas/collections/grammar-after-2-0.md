@@ -76,6 +76,11 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   host's color channel deals it a slot hashed from the value that avoids near
   twins (`categoricalColorScale`, `packages/core/src/ui/colors.ts`), so an
   unlisted value can take another color here than on a genome track.
+- Scheme over a preset: a written `scheme` with no `range` drops the field
+  preset's `range` here (`presetsUnderScheme`,
+  `src/ProteinView/color/presets.ts`), while the host's `withPreset` fills the
+  preset `range` under it, so the host paints the preset and its
+  `categorical-scheme` notice says the default ramp; worth raising upstream.
 - Constant color key: the host's display color takes `{ value, name }`, a
   constant's key entry, which the view's own `encoding.color` refuses as no
   member of a channel; a mark's constant takes it.

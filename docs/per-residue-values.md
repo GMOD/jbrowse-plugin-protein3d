@@ -332,14 +332,20 @@ ordinal for names, so `scale` can be left out.
 `fall`, `reds`, `blues`, `redblue`, `purpleorange`, `redgreyblue`,
 `redyellowblue`) or a categorical scheme (`tableau10`, `tableau20`,
 `category10`, `set1`, `set2`, `dark2`, `okabeito`, `tolbright`, `tolmuted`), the
-host's names, and `range` colors win over it where they are listed:
+host's names. Written `range` colors win over it where they are listed, and it
+wins over a field's own colors:
+`{ "field": "residueName", "scale": { "scheme": "okabeito" } }` paints the
+residue names in Okabe-Ito's colors, and `plddt` under `reds` its four intervals
+in four samples of the ramp.
 
 - On an ordinal scale a categorical scheme gives the `domain` its colors in
   order, and deals every other name, first seen first, the scheme's colors left
   and then their re-lit laps, so no name leaves the scheme; `reverse` turns it
   round. List the names in `domain` to pin each one's color.
-- A ramp on an ordinal scale is sampled once per `domain` value. With no
-  `domain` it paints the row palette, and the banner says so.
+- A ramp on an ordinal scale is sampled once per `domain` value, the field's own
+  domain where none is written (`structure`'s structures, `residueName`'s
+  residues). With no domain at all it paints the row palette, and the banner
+  says so.
 - A categorical scheme on a ramp or threshold scale paints the default ramp, and
   the banner says so.
 
