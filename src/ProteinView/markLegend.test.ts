@@ -2,43 +2,28 @@ import { expect, test } from 'vitest'
 
 import { markLegend } from './markLegend'
 
-const activeSite = { title: 'active site' }
-
-test('marks whose color has the same legend title share one entry, in the color of the first', () => {
+test('marks with the same legend text share one entry', () => {
   expect(
     markLegend([
       {
         site: 'A:57',
-        encoding: { color: { value: '#d62728', legend: activeSite } },
+        legend: 'active site',
+        encoding: { color: { value: '#d62728' } },
       },
       {
         site: 'A:102',
-        encoding: { color: { value: '#1f77b4', legend: activeSite } },
+        legend: 'active site',
+        encoding: { color: { value: '#d62728' } },
       },
-      {
-        site: 'A:195',
-        mark: 'text',
-        encoding: {
-          text: { value: 'Ser195' },
-          color: { value: '#2ca02c', legend: { title: 'catalytic' } },
-        },
-      },
+      { site: 'A:195', legend: 'ligand', mark: 'sticks' },
     ]),
   ).toEqual([
     { label: 'active site', color: '#d62728' },
-    { label: 'catalytic', color: '#2ca02c' },
+    { label: 'ligand', color: '#f28e2b' },
   ])
 })
 
-test('a mark without a legend title has no entry, nor one colored by a field, which keys itself', () => {
+test('a mark without legend text has no entry', () => {
   expect(markLegend([{ site: 'A:57' }])).toEqual([])
-  expect(
-    markLegend([
-      {
-        filter: [{ field: 'plddt', lt: 50 }],
-        encoding: { color: { field: 'plddt', legend: { title: 'pLDDT' } } },
-      },
-    ]),
-  ).toEqual([])
   expect(markLegend(undefined)).toEqual([])
 })

@@ -393,7 +393,7 @@ test('a mark or distance encoding the view does not read is dropped with the rea
   expect(settings.distances).toEqual([{ a: 'A:46', b: 'A:80' }])
   expect(warnings).toEqual([
     '`distances` dropped what the view does not read: distances[0].encoding.size is not a channel of a distance, which reads color and strokeWidth',
-    "`marks` dropped what the view does not read: marks[0].encoding.opacity is not a channel of a mark, which reads color and size; marks[0].encoding.color.legend is an object such as { title: 'active site' }",
+    '`marks` dropped what the view does not read: marks[0].encoding.opacity is not a channel of a mark, which reads color and size; marks[0].encoding.color.legend is not a member of a constant color, which takes a value',
   ])
 })
 

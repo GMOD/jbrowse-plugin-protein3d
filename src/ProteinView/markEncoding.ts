@@ -19,10 +19,8 @@ export interface ThicknessChannel {
   value: number
 }
 
-/** A mark's constants: its color, keyed in the view's legend under
- * `legend.title`, and `size` scaling its geometry. */
-export interface MarkEncoding {
-  color?: { value: string; legend?: { title: string } }
+/** A mark's constants: its color, and `size` scaling its geometry. */
+export interface MarkEncoding extends ConstantEncoding {
   size?: ThicknessChannel
 }
 

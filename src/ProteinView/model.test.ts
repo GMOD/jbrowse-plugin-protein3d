@@ -1205,30 +1205,6 @@ test('a 2.x session’s labelled marks load as text marks and save that way', ()
   ])
 })
 
-const TWO_X_LEGEND = [{ site: 'A:57', legend: 'active site' }]
-
-test('a 2.x mark legend loads as its color’s key title and applyFigure refuses it by name', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif' }],
-    marks: TWO_X_LEGEND,
-  })
-  expect(view.marks).toEqual([
-    {
-      site: 'A:57',
-      encoding: {
-        color: { value: '#f28e2b', legend: { title: 'active site' } },
-      },
-    },
-  ])
-  expect(view.markKey).toEqual([{ label: 'active site', color: '#f28e2b' }])
-  expect(() => {
-    view.applyFigure({ marks: TWO_X_LEGEND })
-  }).toThrow(
-    'marks[0].legend is now encoding.color.legend: { title: "active site" }',
-  )
-})
-
 test('applyFigure checks a mark against the structure it draws on', () => {
   const view = ProteinView.create({
     type: 'ProteinView',

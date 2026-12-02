@@ -247,16 +247,13 @@ structure as a figure without a serialized transcript:
   the mark display's spelling of text. It needs its text, a non-blank string,
   and a `spheres`, `sticks` or `cartoon` mark refuses `encoding.text`: to name a
   residue drawn as spheres, write a sphere mark and a text mark at the same
-  site. The color's `legend` names it in the view's key, as a color channel's
-  `legend` does:
-  `"color": { "value": "#d62728", "legend": { "title": "hotspots" } }` on every
-  mark of an active site gives one entry for each distinct title, in the color
-  of the first mark that has it. A constant color keys one entry, so its
-  `legend` takes `title` alone; `missingLabel`, `descending` or any other member
-  is refused by name. A `site` is an address in the structure's own numbering,
-  the one `distances` and figure anchors use, not a field predicate; write a
-  residue with its chain, `A:248`, since a bare `R248` reads as a component id.
-  A session written with the older `style` and string `color` (1.23 and 1.24)
+  site. `legend` is text for the view's key: one entry for each distinct text,
+  in the color of the first mark that has it, such as `"legend": "hotspots"` on
+  every mark of an active site. It is a string, not the object a color channel's
+  `legend` is. A `site` is an address in the structure's own numbering, the one
+  `distances` and figure anchors use, not a field predicate; write a residue
+  with its chain, `A:248`, since a bare `R248` reads as a component id. A
+  session written with the older `style` and string `color` (1.23 and 1.24)
   loads in this spelling, the string color joining an `encoding` beside it; one
   whose marks or distances still do not read is refused with the reason. A
   launch or `applyFigure` whose mark or distance names a structure the view
@@ -287,9 +284,10 @@ structure as a figure without a serialized transcript:
     `{ "mark": "spheres", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
     colors each sphere by its residue's AlphaMissense score, and its key joins
     the view's legend under its own title. `alignmentDomain` colors the view
-    alone and is refused there. A site mark takes `{ value, legend }` alone, and
-    a text mark takes no filter: a text per residue needs `encoding.text.field`,
-    which the view does not read yet.
+    alone and is refused there, and a string `legend` beside a field color is
+    refused, since `encoding.color.legend` titles that key. A site mark takes
+    `{ value }` alone, and a text mark takes no filter: a text per residue needs
+    `encoding.text.field`, which the view does not read yet.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
@@ -482,10 +480,3 @@ a session saved afterwards holds the new spelling, which 2.x does not read.
     drops it with a warning, and `applyFigure` refuses it by name.
   - A `label` beside a `text` mark, or one that is not text, is refused by name
     with the text mark's spelling.
-- A mark's string `legend` becomes its color's key title:
-  `{ "site": "A:57", "legend": "active site", "encoding": { "color": { "value": "#d62728" } } }`
-  becomes
-  `{ "site": "A:57", "encoding": { "color": { "value": "#d62728", "legend": { "title": "active site" } } } }`,
-  and a mark that named no color takes the default orange it drew in. Marks with
-  the same title still share one entry. A saved session and a launch lift it;
-  `applyFigure` refuses a `legend` on the mark by name, with this spelling.
