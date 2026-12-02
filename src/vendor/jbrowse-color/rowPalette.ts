@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components 0e87e0b6b8670920b5cf889a1b697226ee58588b
+// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
 // packages/core/src/ui/colors.ts (tableau10, NEUTRALS, PALETTE_LAP_TONES, lapColorAt, rowColorHexes, ROW_MAX_LIGHTNESS, rowPaletteColorAt)
 // sha256 185a4fab5ee06b83d5ef8ad1c80c9e0f9fb6bfd52766244490792881bc90229b of what follows; edit the host and re-sync.
 

@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components 0e87e0b6b8670920b5cf889a1b697226ee58588b
+// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
 // packages/core/src/util/color/index.ts (GAMUT_BISECTION_STEPS, GAMUT_EPSILON, oklchToSrgb, inGamut, oklchToHex, relight)
 // sha256 18e3343fff1bcc8dcc06125c79ba26d5eed88b143900f27e48aa269698d200ee of what follows; edit the host and re-sync.
 
