@@ -58,6 +58,23 @@ test('a launch whose mark size is not above 0 is refused', () => {
   )
 })
 
+test('a launch’s chains is stored as the chain predicate in front of its filter', () => {
+  const snap = proteinViewSnapshot({
+    structures: [
+      {
+        pdbId: '6meo',
+        chains: ['B'],
+        filter: [{ field: 'residue', lte: 184 }],
+      },
+    ],
+  })
+  expect(snap.structures[0]).not.toHaveProperty('chains')
+  expect(snap.structures[0]!.filter).toEqual([
+    { field: 'chain', oneOf: ['B'] },
+    { field: 'residue', lte: 184 },
+  ])
+})
+
 test('defaults a missing userProvidedTranscriptSequence to empty string', () => {
   const snap = proteinViewSnapshot({
     structures: [{ url: 'https://example.com/1CRN.cif' }],

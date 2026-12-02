@@ -22,7 +22,7 @@ test('a partner chain drawn as its own cartoon passes', () => {
         },
         { site: 'A:1101', mark: 'spheres' },
       ],
-      [{ chains: ['B'] }],
+      [{ filter: [{ field: 'chain', oneOf: ['B'] }] }],
     ),
   ).toEqual([])
 })
@@ -140,17 +140,49 @@ test('a cartoon over a chain the structure already draws is refused', () => {
   const mark = { site: 'G:*', mark: 'cartoon' }
   const message =
     'marks[0] draws chain G as a cartoon over the one the structure draws; list the other chains in chains'
-  expect(markProblems([mark], [{ chains: ['B', 'G'] }])).toEqual([message])
+  const drawing = (...chains: string[]) => [
+    { filter: [{ field: 'chain', oneOf: chains }] },
+  ]
+  expect(markProblems([mark], drawing('B', 'G'))).toEqual([message])
   expect(markProblems([mark], [{}])).toEqual([message])
-  expect(markProblems([mark], [{ chains: ['B'] }])).toEqual([])
+  expect(markProblems([mark], drawing('B'))).toEqual([])
+  expect(
+    markProblems(
+      [mark],
+      [
+        {
+          filter: [
+            { field: 'chain', oneOf: ['B', 'G'] },
+            { field: 'chain', equal: 'B' },
+          ],
+        },
+      ],
+    ),
+  ).toEqual([])
   // a filtered structure draws part of G, so a cartoon of the whole chain
   // adds the rest rather than covering it
   expect(
     markProblems(
       [mark],
-      [{ chains: ['G'], filter: [{ field: 'residue', lte: 184 }] }],
+      [
+        {
+          filter: [
+            { field: 'chain', oneOf: ['G'] },
+            { field: 'residue', lte: 184 },
+          ],
+        },
+      ],
     ),
   ).toEqual([])
+})
+
+test('a saved session draws a cartoon over a chain its chain predicate draws whole, as 2.x did', () => {
+  const marks = [{ site: 'G:*', mark: 'cartoon' }]
+  const structures = [{ filter: [{ field: 'chain', equal: 'G' }] }]
+  expect(checkedStoredFigure({ marks }, structures)).toEqual({ marks })
+  expect(() => checkedFigure({ marks }, structures)).toThrow(
+    'marks[0] draws chain G as a cartoon over the one the structure draws',
+  )
 })
 
 test('checkedFigure throws every problem at once', () => {

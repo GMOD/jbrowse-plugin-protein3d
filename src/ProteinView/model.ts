@@ -346,16 +346,14 @@ function stateModelFactory() {
         transform?: unknown
       } & Record<string, unknown>) => {
         const lifted = liftColor({ color, colorScheme, encoding, transform })
+        const structures = checkedStructureFilters(
+          snapshot.structures,
+          columnNamesOf(lifted.transform),
+          valuedColumnsOf(lifted.transform),
+        )
         return withStoredSettings(
           {
-            ...checkedStoredFigure(
-              snapshot,
-              checkedStructureFilters(
-                snapshot.structures,
-                columnNamesOf(lifted.transform),
-                valuedColumnsOf(lifted.transform),
-              ),
-            ),
+            ...checkedStoredFigure({ ...snapshot, structures }, structures),
             displayName:
               snapshot.displayName ??
               defaultDisplayName(snapshot.structures ?? []),
@@ -769,7 +767,6 @@ function stateModelFactory() {
                     {
                       structure,
                       molstarStructures: structure.molstarStructures,
-                      chains: structure.chains,
                       filter: structure.filter,
                       table,
                     },
@@ -784,10 +781,9 @@ function stateModelFactory() {
                   const keys = await drawOnlyTableResidues({
                     plugin: molstarPluginContext,
                     structures: narrowing.flatMap(
-                      ({ molstarStructures, chains, filter, table }) =>
+                      ({ molstarStructures, filter, table }) =>
                         molstarStructures.map(molstarStructure => ({
                           molstarStructure,
-                          chains,
                           filter,
                           table,
                         })),
@@ -859,7 +855,6 @@ function stateModelFactory() {
                 sites: s.alignmentDomainStatus?.placedSites,
                 color,
                 levels: s.alignmentDomainStatus?.domains?.color.domain,
-                chains: s.chains,
                 filter: s.filter,
                 residueKeys: s.filterResidueKeys.get(molstarStructure),
               })),
@@ -884,7 +879,6 @@ function stateModelFactory() {
               s.molstarStructures.map(molstarStructure => ({
                 molstarStructure,
                 marks: s.sessionHighlightMarks,
-                chains: s.chains,
                 filter: s.filter,
                 residueKeys: s.filterResidueKeys.get(molstarStructure),
               })),

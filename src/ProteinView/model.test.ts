@@ -736,14 +736,44 @@ test('a snapshot whose marks use the 1.24 spelling loads in the encoding spellin
   ])
 })
 
-test('a structure keeps the filter its snapshot names', () => {
+test('a 2.x structure’s chains load as the chain predicate in front of its filter, and the view stores no chains', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
     structures: [
       { url: 'a.cif', chains: ['B'], filter: [{ field: 'residue', lte: 184 }] },
+      { url: 'b.cif', chains: [] },
     ],
   })
-  expect(view.structures[0]!.filter).toEqual([{ field: 'residue', lte: 184 }])
+  expect(view.structures[0]!.filter).toEqual([
+    { field: 'chain', oneOf: ['B'] },
+    { field: 'residue', lte: 184 },
+  ])
+  expect(view.structures[1]!.filter).toBeUndefined()
+  const snapshot = getSnapshot(view)
+  expect(snapshot.structures[0]).not.toHaveProperty('chains')
+  expect(getSnapshot(ProteinView.create(snapshot)).structures).toEqual(
+    snapshot.structures,
+  )
+})
+
+test('a structure added at runtime lifts its chains too', () => {
+  const view = makeView()
+  view.addStructure({ url: 'c.cif', chains: ['A', 'C'] })
+  expect(view.structures.at(-1)?.filter).toEqual([
+    { field: 'chain', oneOf: ['A', 'C'] },
+  ])
+})
+
+test('chains that are not a list of chain ids are refused by name', () => {
+  expect(() =>
+    ProteinView.create({
+      type: 'ProteinView',
+      // @ts-expect-error a chain id string, which is the refusal
+      structures: [{ url: 'a.cif', chains: 'B' }],
+    }),
+  ).toThrow(
+    'structures[0].chains is a list of author chain ids such as ["A"], not "B"',
+  )
 })
 
 const AF_LOOKUP = {

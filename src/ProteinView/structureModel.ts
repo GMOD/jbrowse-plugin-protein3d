@@ -66,7 +66,12 @@ import {
   navigateToProteinPosition,
   structureRangesToGenomeRegions,
 } from './proteinToGenomeMapping'
-import { filterColumns, isPlacedField, tablePredicates } from './residueFilter'
+import {
+  filterColumns,
+  isPlacedField,
+  liftChains,
+  tablePredicates,
+} from './residueFilter'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import { residueValuesStatus } from './residueValuesStatus'
 import {
@@ -331,19 +336,13 @@ const Structure = types
     assembly: types.maybe(types.string),
     /**
      * #property
-     * Author chain ids (`auth_asym_id`) to draw: one rung of a filament, one
-     * copy of a homo-oligomer. The other chains stay loaded, mapped and
-     * highlighted but are not drawn. Absent draws every chain.
-     */
-    chains: types.frozen<string[] | undefined>(),
-    /**
-     * #property
-     * Which residues of those chains are drawn, as field predicates over the
-     * residue table the color reads too (see residueFilter): CCR5's Δ32
-     * allele is `[{ field: 'residue', lte: 184 }]`, an AlphaFold model
-     * without its low-confidence residues `[{ field: 'plddt', gte: 70 }]`.
-     * The rest stay loaded, mapped and highlighted but are not drawn. Absent
-     * draws every residue.
+     * Which residues are drawn, as field predicates over the residue table
+     * the color reads too (see residueFilter): one rung of a filament is
+     * `[{ field: 'chain', oneOf: ['A'] }]`, which a spec's `chains` lifts to,
+     * CCR5's Δ32 allele `[{ field: 'residue', lte: 184 }]`, an AlphaFold
+     * model without its low-confidence residues
+     * `[{ field: 'plddt', gte: 70 }]`. The rest stay loaded, mapped and
+     * highlighted but are not drawn. Absent draws every residue.
      */
     filter: types.frozen<StructureFilter | undefined>(),
   })
@@ -2411,11 +2410,13 @@ const Structure = types
 //
 // A snapshot carrying an alignment but no alignmentImported predates the
 // flag or was written by hand; either way the alignment is used as given.
+// `chains` lifts to the `chain` predicate it is (liftChains).
 //
 // A node's own type is the inner model, so applySnapshot on a structure node
 // or getType(node).create() skips this; apply specs through the view's array.
 const StructureFromSpec = types.snapshotProcessor(Structure, {
-  preProcessor({ pdbId, uniprotId, ...rest }: ProteinStructureSpec) {
+  preProcessor(spec: ProteinStructureSpec) {
+    const { pdbId, uniprotId, ...rest } = liftChains(spec)
     const url = resolveStructureUrl({ ...rest, uniprotId, pdbId })
     return {
       ...rest,

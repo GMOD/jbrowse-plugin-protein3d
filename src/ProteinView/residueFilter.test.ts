@@ -3,8 +3,10 @@ import { expect, test } from 'vitest'
 import { columnNamesOf, valuedColumnsOf } from './color/setting'
 import {
   checkedStructureFilters,
+  drawnChains,
   filterColumns,
   filterProblems,
+  liftChains,
   tablePredicates,
 } from './residueFilter'
 
@@ -96,12 +98,43 @@ test('every problem of every structure is named, under the structure it is on', 
   )
 })
 
+test('chains lifts to exactly the chain predicate, in front of the filter', () => {
+  expect(
+    liftChains({
+      url: 'a.cif',
+      chains: ['B', 'C'],
+      filter: [{ field: 'residue', lte: 184 }],
+    }),
+  ).toEqual({
+    url: 'a.cif',
+    filter: [
+      { field: 'chain', oneOf: ['B', 'C'] },
+      { field: 'residue', lte: 184 },
+    ],
+  })
+  expect(liftChains({ url: 'a.cif', chains: [] })).toEqual({ url: 'a.cif' })
+  const lifted = liftChains({ url: 'a.cif', chains: ['A'] })
+  expect(liftChains(lifted)).toEqual(lifted)
+})
+
+test('the chains a filter draws are the ones every chain predicate passes', () => {
+  expect(drawnChains(undefined)).toBeUndefined()
+  expect(drawnChains([{ field: 'residue', lte: 4 }])).toBeUndefined()
+  expect(
+    drawnChains([
+      { field: 'chain', oneOf: ['A', 'B', 'C'] },
+      { field: 'residue', lte: 4 },
+      { field: 'chain', equal: 'B' },
+    ]),
+  ).toEqual(['B'])
+})
+
 test('structures with no filter pass through', () => {
   const structures = [
     { url: 'a.cif' },
     { filter: [{ field: 'chain', equal: 'B' }] },
   ]
-  expect(checkedStructureFilters(structures)).toBe(structures)
+  expect(checkedStructureFilters(structures)).toEqual(structures)
   expect(checkedStructureFilters(undefined)).toEqual([])
 })
 
@@ -129,7 +162,7 @@ test('a filter reads a lookup column of the color setting as it reads a field', 
 
 test('every structure of a view is checked against the same columns', () => {
   const structures = [{ filter: [{ field: 'af', gte: 0.01 }] }]
-  expect(checkedStructureFilters(structures, ['af'])).toBe(structures)
+  expect(checkedStructureFilters(structures, ['af'])).toEqual(structures)
   expect(() => checkedStructureFilters(structures)).toThrow(
     'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
   )

@@ -1,6 +1,7 @@
 import { resolveStructureUrl, structureDisplayLabel } from 'p2s_mapper'
 
 import { checkedFigure } from './markProblems'
+import { liftChains } from './residueFilter'
 
 import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
 import type { LookupStep } from './color/setting'
@@ -61,7 +62,9 @@ export interface ProteinStructureSpec {
   // what Mol* builds: absent for the first biological assembly, an assembly id
   // ('2') for another, or 'deposited' for every chain the file holds
   assembly?: string
-  // author chain ids to draw, the rest left out; absent draws every chain
+  // author chain ids to draw, the rest left out; absent draws every chain.
+  // A shorthand: the view stores it as `{ field: 'chain', oneOf: chains }` in
+  // front of `filter`
   chains?: string[]
   // which residues of those chains to draw, as a list of field predicates
   // over the residue table: `residue` (auth_seq_id), `chain` (auth_asym_id),
@@ -136,7 +139,8 @@ export function defaultDisplayName(structures: ProteinStructureSpec[]) {
  * saved session's snapshot would only drop.
  */
 export function proteinViewSnapshot(spec: ProteinViewSpec) {
-  const { structures, ...view } = spec
+  const { structures: given, ...view } = spec
+  const structures = given.map(liftChains)
   checkedFigure({ marks: view.marks, distances: view.distances }, structures)
   return {
     type: 'ProteinView' as const,

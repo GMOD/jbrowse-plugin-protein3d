@@ -22,7 +22,7 @@ export { RESIDUE_MARKS_TAG } from './structureCells'
  * view's structures, the first by default. `mark` is the geometry,
  * `encoding.color.value` its color, as in a mark display's `marks`, and
  * `encoding.size.value` a multiple of the geometry's own size. A
- * `cartoon` mark of a chain left out of the structure's `chains` draws that
+ * `cartoon` mark of a chain the structure's `chain` predicates leave out draws that
  * chain's polymer, a partner protein say, in its own color; as spheres or
  * sticks a chain site takes every residue of the chain, its glycans and
  * waters included. `label` writes its text beside the site, a gene's name on

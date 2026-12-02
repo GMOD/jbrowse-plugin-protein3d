@@ -6,6 +6,8 @@ or a shared link opens on the same picture every time.
 
 - [Saved views](#saved-views): the snapshot shape, shorthands, chain choice
 - [Figures](#figures): camera, surface, marks and distances
+- [Upgrading from 2.x](#upgrading-from-2x): what a 2.x session's spelling lifts
+  to
 
 ## Saved views
 
@@ -234,12 +236,12 @@ structure as a figure without a serialized transcript:
   an atom of one (`A:248@NH2`), a component id (`A1JMR`) or a whole chain
   (`G:*`); `structure` indexes `structures`; `mark` is `spheres`, `sticks` or
   `cartoon`, and `encoding.color.value` its color, any CSS color painted opaque,
-  the mark display's spelling. A `cartoon` mark of a chain left out of `chains`
-  draws a partner protein, such as a virus's envelope protein, in its own color:
-  its polymer only, where a chain site drawn as `spheres` or `sticks` takes the
-  chain's glycans and waters too. A bare `G` is the component, every guanine.
-  `label` writes text beside the site, in the mark's color on a white ground,
-  such as a gene's name on its chain
+  the mark display's spelling. A `cartoon` mark of a chain the structure's
+  `chain` predicates leave out draws a partner protein, such as a virus's
+  envelope protein, in its own color: its polymer only, where a chain site drawn
+  as `spheres` or `sticks` takes the chain's glycans and waters too. A bare `G`
+  is the component, every guanine. `label` writes text beside the site, in the
+  mark's color on a white ground, such as a gene's name on its chain
   (`{ "site": "A:*", "mark": "none", "label": "VHL" }`); `mark: "none"` draws
   the label alone. `legend` is text for the view's key: one entry for each
   distinct text, in the color of the first mark that has it, such as
@@ -342,10 +344,14 @@ view.applyFigure({
 ### Structure properties
 
 - `chains`: author chain ids to draw, such as one rung of a fibril or one copy
-  of a homo-oligomer. The rest stay loaded and mapped but are not drawn.
-- `filter`: which residues of those chains to draw, as a list of field
-  predicates, the spelling a JBrowse display's own `filter` takes. CCR5's Δ32
-  allele frameshifts after residue 184, so
+  of a homo-oligomer. The rest stay loaded and mapped but are not drawn. It is a
+  shorthand: `chains: ["A"]` is exactly `{ "field": "chain", "oneOf": ["A"] }`,
+  and the view stores it as that predicate in front of `filter`, so a saved
+  session holds `filter` alone. What reads the chains a structure draws, such as
+  the copy a superposition aligns by, reads its filter's `chain` predicates.
+- `filter`: which residues to draw, as a list of field predicates, the spelling
+  a JBrowse display's own `filter` takes. CCR5's Δ32 allele frameshifts after
+  residue 184, so
   `{ "pdbId": "6meo", "chains": ["B"], "filter": [{ "field": "residue", "lte": 184 }] }`
   draws what the truncation leaves, beside a structure of the whole receptor.
   - Fields: the view's residue table, which the color reads too, so a filter and
@@ -393,13 +399,12 @@ view.applyFigure({
     the other columns. A values lookup naming residues, with
     `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
     such as the residues an exon skip removes.
-  - A structure draws the residues every predicate passes, and `chains` is one
-    more test beside them: `chains: ["B"]` with `{ field: "residue", lte: 184 }`
-    draws residues 1-184 of B and nothing else.
-  - The residues it leaves out are not drawn at all, as a chain left out of
-    `chains` is not: a session highlight on one draws nothing rather than
-    spheres in empty space. They stay loaded, mapped and selectable, so the
-    alignment panel, the genome mapping and `marks` read the whole structure.
+  - A structure draws the residues every predicate passes: `chains: ["B"]` with
+    `{ field: "residue", lte: 184 }` draws residues 1-184 of B and nothing else.
+  - The residues it leaves out are not drawn at all: a session highlight on one
+    draws nothing rather than spheres in empty space. They stay loaded, mapped
+    and selectable, so the alignment panel, the genome mapping and `marks` read
+    the whole structure.
   - A bound ligand is numbered in the same author series as the polymer, well
     above its last residue, so an `lte` bound leaves the ligand out too.
   - A filter that does not read is refused with the reason, naming the structure
@@ -416,3 +421,18 @@ structure has there: `Glu46` on wild type, `Lys46` on the mutant.
 Under `encoding: { color: { field: 'mappedChain' } }` a bound ligand draws
 orange; crystallization additives (glycerol, sulfate, PEG and the like) stay
 grey.
+
+## Upgrading from 2.x
+
+A 2.x session or launch link opens and draws as before: the view lifts each
+retired spelling when it reads a session, a launch or an `applyFigure` call, and
+a session saved afterwards holds the new spelling, which 2.x does not read.
+
+- `chains: ["A"]` on a structure becomes
+  `filter: [{ "field": "chain", "oneOf": ["A"] }, ...]`, the predicate in front
+  of the structure's own filter. A launch may still write `chains`; the view
+  stores the predicate. An empty `chains` draws every chain, as it did, and
+  lifts to nothing. `chains` that is not a list of chain ids is refused by name.
+  A saved session whose `chain` predicate draws a chain whole still draws a
+  `cartoon` mark of that chain over it, as 2.x did; a launch or `applyFigure`
+  refuses that mark, as 2.x refused it beside `chains`.

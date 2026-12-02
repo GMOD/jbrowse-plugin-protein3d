@@ -129,11 +129,10 @@ export async function parseStructureTrajectory({
  * other drawing (the surface) finds it by in place of its static type. */
 export const DRAWN_CHAINS_POLYMER = 'Polymer, drawn chains'
 
-/** Which of a structure's residues are drawn: the chains `chains` lists, and
- * among them those every predicate of `filter` passes, the ones read per
- * residue through `residueKeys` once those are known. */
+/** Which of a structure's residues are drawn: those every predicate of
+ * `filter` passes, the ones read per residue through `residueKeys` once
+ * those are known. */
 export interface DrawnResidues {
-  chains?: readonly string[]
   filter?: StructureFilter
   residueKeys?: ReadonlySet<number>
 }
@@ -157,8 +156,8 @@ function drawnKind(cell: StateObjectCell) {
       )
 }
 
-function drawsPart({ chains, filter }: DrawnResidues) {
-  return !!chains?.length || !!filter?.length
+function drawsPart({ filter }: DrawnResidues) {
+  return !!filter?.length
 }
 
 /** The `assembly` value that builds the deposited model, every chain the file
@@ -359,7 +358,6 @@ export function drawOnlyTableResidues({
   plugin: PluginContext
   structures: readonly {
     molstarStructure: Structure
-    chains?: readonly string[]
     filter?: StructureFilter
     table: ResidueTable
   }[]
@@ -367,7 +365,7 @@ export function drawOnlyTableResidues({
   return serialPerPlugin(plugin, async () => {
     const molstar = await loadMolstar()
     const keys = new Map<Structure, ReadonlySet<number>>()
-    for (const { molstarStructure, chains, filter, table } of structures) {
+    for (const { molstarStructure, filter, table } of structures) {
       const root = structureRootCell(plugin, molstar, molstarStructure)
       if (root) {
         const residueKeys = await molstar.residuesPassing(
@@ -377,7 +375,6 @@ export function drawOnlyTableResidues({
         )
         keys.set(molstarStructure, residueKeys)
         await drawOnlyPart(plugin, [{ ref: root.transform.ref }], {
-          chains,
           filter,
           residueKeys,
         })
@@ -417,7 +414,6 @@ export function loadStructure({
   data,
   url,
   assembly,
-  chains,
   filter,
 }: {
   plugin: PluginContext
@@ -430,7 +426,6 @@ export function loadStructure({
     const source = url ?? 'the structure data'
     try {
       return await applyStructurePreset(plugin, trajectory, source, assembly, {
-        chains,
         filter,
       })
     } catch (e) {

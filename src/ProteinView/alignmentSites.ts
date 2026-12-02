@@ -47,8 +47,6 @@ async function drawSiteSticks({
     color?: ResolvedColor
     /** the accessions the sites' placed indices name */
     levels?: readonly string[]
-    /** the author chains drawn, when the structure draws only some */
-    chains?: readonly string[]
     /** which of those residues are drawn, when it draws part of a chain */
     filter?: StructureFilter
     /** the residues its filter passes per residue, once known */
@@ -73,7 +71,6 @@ async function drawSiteSticks({
     sites,
     color,
     levels,
-    chains,
     filter,
     residueKeys,
   } of structures) {
@@ -99,7 +96,6 @@ async function drawSiteSticks({
     const atom = (name: string) =>
       MS.core.rel.eq([MS.ammp('label_atom_id'), name])
     const { chainTest, residueTest } = drawnTests(MS, {
-      chains,
       filter,
       residueKeys,
     })

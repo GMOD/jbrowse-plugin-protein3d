@@ -2,6 +2,7 @@ import { SOURCE_COLORS, isSourceColor, sourceName } from './color/sources'
 import { predicateListProblems } from './fieldPredicates'
 
 import type { FieldPredicate, PredicateGrammar } from './fieldPredicates'
+import type { ProteinStructureSpec } from './proteinViewSpec'
 import type { MolScriptBuilder } from 'molstar/lib/mol-script/language/builder'
 import type { Expression } from 'molstar/lib/mol-script/language/expression'
 
@@ -124,29 +125,57 @@ export function filterProblems(
   return predicateListProblems(filter, where, grammarOf(columns, valued))
 }
 
+function chainsProblems(chains: unknown, where: string) {
+  return chains === undefined ||
+    (Array.isArray(chains) && chains.every(c => typeof c === 'string'))
+    ? []
+    : [
+        `${where}.chains is a list of author chain ids such as ["A"], not ${JSON.stringify(chains)}`,
+      ]
+}
+
 /**
- * The view's structures, refused with every problem their filters have. A
- * filter that does not read would otherwise draw a structure the session did
- * not ask for — or all of it.
+ * A structure written with `chains`, the launch shorthand for a predicate on
+ * `chain`, as the view stores it: `chains: ['A']` is exactly
+ * `{ field: 'chain', oneOf: ['A'] }`, in front of the rest of `filter`. An
+ * empty list draws every chain, as it always did, and lifts to nothing.
  */
-export function checkedStructureFilters<T extends { filter?: unknown }>(
-  structures: readonly T[] | undefined,
+export function liftChains({
+  chains,
+  ...rest
+}: ProteinStructureSpec): ProteinStructureSpec {
+  return chains?.length
+    ? {
+        ...rest,
+        filter: [{ field: 'chain', oneOf: chains }, ...(rest.filter ?? [])],
+      }
+    : rest
+}
+
+/**
+ * The view's structures with `chains` lifted into each `filter`, refused with
+ * every problem their filters have. A filter that does not read would
+ * otherwise draw a structure the session did not ask for — or all of it.
+ */
+export function checkedStructureFilters(
+  structures: readonly ProteinStructureSpec[] | undefined,
   columns: readonly string[] = [],
   valued: Readonly<Record<string, string>> = {},
-): readonly T[] {
+) {
   const given = structures ?? []
-  const problems = given.flatMap((structure, i) =>
-    filterProblems(
+  const problems = given.flatMap((structure, i) => [
+    ...chainsProblems(structure.chains, `structures[${i}]`),
+    ...filterProblems(
       structure.filter,
       `structures[${i}].filter`,
       columns,
       valued,
     ),
-  )
+  ])
   if (problems.length > 0) {
     throw new Error(problems.join('; '))
   }
-  return given
+  return given.map(liftChains)
 }
 
 type Builder = typeof MolScriptBuilder
@@ -203,8 +232,25 @@ export function filterColumns(filter: readonly FilterPredicate[] | undefined) {
 }
 
 /**
+ * The author chains a filter's `chain` predicates leave drawn, undefined when
+ * it tests no chain: what superposition aligns by and what a cartoon mark of
+ * a chain would cover.
+ */
+export function drawnChains(filter: readonly FilterPredicate[] | undefined) {
+  return (filter ?? [])
+    .filter(p => p.field === 'chain')
+    .reduce<readonly string[] | undefined>((drawn, { equal, oneOf }) => {
+      const passes = [
+        ...(equal === undefined ? [] : [equal]),
+        ...(oneOf ?? []),
+      ].map(String)
+      return drawn ? drawn.filter(c => passes.includes(c)) : passes
+    }, undefined)
+}
+
+/**
  * What a structure draws, as the two MolScript tests an atom selection takes:
- * the chains `chains` lists and every predicate of `filter`, all of them. A field MolScript reads is tested
+ * every predicate of `filter`, all of them. A field MolScript reads is tested
  * at its own level — a residue number per residue, a chain id per chain — so
  * the two compose into one selection rather than nesting. The predicates read
  * per residue are tested through `residueKeys`, Mol*'s residue indices of the
@@ -213,23 +259,17 @@ export function filterColumns(filter: readonly FilterPredicate[] | undefined) {
 export function drawnTests(
   MS: Builder,
   drawn: {
-    chains?: readonly string[]
     filter?: readonly FilterPredicate[]
     residueKeys?: ReadonlySet<number>
   },
 ) {
-  const { chains, filter = [], residueKeys } = drawn
+  const { filter = [], residueKeys } = drawn
   const at = (level: string) =>
     heldPredicates(filter)
       .filter(predicate => HELD_FIELDS[predicate.field].level === level)
       .flatMap(predicate => predicateTests(MS, predicate))
   return {
-    chainTest: allOf(MS, [
-      ...(chains?.length
-        ? [MS.core.set.has([MS.set(...chains), MS.ammp('auth_asym_id')])]
-        : []),
-      ...at('chain'),
-    ]),
+    chainTest: allOf(MS, at('chain')),
     residueTest: allOf(MS, [
       ...at('residue'),
       ...(residueKeys
@@ -239,8 +279,10 @@ export function drawnTests(
   }
 }
 
-/** Whether a structure leaves out part of what it draws, so a mark over the
- * rest of a chain adds to the picture rather than covering it. */
-export function narrowsChains(structure: { filter?: unknown } | undefined) {
-  return Array.isArray(structure?.filter) && structure.filter.length > 0
+/** Whether a structure leaves out part of the chains it draws, so a mark
+ * over the rest of a chain adds to the picture rather than covering it. */
+export function narrowsWithinChains(
+  filter: readonly FilterPredicate[] | undefined,
+) {
+  return (filter ?? []).some(p => p.field !== 'chain')
 }

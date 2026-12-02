@@ -1,6 +1,8 @@
 import { MAX_THICKNESS, isMarkColor, isThickness } from './markEncoding'
-import { narrowsChains } from './residueFilter'
+import { drawnChains, narrowsWithinChains } from './residueFilter'
 import { parseSite } from './residueSpec'
+
+import type { FilterPredicate } from './residueFilter'
 
 const MARK_TYPES = ['spheres', 'sticks', 'cartoon', 'none']
 
@@ -116,21 +118,31 @@ function structureProblems(where: string, structure: unknown, count: number) {
 
 /** What a structure draws, as the checks read it. */
 interface DrawnBy {
-  chains?: string[]
-  filter?: unknown
+  filter?: readonly FilterPredicate[]
+}
+
+/** Whether a structure draws `chain` whole, which a cartoon of the chain
+ * would only cover: its filter tests nothing but chains, and passes this one. */
+function drawsWhole(structure: DrawnBy | undefined, chain: string) {
+  const drawn = drawnChains(structure?.filter)
+  return (
+    !narrowsWithinChains(structure?.filter) &&
+    (drawn === undefined || drawn.includes(chain))
+  )
 }
 
 /**
  * Why `marks` would draw something other than what it says: a site or mark
  * type that does not parse, a structure index the view does not have, an
  * encoding channel it does not read, a color that is not a CSS color, a size
- * not above 0 and at most 10, or a size on a none mark, or a cartoon over a
- * chain the structure already draws whole. `structures` are the view's, whose `chains`
- * and `filter` say what is drawn.
+ * not above 0 and at most 10, or a size on a none mark, or, while
+ * `coverChecked`, a cartoon over a chain the structure already draws whole.
+ * `structures` are the view's, whose `filter` says what is drawn.
  */
 export function markProblems(
   marks: unknown,
   structures: readonly DrawnBy[],
+  coverChecked = true,
 ): string[] {
   if (marks === undefined) {
     return []
@@ -147,7 +159,6 @@ export function markProblems(
       typeof mark.site === 'string' ? parseSite(mark.site) : undefined
     const structure =
       structures[typeof mark.structure === 'number' ? mark.structure : 0]
-    const drawn = structure?.chains
     return [
       ...siteProblems(where, 'site', mark.site),
       ...structureProblems(where, mark.structure, structures.length),
@@ -176,10 +187,10 @@ export function markProblems(
           ]
         : []),
       ...encodingProblems(where, mark, 'size'),
-      ...(mark.mark === 'cartoon' &&
+      ...(coverChecked &&
+      mark.mark === 'cartoon' &&
       site?.kind === 'chain' &&
-      !narrowsChains(structure) &&
-      (!drawn || drawn.includes(site.chain))
+      drawsWhole(structure, site.chain)
         ? [
             `${where} draws chain ${site.chain} as a cartoon over the one the structure draws; list the other chains in chains`,
           ]
@@ -451,6 +462,7 @@ const FIGURE_KEY_SET: ReadonlySet<string> = new Set(FIGURE_KEYS)
 export function checkedFigure<T extends Record<string, unknown>>(
   snapshot: T,
   structures: readonly DrawnBy[],
+  coverChecked = true,
 ): T {
   const migrated = {
     ...snapshot,
@@ -465,7 +477,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
       : { distances: migratedList(snapshot.distances) }),
   }
   const problems = [
-    ...markProblems(migrated.marks, structures),
+    ...markProblems(migrated.marks, structures, coverChecked),
     ...distanceProblems(migrated.distances, structures),
     ...cameraProblems(migrated.camera),
     ...surfaceProblems(snapshot.surface),
@@ -574,7 +586,10 @@ function storedList(
  * structure index is past the view's structures, and less what an earlier
  * release ignored in their encodings (`storedLayer`): before 1.26.1 removing
  * a structure left the later ones' indices as they were, so a session saved
- * then may carry one, and a view that refused it would not open at all.
+ * then may carry one, and a view that refused it would not open at all. Nor
+ * is a cartoon over a chain the structure draws whole refused: 2.x refused
+ * it only beside `chains`, and a `chain` predicate of a 2.x filter, which
+ * reads the same now, let it draw.
  */
 export function checkedStoredFigure<T extends Record<string, unknown>>(
   snapshot: T,
@@ -597,6 +612,7 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
           }),
     },
     structures,
+    false,
   )
 }
 

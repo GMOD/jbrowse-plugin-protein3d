@@ -256,8 +256,6 @@ async function drawHighlights({
   structures: readonly {
     molstarStructure: Structure
     marks: readonly ResidueMark[]
-    /** the author chains drawn, when the structure draws only some */
-    chains?: readonly string[]
     /** which of those residues are drawn, when the structure draws part of a
      * chain; a highlight on a residue it leaves out would otherwise draw
      * spheres in empty space */
@@ -285,19 +283,12 @@ async function drawHighlights({
     anchors.delete(cell.transform.ref)
     update.delete(cell.transform.ref)
   }
-  for (const {
-    molstarStructure,
-    marks,
-    chains,
-    filter,
-    residueKeys,
-  } of structures) {
+  for (const { molstarStructure, marks, filter, residueKeys } of structures) {
     const root = structureRootCell(plugin, molstar, molstarStructure)
     if (!root) {
       continue
     }
     const { chainTest, residueTest } = drawnTests(MS, {
-      chains,
       filter,
       residueKeys,
     })
