@@ -451,15 +451,16 @@ colors a residue, a `scale` that turns its values into colors, and a `legend`.
 | `bFactor`                | B-factor, or a model's uncertainty                 |
 | `moleculeType`           | Molecule type                                      |
 | `mappedChain`            | The chain the transcript maps to, the rest grey    |
-| `alphaMissense`          | Mean AlphaMissense pathogenicity                   |
-| `clinvarPathogenicCount` | How many substitutions ClinVar calls pathogenic    |
+| `alphaMissense`          | Mean AlphaMissense pathogenicity, a lookup (below) |
+| `clinvarPathogenicCount` | ClinVar's pathogenic substitutions, a lookup       |
 | `alignmentDomain`        | The domains and sites a connected MSA view draws   |
 | `exon`                   | The exon of the transcript a residue's codon is in |
 
 or the name of a column a `transform` step made. `transform` is a list of
 `lookup` steps, this plugin's own, that join a genome track's features under
-each codon, or values the session gives per residue, onto the structure's
-residues; [per-residue values](per-residue-values.md) is the reference, with the
+each codon, ClinVar's or AlphaMissense's records, or values the session gives
+per residue, onto the structure's residues;
+[per-residue values](per-residue-values.md) is the reference, with the
 highlighter idiom and worked examples. Several steps may feed one view, and a
 structure's `filter` reads their columns too.
 
@@ -505,13 +506,20 @@ the lift converts, and what then looks different, is in
 [Upgrading from 1.x](per-residue-values.md#upgrading-from-1x).
 
 `alphaMissense` and `clinvarPathogenicCount` color by variant effect, one value
-per residue:
+per residue. Each names a lookup of a
+[named source](per-residue-values.md#the-lookup-step-a-named-source): the view
+adds the step when no step gives a column of that name, and the column keeps the
+field's name, title and scale. The same records take other reductions and
+filters there, such as the highest score of the likely pathogenic substitutions,
+and a structure's `filter` can test either column.
 
 - `alphaMissense`: the mean AlphaMissense pathogenicity of every substitution at
-  the residue, from AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`,
-  blue (likely benign, 0) through white (0.5) to red (likely pathogenic, 1).
+  the residue (`mean score`), from AlphaFold DB's
+  `AF-<accession>-F1-aa-substitutions.csv`, blue (likely benign, 0) through
+  white (0.5) to red (likely pathogenic, 1).
 - `clinvarPathogenicCount`: how many distinct missense substitutions ClinVar
-  calls pathogenic or likely pathogenic at the residue, pale for none to dark
+  calls pathogenic or likely pathogenic at the residue (`distinct substitution`
+  over the records whose `category` is one of those two), pale for none to dark
   red for four or more. The plugin reads NCBI's ClinVar VCF by range over the
   transcript's coding span (`vcf_GRCh38` or `vcf_GRCh37`, after the connected
   genome view's assembly) and keeps single-base substitutions whose aggregate

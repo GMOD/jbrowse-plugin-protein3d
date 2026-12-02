@@ -7,14 +7,16 @@ properties (`plddt`, `hydrophobicity`, `chain`, ...; see
 [launching](launching.md#encoding-and-transform)) or a column that a `transform`
 joined onto the residues.
 
-- **In:** a genome track under each residue's codon, or values a session gives
-  per residue, joined by a `lookup` step
+- **In:** a genome track under each residue's codon, ClinVar's or
+  AlphaMissense's records, or values a session gives per residue, joined by a
+  `lookup` step
 - **Out:** the cartoon colored by one value per residue, with a legend
 
 The `lookup` step is this plugin's own. It is not Vega-Lite's `lookup`, which
-joins one table to another by key; this one joins a genome track's features, or
-a session's values, onto the structure's residues. The host has no `lookup` step
-yet, so a JBrowse display will not read these steps.
+joins one table to another by key; this one joins a genome track's features, a
+named source's records, or a session's values, onto the structure's residues.
+The host has no `lookup` step yet, so a JBrowse display will not read these
+steps.
 
 Both parts follow the live model: a new track, reduction or scale recolors the
 structure.
@@ -207,6 +209,52 @@ track...** in the header's palette menu writes the same two members.
 
 A lookup column's legend is titled by what a residue shows, such as
 `ClinVar VCF (max INFO.AF per codon)`, unless `legend.title` is written.
+
+### The `lookup` step: a named source
+
+```jsonc
+{
+  "type": "lookup",
+  "from": {
+    "source": "clinvar",
+    "filter": [
+      { "field": "category", "oneOf": ["pathogenic", "likely pathogenic"] },
+    ],
+  },
+  "ops": [{ "op": "distinct", "field": "substitution", "as": "pathogenic" }],
+}
+```
+
+`from.source` names a source the plugin reads itself, in place of a track. Its
+records take `filter` and `ops` as a track's features do, and a `count` or
+`distinct` column reads 0 where no record passes.
+
+| `source`        | One record per                                                                  | Fields                                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clinvar`       | missense substitution ClinVar classifies, placed on the transcript's own codons | `category`, the gravest classification (`pathogenic`, `likely pathogenic`, `conflicting`, `uncertain`, `likely benign`, `benign`, `other`); `substitution`, such as `R248Q` |
+| `alphaMissense` | substitution in AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`         | `score`, 0 to 1; `am_class`, as the file spells it (`LPath`, `Amb`, `LBen`); `substitution`, such as `V600E`                                                                |
+
+- A field the source does not yield is refused, and the message lists the ones
+  it does. So is a value of `category` or `am_class` the source never writes.
+- `mean`, `max` and `min` read a number, so they take `score` alone. `count`
+  counts records and reads no field. `distinct` counts the different values of
+  its `field`: ClinVar's Met to Ile has three codon routes, three records but
+  one `substitution`, so `distinct` and not `count` gives how many changes a
+  residue has.
+- `valid` is refused on a record field, which every record carries, and on a
+  `count` or `distinct` column, which reads 0 where no record passes.
+- Where the records come from, and when a structure cannot take them, is in
+  [launching](launching.md#encoding-and-transform): ClinVar through the
+  transcript and the connected genome view's assembly, AlphaMissense through the
+  UniProt entry.
+- A column of a source is titled by what it reads, such as
+  `AlphaMissense (max score per residue where am_class = LPath)`, and a `mean`,
+  `max` or `min` of `score` takes AlphaMissense's blue-white-red scale over 0 to
+  1. A column that reads what `clinvarPathogenicCount` or `alphaMissense` lifts
+     to keeps that field's title and scale, under any name.
+- A filter on the column fails closed when the source cannot be read, as a
+  track's does:
+  `The filter on pathogenic draws nothing: Could not fetch ClinVar variants for NM_000546.6: HTTP 503`.
 
 ### The `lookup` step: values in the session
 
@@ -567,6 +615,19 @@ What the lift converts:
   `scale.names`; `title` becomes `legend.title`. A reversed linear (`domainMin`
   above `domainMax`) becomes ordered ends with `reverse: true`.
 - `"field": "domain"` becomes `alignmentDomain`.
+- `"field": "alphaMissense"` and `"field": "clinvarPathogenicCount"` become a
+  lookup of their [named source](#the-lookup-step-a-named-source), whose column
+  keeps the field's name, so the color reads as before. 2.x sessions and urls
+  naming either field lift the same way, as do the palette menu's entries for
+  them:
+  - `alphaMissense`:
+    `{ from: { source: "alphaMissense" }, ops: [{ op: "mean", field: "score", as: "alphaMissense" }] }`
+  - `clinvarPathogenicCount`:
+    `{ from: { source: "clinvar", filter: [{ field: "category", oneOf: ["pathogenic", "likely pathogenic"] }] }, ops: [{ op: "distinct", field: "substitution", as: "clinvarPathogenicCount" }] }`
+
+  The step is added only when no step gives a column of that name, and a session
+  saved afterwards carries it. A structure's `filter` can then test the column,
+  such as `{ "field": "alphaMissense", "gte": 0.564 }`.
 
 A 1.36 highlighter that codes residues as numbers and cuts them with a threshold
 still loads and paints as it did. Rewrite it as the

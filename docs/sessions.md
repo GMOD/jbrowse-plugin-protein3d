@@ -351,8 +351,9 @@ view.applyFigure({
   - Fields: `residue`, the author residue number (`auth_seq_id`) a paper cites
     and `marks` address, `chain`, the author chain id (`auth_asym_id`) `chains`
     lists, and any column a `lookup` step in the view's `transform` makes, such
-    as `{ "field": "af", "gte": 0.01 }`. The color's protein fields, such as
-    `plddt`, are not filter fields (see
+    as `{ "field": "af", "gte": 0.01 }`, including the column `alphaMissense` or
+    `clinvarPathogenicCount` becomes when the color names it. The color's
+    protein fields, such as `plddt`, are not filter fields (see
     [per-residue values](per-residue-values.md#filter-a-structure-by-a-column)).
     A column filters the mapped chain's residues once its values arrive, and a
     residue it has no value for is not drawn. A column that cannot load, because
@@ -365,9 +366,9 @@ view.applyFigure({
     `chain` is a string, so it takes `equal` and `oneOf` alone. `valid` is
     refused where it would not ask what it seems to: on `residue` and `chain`,
     which are never missing, on a values column with a `default`, which fills
-    every residue, and on a `count`, which reads 0 where no feature falls, so
-    only a residue outside the alignment lacks a value (test `equal: 0`
-    instead). A values lookup naming residues, with
+    every residue, and on a `count` or `distinct`, which reads 0 where nothing
+    falls, so only a residue outside the alignment lacks a value (test
+    `equal: 0` instead). A values lookup naming residues, with
     `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
     such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes, and `chains` is one

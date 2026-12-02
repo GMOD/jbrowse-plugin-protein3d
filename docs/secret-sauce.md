@@ -22,16 +22,17 @@ host's `FieldPreset` form:
 - `plddt`, a threshold scale over AlphaFold's four confidence bands, painted by
   the alignment strip, its legend and the 1D confidence track, and in 3D by the
   same scale.
-- `hydrophobicity`, a linear Kyte-Doolittle ramp with `domainMid: 0`;
-  `alphaMissense`, a linear ramp with `domainMid: 0.5`;
-  `clinvarPathogenicCount`, a threshold scale.
+- `hydrophobicity`, a linear Kyte-Doolittle ramp with `domainMid: 0`.
 - `residueName`, `secondaryStructure` and `moleculeType`, ordinal scales that
   carry Mol\*'s own tables, held to them by a test; `chain`, `structure` and
   `exon`, ordinal scales dealt from the host's row palette, first seen first;
   `mappedChain`, a closed ordinal of mapped, ligand and other;
   `alignmentDomain`, an ordinal filled from the connected MSA.
 - Any column a `lookup` step in `transform` joins on: a genome track's features
-  under each codon, or values the session gives per residue.
+  under each codon, ClinVar's or AlphaMissense's records, or values the session
+  gives per residue. `alphaMissense`, a linear ramp with `domainMid: 0.5`, and
+  `clinvarPathogenicCount`, a threshold scale, are such columns, kept with their
+  scales in `src/ProteinView/color/sources.ts`.
 
 A copy of the host's color code (`src/vendor/jbrowse-color`, synced by
 `pnpm sync-host-color`) resolves every scale, and `color/paint.ts` turns the
