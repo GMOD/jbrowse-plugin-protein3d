@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 
+import { columnNamesOf, defaultedColumnsOf } from './color/setting'
 import {
   checkedStructureFilters,
   columnPredicates,
@@ -208,6 +209,19 @@ test('valid: false passes the residues of the mapped entity a column gives no va
   ).toEqual({ entityId: '1', labelSeqIds: new Set([1, 3]) })
 })
 
+test('valid: false fails closed on a column that placed nothing', () => {
+  const entity = { entityId: '1', seqIds: [1, 2, 3] }
+  const empty = { entityId: '1', byLabelSeqId: new Map<number, number>() }
+  expect(
+    residuesPassingColumns([{ field: 'af', valid: false }], entity, {}),
+  ).toEqual({ entityId: '1', labelSeqIds: new Set() })
+  expect(
+    residuesPassingColumns([{ field: 'af', valid: false }], entity, {
+      af: empty,
+    }),
+  ).toEqual({ entityId: '1', labelSeqIds: new Set() })
+})
+
 test('valid is refused on a field every residue has, and beside another test', () => {
   expect(
     filterProblems(
@@ -224,4 +238,28 @@ test('valid is refused on a field every residue has, and beside another test', (
     'filter[1].valid is true or false, not "no"',
     'filter[2] selects nothing: valid: false passes only a missing value, which no other test passes',
   ])
+})
+
+test('valid is refused on a column a default fills', () => {
+  const transform = [
+    {
+      type: 'lookup',
+      from: { values: { 12: 'G12C' } },
+      as: 'site',
+      default: 'other',
+    },
+    { type: 'lookup', from: { values: { 12: 1 } }, as: 'dms' },
+  ]
+  expect(defaultedColumnsOf(transform)).toEqual(['site'])
+  expect(
+    filterProblems(
+      [
+        { field: 'site', valid: false },
+        { field: 'dms', valid: false },
+      ],
+      'filter',
+      columnNamesOf(transform),
+      defaultedColumnsOf(transform),
+    ),
+  ).toEqual(['filter[0].valid is refused: site always has a value'])
 })

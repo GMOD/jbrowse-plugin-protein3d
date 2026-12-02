@@ -85,7 +85,6 @@ function isMissing(value: unknown) {
  * entry does; the bounds test the value as `scoreField` reads it, a list's
  * highest. A value that is not there passes no test but `valid: false`.
  */
-
 export function passesPredicate(value: unknown, predicate: FieldPredicate) {
   const { equal, lt, lte, gt, gte, range, oneOf, valid } = predicate
   const entries: unknown[] = Array.isArray(value) ? value : [value]

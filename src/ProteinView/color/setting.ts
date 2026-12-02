@@ -417,6 +417,17 @@ export function columnNamesOf(transform: unknown) {
     : []
 }
 
+/** The columns a values lookup's `default` fills for every residue, so no
+ * residue of the mapped entity lacks a value. */
+export function defaultedColumnsOf(transform: unknown) {
+  return Array.isArray(transform)
+    ? transform
+        .filter(step => isRecord(step) && step.default !== undefined)
+        .flatMap(stepColumns)
+        .filter(name => name !== '')
+    : []
+}
+
 function stepColumns(step: unknown) {
   const ops = isRecord(step) && Array.isArray(step.ops) ? step.ops : []
   const fields = isRecord(step) && Array.isArray(step.fields) ? step.fields : []

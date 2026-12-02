@@ -530,24 +530,39 @@ test('a filter that tests a column no lookup gives says so and draws none of the
   })
 })
 
-test.each([
-  [
-    'a track that fails',
-    'broken',
-    'The filter on bad draws nothing: Could not fetch Genome track scores for broken: HTTP 500',
-    'error',
-  ],
-  [
-    'a track that places nothing',
-    'empty',
-    'The filter on bad draws nothing: no residue has a value',
-    'info',
-  ],
-])(
-  'a filter on %s draws nothing and names the column and the reason',
-  async (_, trackId, message, severity) => {
+interface ColumnFailure {
+  what: string
+  trackId: string
+  message: string
+  severity: string
+  tests: { gte?: number; valid?: boolean }
+}
+
+const failures: ColumnFailure[] = [
+  {
+    what: 'a track that fails',
+    trackId: 'broken',
+    message:
+      'The filter on bad draws nothing: Could not fetch Genome track scores for broken: HTTP 500',
+    severity: 'error',
+    tests: {},
+  },
+  {
+    what: 'a track that places nothing',
+    trackId: 'empty',
+    message: 'The filter on bad draws nothing: no residue has a value',
+    severity: 'info',
+    tests: {},
+  },
+].flatMap(failure =>
+  [{ gte: 0 }, { valid: false }].map(tests => ({ ...failure, tests })),
+)
+
+test.each(failures)(
+  'a filter on $what testing $tests draws nothing and names the column and the reason',
+  async ({ trackId, message, severity, tests }) => {
     const structure = filtered(
-      [{ field: 'bad', gte: 0 }],
+      [{ field: 'bad', ...tests }],
       { encoding: { color: { field: 'chain' } } },
       [
         {

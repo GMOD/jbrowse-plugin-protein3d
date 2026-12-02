@@ -74,35 +74,44 @@ function rangeProblems(where: string, range: unknown) {
       ]
 }
 
+function oneOfProblems(where: string, kind: ValueKind, value: unknown) {
+  return Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(v => isValue(v, kind))
+    ? []
+    : [
+        `${where}.oneOf is a list of ${KIND_NAMES[kind].many}, not ${JSON.stringify(value)}`,
+      ]
+}
+
+function valueProblems(
+  where: string,
+  key: string,
+  expected: ValueKind,
+  value: unknown,
+) {
+  return isValue(value, expected)
+    ? []
+    : [
+        `${where}.${key} is ${KIND_NAMES[expected].one}, not ${JSON.stringify(value)}`,
+      ]
+}
+
 function operatorProblems(
   where: string,
   kind: ValueKind,
   key: string,
   value: unknown,
 ) {
-  if (key === 'range') {
-    return rangeProblems(where, value)
-  }
-  if (key === 'valid') {
-    return typeof value === 'boolean'
-      ? []
-      : [`${where}.valid is true or false, not ${JSON.stringify(value)}`]
-  }
-  if (key === 'oneOf') {
-    return Array.isArray(value) &&
-      value.length > 0 &&
-      value.every(v => isValue(v, kind))
-      ? []
-      : [
-          `${where}.oneOf is a list of ${KIND_NAMES[kind].many}, not ${JSON.stringify(value)}`,
-        ]
-  }
-  const expected = key === 'equal' ? kind : 'number'
-  return isValue(value, expected)
-    ? []
-    : [
-        `${where}.${key} is ${KIND_NAMES[expected].one}, not ${JSON.stringify(value)}`,
-      ]
+  return key === 'range'
+    ? rangeProblems(where, value)
+    : key === 'valid'
+      ? typeof value === 'boolean'
+        ? []
+        : [`${where}.valid is true or false, not ${JSON.stringify(value)}`]
+      : key === 'oneOf'
+        ? oneOfProblems(where, kind, value)
+        : valueProblems(where, key, key === 'equal' ? kind : 'number', value)
 }
 
 /** The lowest and highest number a predicate's bounds admit; an end no bound
@@ -144,20 +153,17 @@ function predicateProblems(
   if (named.length === 0) {
     return [`${where} tests nothing: ${TAKES}`]
   }
-  const problems = named.flatMap(key => {
-    if (!OPERATORS.some(op => op === key)) {
-      return [`${where}.${key} is not an operator: ${TAKES}`]
-    }
-    if (key === 'valid' && !grammar.canLackValue(String(field))) {
-      return [`${where}.valid is refused: ${String(field)} always has a value`]
-    }
-    if (kind === 'string' && BOUNDS.some(op => op === key)) {
-      return [
-        `${where}.${key} is refused: ${String(field)} is ${KIND_NAMES[kind].one}, so it takes equal or oneOf`,
-      ]
-    }
-    return operatorProblems(where, kind, key, tests[key])
-  })
+  const problems = named.flatMap(key =>
+    !OPERATORS.some(op => op === key)
+      ? [`${where}.${key} is not an operator: ${TAKES}`]
+      : key === 'valid' && !grammar.canLackValue(String(field))
+        ? [`${where}.valid is refused: ${String(field)} always has a value`]
+        : kind === 'string' && BOUNDS.some(op => op === key)
+          ? [
+              `${where}.${key} is refused: ${String(field)} is ${KIND_NAMES[kind].one}, so it takes equal or oneOf`,
+            ]
+          : operatorProblems(where, kind, key, tests[key]),
+  )
   if (problems.length > 0) {
     return problems
   }
