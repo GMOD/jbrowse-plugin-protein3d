@@ -75,6 +75,15 @@ test('a launch’s chains is stored as the chain predicate in front of its filte
   ])
 })
 
+test('a launch’s 2.x mark legend reads, for the view to lift', () => {
+  const snap = proteinViewSnapshot({
+    structures: [{ url: 'https://example.com/1CRN.cif' }],
+    // @ts-expect-error the 2.x spelling, which the type no longer has
+    marks: [{ site: 'A:1', legend: 'site' }],
+  })
+  expect(snap.marks).toEqual([{ site: 'A:1', legend: 'site' }])
+})
+
 test('defaults a missing userProvidedTranscriptSequence to empty string', () => {
   const snap = proteinViewSnapshot({
     structures: [{ url: 'https://example.com/1CRN.cif' }],

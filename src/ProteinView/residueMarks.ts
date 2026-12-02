@@ -37,15 +37,14 @@ export { RESIDUE_MARKS_TAG } from './structureCells'
  * mark of a chain the structure's `chain` predicates leave out draws that
  * chain's polymer, a partner protein say, in its own color; as spheres or
  * sticks a chain site takes every residue of the chain, its glycans and
- * waters included. `legend` names the mark's color in the view's key, as
- * "active site" for red spheres; marks with the same `legend` share one
- * entry. markProblems checks a snapshot's marks.
+ * waters included. `encoding.color.legend.title` names the mark's color in
+ * the view's key, as "active site" for red spheres; marks with the same
+ * title share one entry. markProblems checks a snapshot's marks.
  */
 export interface SiteMark {
   site: string
   structure?: number
   mark?: MarkGeometry
-  legend?: string
   encoding?: MarkEncoding
 }
 
@@ -60,7 +59,6 @@ export interface FilterMark {
   filter: FilterPredicate[]
   structure?: number
   mark?: MarkGeometry
-  legend?: string
   encoding?: FilterMarkEncoding
 }
 
@@ -77,7 +75,6 @@ export interface TextMark {
   site: string
   structure?: number
   mark: 'text'
-  legend?: string
   encoding: TextEncoding
 }
 
@@ -371,6 +368,11 @@ export function syncResidueMarks({
           )
         }
       } else {
+        // Marks stay on the view with a `structure` index rather than under
+        // `structures[i]`: the common call, applyFigure({ marks: [{ site:
+        // 'A:248', mark: 'spheres' }] }) on a one-structure view, would grow
+        // to drop an index only multi-structure figures write (declined,
+        // 2026-12-02).
         const models = structures[mark.structure ?? 0]?.molstarStructures ?? []
         const site = parseSite(mark.site)
         const first = models[0]

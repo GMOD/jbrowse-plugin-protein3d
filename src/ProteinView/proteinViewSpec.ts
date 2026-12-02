@@ -141,7 +141,9 @@ export function defaultDisplayName(structures: ProteinStructureSpec[]) {
 export function proteinViewSnapshot(spec: ProteinViewSpec) {
   const { structures: given, ...view } = spec
   const structures = given.map(liftChains)
-  checkedFigure({ marks: view.marks, distances: view.distances }, structures)
+  checkedFigure({ marks: view.marks, distances: view.distances }, structures, {
+    liftsLegend: true,
+  })
   return {
     type: 'ProteinView' as const,
     ...view,

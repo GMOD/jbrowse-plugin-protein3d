@@ -8,6 +8,7 @@ import {
   filterProblemsOfAnyColumn,
   narrowsWithinChains,
 } from './residueFilter'
+import { DEFAULT_MARK_COLOR } from './residueMarks'
 import { parseSite } from './residueSpec'
 
 import type { FilterPredicate } from './residueFilter'
@@ -50,20 +51,45 @@ function thicknessProblems(
       ]
 }
 
-function colorProblems(where: string, color: unknown) {
+// a constant color keys one entry, so a legend only titles it: a missing
+// value's row or a descending order mean nothing there
+function constantLegendProblems(path: string, legend: unknown) {
+  return legend === undefined
+    ? []
+    : !isRecord(legend)
+      ? [`${path}.legend is an object such as { title: 'active site' }`]
+      : [
+          ...unreadMembers(
+            legend,
+            ['title'],
+            `${path}.legend`,
+            "a member of a constant color's legend, which takes a title",
+          ),
+          ...(typeof legend.title === 'string' && legend.title.trim() !== ''
+            ? []
+            : [
+                `${path}.legend.title is the text for the key, not ${shown(legend.title)}`,
+              ]),
+        ]
+}
+
+function colorProblems(where: string, color: unknown, keyed: boolean) {
   const path = `${where}.encoding.color`
   return !isRecord(color)
     ? [`${path} is an object such as { value: '#2e9e6b' }`]
     : [
         ...unreadMembers(
           color,
-          ['value'],
+          keyed ? ['value', 'legend'] : ['value'],
           path,
-          'a member of a constant color, which takes a value',
+          keyed
+            ? 'a member of a constant color, which takes a value and a legend'
+            : 'a member of a constant color, which takes a value',
         ),
         ...(isMarkColor(color.value)
           ? []
           : [`${path}.value is a CSS color, not ${shown(color.value)}`]),
+        ...(keyed ? constantLegendProblems(path, color.legend) : []),
       ]
 }
 
@@ -122,7 +148,7 @@ function channelProblems(
       ? []
       : thickness === 'size' && isRecord(color) && color.field !== undefined
         ? fieldColorProblems(where, color, reading.filtered, reading.columns)
-        : colorProblems(where, color)),
+        : colorProblems(where, color, thickness === 'size')),
     ...(encoding[thickness] === undefined
       ? []
       : thicknessProblems(where, thickness, encoding[thickness])),
@@ -225,11 +251,14 @@ function drawsWhole(structure: DrawnBy | undefined, chain: string) {
  * the structure already draws whole, and `columns` and `valued` are the
  * view's lookup columns a mark's filter reads, unknown before the view lifts
  * its color, when a name that is no field of the view reads as a column.
+ * `liftsLegend` reads a 2.x string `legend` as its color's key title, as a
+ * saved session and a launch do; `applyFigure` refuses it.
  */
 export interface MarkReading {
   coverChecked?: boolean
   columns?: readonly string[]
   valued?: Readonly<Record<string, string>>
+  liftsLegend?: boolean
 }
 
 const FILTER_EXAMPLE =
@@ -289,10 +318,6 @@ export function markProblems(
       typeof mark.site === 'string' ? parseSite(mark.site) : undefined
     const structure =
       structures[typeof mark.structure === 'number' ? mark.structure : 0]
-    const fieldColored =
-      isRecord(mark.encoding) &&
-      isRecord(mark.encoding.color) &&
-      mark.encoding.color.field !== undefined
     return [
       ...placementProblems(where, mark, reading),
       ...structureProblems(where, mark.structure, structures.length),
@@ -312,15 +337,9 @@ export function markProblems(
           ]),
       ...(mark.legend === undefined
         ? []
-        : typeof mark.legend !== 'string' || mark.legend.trim() === ''
-          ? [
-              `${where}.legend is the text for the key, not ${JSON.stringify(mark.legend)}`,
-            ]
-          : fieldColored
-            ? [
-                `${where}.legend is refused beside a color field, whose key encoding.color.legend titles`,
-              ]
-            : []),
+        : [
+            `${where}.legend is now encoding.color.legend: { title: ${JSON.stringify(mark.legend)} }, the key's title for the mark's color`,
+          ]),
       ...encodingProblems(where, mark, 'size', reading.columns),
       ...(coverChecked &&
       mark.filter === undefined &&
@@ -421,15 +440,17 @@ function colorOf({ encoding, color }: Record<string, unknown>) {
       : undefined
 }
 
+// in the geometry mark's color, whose key the geometry mark keeps
 function textMark(mark: Record<string, unknown>, label: string) {
   const color = colorOf(mark)
+  const value = isRecord(color) ? color.value : undefined
   return {
     site: mark.site,
     ...(mark.structure === undefined ? {} : { structure: mark.structure }),
     mark: 'text',
     encoding: {
       text: { value: label },
-      ...(color === undefined ? {} : { color }),
+      ...(value === undefined ? {} : { color: { value } }),
     },
   }
 }
@@ -488,8 +509,37 @@ function liftedLabels(list: unknown) {
     : list
 }
 
-function migratedMarks(list: unknown) {
-  return liftedLabels(migratedList(list))
+/**
+ * A 2.x mark's string `legend` as the title of its color's key,
+ * `encoding.color.legend`, in the default color where it named none. One
+ * beside a color that has a legend or a field, or one that is not text, stays
+ * for the check to refuse.
+ */
+function liftedLegend(mark: unknown) {
+  const { legend, encoding, ...rest } = isRecord(mark) ? mark : {}
+  const color = isRecord(encoding) ? encoding.color : undefined
+  return typeof legend !== 'string' ||
+    legend.trim() === '' ||
+    (isRecord(color) &&
+      (color.legend !== undefined || color.field !== undefined))
+    ? mark
+    : {
+        ...rest,
+        encoding: {
+          ...(isRecord(encoding) ? encoding : {}),
+          color: {
+            ...(isRecord(color) ? color : { value: DEFAULT_MARK_COLOR }),
+            legend: { title: legend },
+          },
+        },
+      }
+}
+
+function migratedMarks(list: unknown, liftsLegend: boolean) {
+  const lifted = liftedLabels(migratedList(list))
+  return liftsLegend && Array.isArray(lifted)
+    ? lifted.map(liftedLegend)
+    : lifted
 }
 
 function isFiniteNumber(x: unknown): x is number {
@@ -699,7 +749,9 @@ export function checkedFigure<T extends Record<string, unknown>>(
       : { surface: liftSurface(snapshot.surface) }),
     ...(snapshot.marks === undefined
       ? {}
-      : { marks: migratedMarks(snapshot.marks) }),
+      : {
+          marks: migratedMarks(snapshot.marks, reading.liftsLegend === true),
+        }),
     ...(snapshot.distances === undefined
       ? {}
       : { distances: migratedList(snapshot.distances) }),
@@ -732,9 +784,19 @@ function withinStructures(list: unknown, count: number) {
     : list
 }
 
-function storedColor(color: unknown) {
+// a mark's color keeps the title of its key, which a distance has none of
+function storedColor(color: unknown, keyed: boolean) {
+  const title =
+    keyed && isRecord(color) && isRecord(color.legend)
+      ? color.legend.title
+      : undefined
   return isRecord(color) && color.value !== undefined
-    ? { color: { value: color.value } }
+    ? {
+        color: {
+          value: color.value,
+          ...(typeof title === 'string' ? { legend: { title } } : {}),
+        },
+      }
     : {}
 }
 
@@ -765,7 +827,7 @@ function storedRecord(
         isRecord(encoding.color) &&
         encoding.color.field !== undefined
           ? { color: encoding.color }
-          : storedColor(encoding.color)),
+          : storedColor(encoding.color, thickness === 'size')),
         ...((rest.mark ?? rest.style) === 'none'
           ? {}
           : storedThickness(encoding, thickness)),
@@ -867,7 +929,7 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
           }),
     },
     structures,
-    { ...reading, coverChecked: false },
+    { ...reading, coverChecked: false, liftsLegend: true },
   )
 }
 
