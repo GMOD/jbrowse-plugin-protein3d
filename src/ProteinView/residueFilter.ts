@@ -14,8 +14,10 @@ import type { Expression } from 'molstar/lib/mol-script/language/expression'
  * a mark's `filter` and the color read alike: what each holds, and why
  * `valid` tests nothing on one that is never missing. `residue` is the author
  * residue number (`auth_seq_id`) a paper cites and `marks` address, `chain`
- * the author chain id (`auth_asym_id`). A lookup column of the view's
- * `transform` is a field of the same table.
+ * the author chain id (`auth_asym_id`), and `position` the 1-based position on
+ * the transcript's protein a `values` lookup keys on, missing off the
+ * alignment. A lookup column of the view's `transform` is a field of the same
+ * table.
  */
 const TABLE_FIELDS = {
   residue: { kind: 'number', valued: 'residue is never missing' },
@@ -36,6 +38,7 @@ const TABLE_FIELDS = {
   },
   mappedChain: { kind: 'string', valued: 'mappedChain is never missing' },
   exon: { kind: 'number' },
+  position: { kind: 'number' },
 } as const satisfies Record<
   string,
   { kind: 'number' | 'string'; valued?: string }
@@ -78,10 +81,10 @@ function isHeldField(field: unknown): field is HeldField {
 }
 
 /** Whether a field's values are placed on the mapped entity through the
- * alignment, as a lookup column's and an exon's are, so it reads nothing
- * until they arrive. */
+ * alignment, as a lookup column's, an exon's and a position's are, so it
+ * reads nothing until they arrive. */
 export function isPlacedField(field: string) {
-  return field === 'exon' || !isTableField(field)
+  return field === 'exon' || field === 'position' || !isTableField(field)
 }
 
 function alwaysValuedReason(field: string) {

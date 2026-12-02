@@ -371,7 +371,7 @@ color or a structure's `filter` reads:
   and name both steps; give one of them another name with `as` or `fields`.
 - A column may not take the name of one of the view's own fields (`plddt`,
   `chain`, `structure`, ...), `residue`, the author residue number, or
-  `position`, which keys a lookup's rows.
+  `position`, the transcript position, which keys a lookup's rows.
 - A saved session whose setting the view refuses loads with no color, rather
   than not at all. It keeps its lookups when they read on their own, so a filter
   on their columns still works.
@@ -381,7 +381,8 @@ color or a structure's `filter` reads:
 
 The color's fields and the lookup columns are one residue table, and a
 structure's `filter` reads it the way the color does: every field but
-`structure` and `alignmentDomain`, plus `residue`, the author residue number. A
+`structure` and `alignmentDomain`, plus `residue`, the author residue number,
+and `position`, the 1-based transcript position a `values` lookup keys on. A
 filter and the color read the same value off each residue, so a residue the
 color paints in the pLDDT's "Very low" band is the one `{ "lt": 50 }` passes.
 
@@ -661,10 +662,10 @@ passed. The legend names the filter, for a track named `Dog10K VCF`:
 ## Upgrading from 2.x
 
 A 2.x color, transform and structure filter read as they did, and nothing here
-lifts. What 3.0 adds reads alongside: a filter's protein fields, the color field
-`residue`, and marks with a `filter`. A structure's filter that names
-`alphaMissense` or `clinvarPathogenicCount`, which 2.x refused unless the color
-named the field too, now adds that field's lookup as the color does. A
+lifts. What 3.0 adds reads alongside: a filter's protein fields, the fields
+`residue` and `position`, and marks with a `filter`. A structure's filter that
+names `alphaMissense` or `clinvarPathogenicCount`, which 2.x refused unless the
+color named the field too, now adds that field's lookup as the color does. A
 structure's `chains` and a mark's `label` lift on load;
 [sessions](sessions.md#upgrading-from-2x) lists them.
 

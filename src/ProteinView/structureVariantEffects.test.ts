@@ -632,6 +632,46 @@ test('a filter on a session’s values waits for the alignment and passes the re
   expect(await passingSeqIds(structure)).toEqual(new Set([2, 4]))
 })
 
+// ALIGNED puts the crystal's M, K, A and L at transcript positions 1, 2, 4
+// and 5, and its leading G on none
+test('position is the 1-based transcript position a values lookup keys on, missing off the alignment', async () => {
+  const keyed = filtered(
+    [{ field: 'dms', equal: 1 }],
+    { encoding: { color: { field: 'chain' } } },
+    [{ type: 'lookup', from: { values: { 2: 1 } }, as: 'dms' }],
+  )
+  const positioned = filtered([{ field: 'position', equal: 2 }], {
+    encoding: { color: { field: 'chain' } },
+  })
+  expect(await passingSeqIds(keyed)).toEqual(new Set([3]))
+  expect(await passingSeqIds(positioned)).toEqual(new Set([3]))
+  expect(
+    await passingSeqIds(
+      filtered([{ field: 'position', valid: false }], {
+        encoding: { color: { field: 'chain' } },
+      }),
+    ),
+  ).toEqual(new Set([1]))
+})
+
+test('the color and a filter mark read position as a filter does', () => {
+  const structure = filtered([], { encoding: { color: { field: 'position' } } })
+  expect([...(structure.placedValues?.byLabelSeqId ?? [])]).toEqual([
+    [2, 1],
+    [3, 2],
+    [4, 4],
+    [5, 5],
+  ])
+  const mark: FilterMark = {
+    mark: 'stick',
+    filter: [{ field: 'position', lte: 2 }],
+    encoding: { color: { field: 'position' } },
+  }
+  expect(
+    structure.markTable(mark).table?.placed.position?.byLabelSeqId.size,
+  ).toBe(4)
+})
+
 test('a default gives every residue of the entity the session leaves out a value the filter tests', async () => {
   const structure = filtered(
     [{ field: 'dms', lt: 0 }],

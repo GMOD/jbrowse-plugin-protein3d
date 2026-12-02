@@ -74,7 +74,10 @@ import {
 } from './residueFilter'
 import { colorFieldOf, markColumns } from './residueMarks'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
-import { residueValuesStatus } from './residueValuesStatus'
+import {
+  residueValuesStatus,
+  transcriptPositionStatus,
+} from './residueValuesStatus'
 import {
   sessionHighlightResidues,
   withoutLabelledResidues,
@@ -1623,6 +1626,19 @@ const Structure = types
     },
     /**
      * #getter
+     * Each mapped residue's 1-based position on the transcript's protein,
+     * placed on the mapped entity, which a filter and a mark read whatever
+     * the view colors by
+     */
+    get transcriptPositions() {
+      return transcriptPositionStatus({
+        alignmentFailure: self.alignmentFailure,
+        entity: self.mappedEntity,
+        mapper: self.coordinateMapper,
+      })
+    },
+    /**
+     * #getter
      * The exon numbers placed on the mapped entity and the color object
      * they paint through, undefined while the view colors by something else
      */
@@ -1737,6 +1753,16 @@ const Structure = types
         ? toLabelSeqIds(entity, Object.keys(covered).map(Number))
         : []
     },
+    /**
+     * #getter
+     * The transcript positions the view's color reads, undefined while it
+     * colors by something else
+     */
+    get positionStatus() {
+      return self.parentView.colorSetting.encoding.color?.field === 'position'
+        ? self.transcriptPositions
+        : undefined
+    },
   }))
   .views(self => ({
     /**
@@ -1759,6 +1785,7 @@ const Structure = types
         self.alignmentDomainStatus?.placed ??
         self.residueValuesStatus?.placed ??
         self.exonStatus?.placed ??
+        self.positionStatus?.placed ??
         self.variantEffectStatus.placed
       )
     },
@@ -1798,6 +1825,8 @@ const Structure = types
                 self.coordinateMapper?.transcriptToStructure,
             })
           : undefined
+      const position =
+        name === 'position' ? self.transcriptPositions : undefined
       return exon
         ? filterColumnStatus(
             name,
@@ -1808,40 +1837,50 @@ const Structure = types
             },
             mapped,
           )
-        : name === 'plddt'
-          ? self.entities && !self.structureConfidence
-            ? {
-                pending: false,
-                message:
-                  'The filter on plddt draws nothing: this structure is experimental and has no pLDDT',
-              }
-            : { pending: !self.entities }
-          : name === 'mappedChain'
-            ? {
-                pending:
-                  !self.entities ||
-                  (!self.entityChosen && self.alignmentFailure === undefined),
-              }
-            : !isPlacedField(name)
-              ? { pending: false }
-              : !column
-                ? {
-                    pending: false,
-                    message: `The filter tests ${name}, which no lookup gives, so it draws nothing`,
-                  }
-                : filterColumnStatus(
-                    name,
-                    values
-                      ? {
-                          pending: !values.placed && !values.message,
-                          placed: values.placed,
-                          message: values.message,
-                        }
-                      : (self.variantEffectStatuses[name] ?? {
-                          pending: false,
-                        }),
-                    mapped,
-                  )
+        : position
+          ? filterColumnStatus(
+              name,
+              {
+                pending: !position.placed && !position.message,
+                placed: position.placed,
+                message: position.message,
+              },
+              mapped,
+            )
+          : name === 'plddt'
+            ? self.entities && !self.structureConfidence
+              ? {
+                  pending: false,
+                  message:
+                    'The filter on plddt draws nothing: this structure is experimental and has no pLDDT',
+                }
+              : { pending: !self.entities }
+            : name === 'mappedChain'
+              ? {
+                  pending:
+                    !self.entities ||
+                    (!self.entityChosen && self.alignmentFailure === undefined),
+                }
+              : !isPlacedField(name)
+                ? { pending: false }
+                : !column
+                  ? {
+                      pending: false,
+                      message: `The filter tests ${name}, which no lookup gives, so it draws nothing`,
+                    }
+                  : filterColumnStatus(
+                      name,
+                      values
+                        ? {
+                            pending: !values.placed && !values.message,
+                            placed: values.placed,
+                            message: values.message,
+                          }
+                        : (self.variantEffectStatuses[name] ?? {
+                            pending: false,
+                          }),
+                      mapped,
+                    )
     },
   }))
   .views(self => ({
@@ -1955,6 +1994,7 @@ const Structure = types
             note(variantEffects.message, variantEffects.severity) ??
             note(self.residueValuesStatus?.message) ??
             note(self.exonStatus?.message) ??
+            note(self.positionStatus?.message) ??
             note(self.alignmentDomainStatus?.message))
         : { message: errorMessage(error), severity: 'error' }
     },

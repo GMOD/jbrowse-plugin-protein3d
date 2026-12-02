@@ -580,7 +580,8 @@ function stepColumns(step: unknown) {
 const RESERVED_COLUMNS: Record<string, string> = {
   residue:
     'the author residue number, which the view reads as one of its fields',
-  position: 'which keys a lookup by 1-based transcript position',
+  position:
+    "the view's field of the 1-based transcript position, which keys a lookup's rows",
 }
 
 function shadowProblems(steps: readonly unknown[]) {
@@ -682,7 +683,7 @@ export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
         columns.includes(field)
           ? []
           : [
-              `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), 'residue', ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
+              `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), 'residue', 'position', ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
             ]),
         ...hostColorNotices(color, presets),
         ...((color.scale?.type ?? fieldScaleOf(presets, field ?? '')) ===

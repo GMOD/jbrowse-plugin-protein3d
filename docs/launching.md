@@ -457,15 +457,17 @@ colors a residue, a `scale` that turns its values into colors, and a `legend`.
 | `exon`                   | The exon of the transcript a residue's codon is in |
 
 or `residue`, the author residue number, which the menu does not list and which
-paints N to C through a linear scale over the polymers' numbers, or the name of
-a column a `transform` step made. `transform` is a list of `lookup` steps, this
-plugin's own, that join a genome track's features under each codon, ClinVar's or
-AlphaMissense's records, or values the session gives per residue, onto the
-structure's residues; [per-residue values](per-residue-values.md) is the
-reference, with the highlighter idiom and worked examples. Several steps may
-feed one view. These fields and columns are one residue table: a structure's
-`filter` reads the same values, except `structure` and `alignmentDomain`, which
-only the color reads.
+paints N to C through a linear scale over the polymers' numbers, or `position`,
+the 1-based position on the transcript's protein a `values` lookup keys on,
+which paints the residues the alignment places N to C by the transcript's
+numbering, or the name of a column a `transform` step made. `transform` is a
+list of `lookup` steps, this plugin's own, that join a genome track's features
+under each codon, ClinVar's or AlphaMissense's records, or values the session
+gives per residue, onto the structure's residues;
+[per-residue values](per-residue-values.md) is the reference, with the
+highlighter idiom and worked examples. Several steps may feed one view. These
+fields and columns are one residue table: a structure's `filter` reads the same
+values, except `structure` and `alignmentDomain`, which only the color reads.
 
 Each field has a scale of its own, and a `scale` and `legend` written on the
 color override it, `scale.names` naming its levels or intervals, as they do on a
@@ -484,9 +486,9 @@ JBrowse display:
 
 - `plddt`, `clinvarPathogenicCount`: a threshold scale. `domain` is the cuts,
   `range` one color more than cuts and `names` the intervals.
-- `hydrophobicity`, `alphaMissense`, `bFactor`, `residue`: a linear scale.
-  `range`, `scheme`, `domainMin`, `domainMax`, `domainMid` and `names` (the two
-  ends) override it.
+- `hydrophobicity`, `alphaMissense`, `bFactor`, `residue`, `position`: a linear
+  scale. `range`, `scheme`, `domainMin`, `domainMax`, `domainMid` and `names`
+  (the two ends) override it.
 - `chain`, `structure`, `exon`, `residueName`, `secondaryStructure`,
   `moleculeType`, `mappedChain`, `alignmentDomain`: an ordinal scale. `domain`
   lists the values to key, `range` colors them, `names` names them, and

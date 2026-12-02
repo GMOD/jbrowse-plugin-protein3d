@@ -838,7 +838,7 @@ test('a structure filters on a lookup column of the view’s color setting', () 
       structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
     }),
   ).toThrow(
-    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "af"',
   )
 })
 
@@ -851,7 +851,7 @@ test('a menu choice the view refuses goes to the session’s notifications, and 
   })
   view.chooseColor({ encoding: { color: { field: 'chain' } }, transform: [] })
   expect(notifyError).toHaveBeenCalledWith(
-    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "af"',
     expect.any(Error),
   )
   expect(view.encoding.color?.field).toBe('af')
@@ -895,7 +895,7 @@ test('a color that drops a column a structure’s filter tests is refused', () =
   expect(() => {
     view.setColor({ encoding: { color: { field: 'chain' } } })
   }).toThrow(
-    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "af"',
   )
   view.setColor({
     transform: [AF_LOOKUP],
@@ -944,7 +944,7 @@ test('a color that drops a column a mark’s filter or color reads is refused', 
   expect(() => {
     view.setColor({ encoding: { color: { field: 'chain' } } })
   }).toThrow(
-    'marks[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"; marks[1].encoding.color.field is a field of the view or a lookup column, not "af"',
+    'marks[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "af"; marks[1].encoding.color.field is a field of the view or a lookup column, not "af"',
   )
   expect(() => {
     view.applyFigure({

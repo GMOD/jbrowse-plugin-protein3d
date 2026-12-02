@@ -415,6 +415,10 @@ view.applyFigure({
       it;
     - `exon`, the number of the exon a mapped residue's codon is in, as the exon
       color numbers it;
+    - `position`, the 1-based position on the transcript's protein a `values`
+      lookup keys its rows on, for the residues the alignment to the transcript
+      places: `{ "field": "position", "range": [100, 300] }` draws a domain by
+      the transcript's numbering whatever the structure's author numbers are;
     - any column a `lookup` step in the view's `transform` makes, such as
       `{ "field": "af", "gte": 0.01 }`, and `alphaMissense` or
       `clinvarPathogenicCount`, whose lookups the view adds to `transform` when
@@ -426,12 +430,12 @@ view.applyFigure({
     as it loads; every other field narrows it once its values are known, so the
     structure draws what the rest admit until then. A residue the field says
     nothing about passes no predicate: a ligand under `hydrophobicity`, or
-    another chain under `exon` or a column, which place values on the mapped
-    chain alone. A field that cannot be read fails closed: the structure draws
-    nothing, since showing what the filter asks to hide is the worse error, and
-    the structure's row in the view header names the field and the reason, such
-    as a column whose track fails or places nothing, or `plddt` on an
-    experimental structure (see
+    another chain under `exon`, `position` or a column, which place values on
+    the mapped chain alone. A field that cannot be read fails closed: the
+    structure draws nothing, since showing what the filter asks to hide is the
+    worse error, and the structure's row in the view header names the field and
+    the reason, such as a column whose track fails or places nothing, or `plddt`
+    on an experimental structure (see
     [per-residue values](per-residue-values.md#filter-a-structure-by-the-residue-table)).
 
   - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
@@ -445,10 +449,10 @@ view.applyFigure({
     fills every residue, and on a `count` or `distinct`, which reads 0 where
     nothing falls, so only a residue outside the alignment lacks a value (test
     `equal: 0` instead). It reads on `plddt`, `bFactor`, `hydrophobicity` (an
-    unknown residue has none), `exon` (a residue off the alignment has none) and
-    the other columns. A values lookup naming residues, with
-    `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
-    such as the residues an exon skip removes.
+    unknown residue has none), `exon` and `position` (a residue off the
+    alignment has none) and the other columns. A values lookup naming residues,
+    with `{ "field": "hide", "valid": false }`, draws the mapped chain without
+    them, such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes: `chains: ["B"]` with
     `{ field: "residue", lte: 184 }` draws residues 1-184 of B and nothing else.
   - The residues it leaves out are not drawn at all: a session highlight on one

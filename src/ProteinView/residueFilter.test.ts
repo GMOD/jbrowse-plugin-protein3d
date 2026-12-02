@@ -39,11 +39,11 @@ test.each([
     ['residue <= 184'],
   ],
   [
-    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not undefined',
+    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not undefined',
     [{ lte: 184 }],
   ],
   [
-    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "residues"',
+    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "residues"',
     [{ field: 'residues', lte: 184 }],
   ],
   [
@@ -161,10 +161,10 @@ test('a filter reads a lookup column of the color setting as it reads a field', 
   expect(
     filterProblems([{ field: 'afs', gte: 0.01 }], 'filter', ['af', 'class']),
   ).toEqual([
-    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon or a lookup column (af, class), not "afs"',
+    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position or a lookup column (af, class), not "afs"',
   ])
   expect(filterProblems([{ field: 'af', gte: 0.01 }])).toEqual([
-    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "af"',
   ])
 })
 
@@ -172,7 +172,7 @@ test('every structure of a view is checked against the same columns', () => {
   const structures = [{ filter: [{ field: 'af', gte: 0.01 }] }]
   expect(checkedStructureFilters(structures, ['af'])).toEqual(structures)
   expect(() => checkedStructureFilters(structures)).toThrow(
-    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "af"',
+    'structures[0].filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "af"',
   )
 })
 
@@ -207,6 +207,8 @@ test('a filter reads every field of the residue table, each with the tests its v
       { field: 'plddt', valid: true },
       { field: 'hydrophobicity', valid: true },
       { field: 'exon', valid: true },
+      { field: 'position', lte: 184 },
+      { field: 'position', valid: true },
     ]),
   ).toEqual([])
   expect(
@@ -305,8 +307,8 @@ test('a field only the color reads is refused with the reason', () => {
       { field: 'alignmentDomain', equal: 'PF00870' },
     ]),
   ).toEqual([
-    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "structure": structure is a color field: a structure\'s filter reads its own residues, and a mark names its structure with structure',
-    'filter[1].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "alignmentDomain": alignmentDomain is a color field, which a filter does not read',
+    'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "structure": structure is a color field: a structure\'s filter reads its own residues, and a mark names its structure with structure',
+    'filter[1].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, position, not "alignmentDomain": alignmentDomain is a color field, which a filter does not read',
   ])
 })
 

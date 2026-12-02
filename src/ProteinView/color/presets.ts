@@ -109,10 +109,11 @@ export function isProteinField(field: unknown): field is ProteinField {
   return typeof field === 'string' && Object.hasOwn(PROTEIN_FIELDS, field)
 }
 
-/** The fields the color reads off the residues itself: the menu's, and the
- * author residue number, which a launch or a session names. */
+/** The fields the color reads off the residues itself: the menu's, the
+ * author residue number and the transcript position, which a launch or a
+ * session names. */
 export function isColorField(field: unknown) {
-  return isProteinField(field) || field === 'residue'
+  return isProteinField(field) || field === 'residue' || field === 'position'
 }
 
 /**
@@ -223,4 +224,8 @@ export const PROTEIN_FIELD_PRESETS = {
   },
   exon: { scale: { type: 'ordinal' }, legend: { title: 'Exon' } },
   residue: { scale: { type: 'linear' }, legend: { title: 'Residue number' } },
+  position: {
+    scale: { type: 'linear' },
+    legend: { title: 'Transcript position' },
+  },
 } as const satisfies FieldPresets & Record<ProteinField, unknown>

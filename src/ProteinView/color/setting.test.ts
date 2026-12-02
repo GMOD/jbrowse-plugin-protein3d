@@ -221,8 +221,13 @@ describe('colorNotices', () => {
   it('- names a field that is no protein field or lookup column', () => {
     const s = setting({ field: 'mean_score' })
     expect(colorNotices(s, viewPresets(s))[0]).toMatch(
-      /"mean_score" is none of the view's fields \(plddt, .*, exon, residue, alphaMissense, clinvarPathogenicCount\)/,
+      /"mean_score" is none of the view's fields \(plddt, .*, exon, residue, position, alphaMissense, clinvarPathogenicCount\)/,
     )
+  })
+
+  it('- reads position, the transcript position, as a field of the view', () => {
+    const s = setting({ field: 'position' })
+    expect(colorNotices(s, viewPresets(s))).toEqual([])
   })
 
   it('- notes the one member the view does not read yet, an ordinal scheme', () => {
@@ -323,7 +328,7 @@ describe('lookup columns and the view’s fields', () => {
 
   it('- refuses a column named position, the lookup’s key space', () => {
     const refusal =
-      'transform[0] names a column position, which keys a lookup by 1-based transcript position; give it another name with `as` or `fields`'
+      "transform[0] names a column position, the view's field of the 1-based transcript position, which keys a lookup's rows; give it another name with `as` or `fields`"
     expect(
       settingRefusals({
         transform: [
