@@ -786,7 +786,7 @@ test('a snapshot and setColor refuse valid on a column a default fills', () => {
     { url: 'a.cif', filter: [{ field: 'site', valid: false }] },
   ]
   const message =
-    'structures[0].filter[0].valid is refused: site always has a value'
+    'structures[0].filter[0].valid is refused: the default of the lookup making site gives every residue a value; leave the default out to test the residues the lookup leaves out'
   expect(() =>
     ProteinView.create({
       type: 'ProteinView',

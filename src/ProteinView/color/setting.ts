@@ -420,15 +420,41 @@ export function columnNamesOf(transform: unknown) {
     : []
 }
 
-/** The columns a values lookup's `default` fills for every residue, so no
- * residue of the mapped entity lacks a value. */
-export function defaultedColumnsOf(transform: unknown) {
-  return Array.isArray(transform)
-    ? transform
-        .filter(step => isRecord(step) && step.default !== undefined)
-        .flatMap(stepColumns)
-        .filter(name => name !== '')
+function countColumns(step: unknown) {
+  return isRecord(step) && Array.isArray(step.ops)
+    ? step.ops.flatMap(op =>
+        isRecord(op) && op.op === 'count' && typeof op.as === 'string'
+          ? [op.as]
+          : [],
+      )
     : []
+}
+
+/**
+ * The columns that give every residue they reach a value, each with why: a
+ * values lookup's `default`, and a count, which reads 0 where no feature
+ * falls. `valid` tests nothing on one.
+ */
+export function valuedColumnsOf(transform: unknown) {
+  const steps: unknown[] = Array.isArray(transform) ? transform : []
+  return Object.fromEntries([
+    ...steps.flatMap(step =>
+      isRecord(step) && step.default !== undefined
+        ? stepColumns(step)
+            .filter(name => name !== '')
+            .map(name => [
+              name,
+              `the default of the lookup making ${name} gives every residue a value; leave the default out to test the residues the lookup leaves out`,
+            ])
+        : [],
+    ),
+    ...steps.flatMap(step =>
+      countColumns(step).map(name => [
+        name,
+        `a count gives every residue of the transcript a value, 0 where no feature falls; test equal: 0 for the residues with none`,
+      ]),
+    ),
+  ])
 }
 
 function stepColumns(step: unknown) {

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { columnNamesOf, defaultedColumnsOf } from './color/setting'
+import { columnNamesOf, valuedColumnsOf } from './color/setting'
 import {
   checkedStructureFilters,
   columnPredicates,
@@ -234,7 +234,7 @@ test('valid is refused on a field every residue has, and beside another test', (
       ['af'],
     ),
   ).toEqual([
-    'filter[0].valid is refused: residue always has a value',
+    'filter[0].valid is refused: residue is never missing',
     'filter[1].valid is true or false, not "no"',
     'filter[2] selects nothing: valid: false passes only a missing value, which no other test passes',
   ])
@@ -250,7 +250,7 @@ test('valid is refused on a column a default fills', () => {
     },
     { type: 'lookup', from: { values: { 12: 1 } }, as: 'dms' },
   ]
-  expect(defaultedColumnsOf(transform)).toEqual(['site'])
+  expect(Object.keys(valuedColumnsOf(transform))).toEqual(['site'])
   expect(
     filterProblems(
       [
@@ -259,7 +259,57 @@ test('valid is refused on a column a default fills', () => {
       ],
       'filter',
       columnNamesOf(transform),
-      defaultedColumnsOf(transform),
+      valuedColumnsOf(transform),
     ),
-  ).toEqual(['filter[0].valid is refused: site always has a value'])
+  ).toEqual([
+    'filter[0].valid is refused: the default of the lookup making site gives every residue a value; leave the default out to test the residues the lookup leaves out',
+  ])
+})
+
+test('a color field in a filter is named as one', () => {
+  expect(filterProblems([{ field: 'plddt', gte: 70 }])).toEqual([
+    'filter[0].field is residue or chain, not "plddt": plddt is a color field, which a filter does not read',
+  ])
+})
+
+test('valid is refused on a count column, which reads 0 where no feature falls', () => {
+  const transform = [
+    {
+      type: 'lookup',
+      from: { trackId: 'clinvar' },
+      ops: [
+        { op: 'count', as: 'variants' },
+        { op: 'max', field: 'INFO.AF', as: 'af' },
+      ],
+    },
+  ]
+  expect(
+    filterProblems(
+      [
+        { field: 'variants', valid: false },
+        { field: 'af', valid: false },
+      ],
+      'filter',
+      columnNamesOf(transform),
+      valuedColumnsOf(transform),
+    ),
+  ).toEqual([
+    'filter[0].valid is refused: a count gives every residue of the transcript a value, 0 where no feature falls; test equal: 0 for the residues with none',
+  ])
+})
+
+test('valid: false on a column another predicate tests a value of is refused', () => {
+  expect(
+    filterProblems(
+      [
+        { field: 'af', valid: false },
+        { field: 'af', gte: 0.1 },
+        { field: 'class', valid: false },
+      ],
+      'filter',
+      ['af', 'class'],
+    ),
+  ).toEqual([
+    'filter selects nothing: one predicate wants af missing and another tests its value',
+  ])
 })

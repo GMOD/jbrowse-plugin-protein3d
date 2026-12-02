@@ -55,7 +55,7 @@ export function isFeatureFieldName(field: unknown): field is string {
 
 const GRAMMAR: PredicateGrammar = {
   kindOf: field => (isFeatureFieldName(field) ? 'string or number' : undefined),
-  canLackValue: () => true,
+  alwaysValued: () => undefined,
   fields:
     'a feature field name such as FILTER or INFO.AF, not a jexl: expression',
   example: "{ field: 'FILTER', equal: 'PASS' }",

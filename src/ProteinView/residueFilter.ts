@@ -1,3 +1,4 @@
+import { isProteinField } from './color/presets'
 import { passesPredicate } from './featureFields'
 import { predicateListProblems } from './fieldPredicates'
 
@@ -36,10 +37,19 @@ function isField(field: unknown): field is FilterField {
 
 function grammarOf(
   columns: readonly string[],
-  defaulted: readonly string[],
+  valued: Readonly<Record<string, string>>,
 ): PredicateGrammar {
   return {
-    canLackValue: field => !isField(field) && !defaulted.includes(field),
+    alwaysValued: field =>
+      isField(field)
+        ? `${field} is never missing`
+        : Object.hasOwn(valued, field)
+          ? valued[field]
+          : undefined,
+    unreadField: field =>
+      isProteinField(field)
+        ? `${field} is a color field, which a filter does not read`
+        : undefined,
     kindOf: field =>
       isField(field)
         ? FIELDS[field].kind
@@ -59,9 +69,9 @@ export function filterProblems(
   filter: unknown,
   where = 'filter',
   columns: readonly string[] = [],
-  defaulted: readonly string[] = [],
+  valued: Readonly<Record<string, string>> = {},
 ) {
-  return predicateListProblems(filter, where, grammarOf(columns, defaulted))
+  return predicateListProblems(filter, where, grammarOf(columns, valued))
 }
 
 /**
@@ -72,7 +82,7 @@ export function filterProblems(
 export function checkedStructureFilters<T extends { filter?: unknown }>(
   structures: readonly T[] | undefined,
   columns: readonly string[] = [],
-  defaulted: readonly string[] = [],
+  valued: Readonly<Record<string, string>> = {},
 ): readonly T[] {
   const given = structures ?? []
   const problems = given.flatMap((structure, i) =>
@@ -80,7 +90,7 @@ export function checkedStructureFilters<T extends { filter?: unknown }>(
       structure.filter,
       `structures[${i}].filter`,
       columns,
-      defaulted,
+      valued,
     ),
   )
   if (problems.length > 0) {

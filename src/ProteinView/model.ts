@@ -19,7 +19,7 @@ import {
   checkedColorSetting,
   colorNotices,
   columnNamesOf,
-  defaultedColumnsOf,
+  valuedColumnsOf,
   lookupColumns,
 } from './color/setting'
 import {
@@ -353,7 +353,7 @@ function stateModelFactory() {
               checkedStructureFilters(
                 snapshot.structures,
                 columnNamesOf(lifted.transform),
-                defaultedColumnsOf(lifted.transform),
+                valuedColumnsOf(lifted.transform),
               ),
             ),
             displayName:
@@ -505,13 +505,13 @@ function stateModelFactory() {
       setColor(color: unknown) {
         const { encoding, transform } = checkedColorSetting(liftColor(color))
         const columns = lookupColumns(transform).map(column => column.name)
-        const defaulted = defaultedColumnsOf(transform)
+        const valued = valuedColumnsOf(transform)
         const problems = self.structures.flatMap((structure, i) =>
           filterProblems(
             structure.filter,
             `structures[${i}].filter`,
             columns,
-            defaulted,
+            valued,
           ),
         )
         if (problems.length > 0) {

@@ -40,8 +40,11 @@ const TAKES = `a predicate takes field and one of ${OPERATORS.join(', ')}`
  */
 export interface PredicateGrammar {
   kindOf: (field: unknown) => ValueKind | undefined
-  /** Whether a field can lack a value, so `valid` tests something */
-  canLackValue: (field: string) => boolean
+  /** Why a field never lacks a value, so `valid` tests nothing; undefined
+   * for a field that can */
+  alwaysValued: (field: string) => string | undefined
+  /** Why a field the grammar does not read is not one, if it looks like one */
+  unreadField?: (field: unknown) => string | undefined
   fields: string
   example: string
 }
@@ -147,7 +150,10 @@ function predicateProblems(
   const { field, ...tests } = predicate
   const kind = grammar.kindOf(field)
   if (kind === undefined) {
-    return [`${where}.field is ${grammar.fields}, not ${JSON.stringify(field)}`]
+    const note = grammar.unreadField?.(field)
+    return [
+      `${where}.field is ${grammar.fields}, not ${JSON.stringify(field)}${note ? `: ${note}` : ''}`,
+    ]
   }
   const named = Object.keys(tests)
   if (named.length === 0) {
@@ -156,8 +162,8 @@ function predicateProblems(
   const problems = named.flatMap(key =>
     !OPERATORS.some(op => op === key)
       ? [`${where}.${key} is not an operator: ${TAKES}`]
-      : key === 'valid' && !grammar.canLackValue(String(field))
-        ? [`${where}.valid is refused: ${String(field)} always has a value`]
+      : key === 'valid' && grammar.alwaysValued(String(field)) !== undefined
+        ? [`${where}.valid is refused: ${grammar.alwaysValued(String(field))}`]
         : kind === 'string' && BOUNDS.some(op => op === key)
           ? [
               `${where}.${key} is refused: ${String(field)} is ${KIND_NAMES[kind].one}, so it takes equal or oneOf`,
@@ -190,7 +196,31 @@ export function predicateListProblems(
   if (!Array.isArray(predicates)) {
     return [`${where} is a list of predicates such as [${grammar.example}]`]
   }
-  return predicates.flatMap((predicate, i) =>
+  const problems = predicates.flatMap((predicate, i) =>
     predicateProblems(`${where}[${i}]`, predicate, grammar),
   )
+  return problems.length > 0
+    ? problems
+    : missingAndTestedProblems(predicates, where)
+}
+
+function testedFields(predicates: unknown[], missing: boolean) {
+  return predicates.flatMap(p => {
+    const { field, valid, ...tests } = isRecord(p) ? p : {}
+    return (missing ? valid === false : Object.keys(tests).length > 0)
+      ? [field]
+      : []
+  })
+}
+
+/** A field one predicate wants missing and another tests a value of: every
+ * predicate must pass, so the list selects nothing. */
+function missingAndTestedProblems(predicates: unknown[], where: string) {
+  const tested = testedFields(predicates, false)
+  return [...new Set(testedFields(predicates, true))]
+    .filter(field => tested.includes(field))
+    .map(
+      field =>
+        `${where} selects nothing: one predicate wants ${String(field)} missing and another tests its value`,
+    )
 }
