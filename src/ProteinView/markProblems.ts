@@ -1,6 +1,5 @@
 import { isColorField } from './color/presets'
 import { settingRefusals } from './color/setting'
-import { SOURCE_COLORS, isSourceColor, sourceName } from './color/sources'
 import { MAX_THICKNESS, isMarkColor, isThickness } from './markEncoding'
 import {
   drawnChains,
@@ -123,7 +122,7 @@ function fieldColorProblems(
               columns.includes(field)
             ? []
             : [
-                `${where}.encoding.color.field is a field of the view or a lookup column${columns.length > 0 ? ` (${columns.join(', ')})` : ''}, not ${JSON.stringify(field)}${isSourceColor(field) ? `: ${field} is the column of a lookup of ${sourceName(SOURCE_COLORS[field].step.from.source)}, which the view lacks; write that lookup in transform` : ''}`,
+                `${where}.encoding.color.field is a field of the view or a lookup column${columns.length > 0 ? ` (${columns.join(', ')})` : ''}, not ${JSON.stringify(field)}`,
               ]),
       ]
 }

@@ -496,40 +496,20 @@ colored by AlphaMissense:
 {
   "type": "ProteinView",
   "gene": "TP53",
-  "transform": [
-    {
-      "type": "lookup",
-      "from": {
-        "source": "clinvar",
-        "filter": [
-          { "field": "category", "oneOf": ["pathogenic", "likely pathogenic"] },
-        ],
-      },
-      "ops": [
-        { "op": "distinct", "field": "substitution", "as": "pathogenic" },
-      ],
-    },
-    {
-      "type": "lookup",
-      "from": { "source": "alphaMissense" },
-      "ops": [{ "op": "mean", "field": "score", "as": "alphaMissense" }],
-    },
-  ],
   "marks": [
     {
       "mark": "sticks",
-      "filter": [{ "field": "pathogenic", "gte": 1 }],
+      "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }],
       "encoding": { "color": { "field": "alphaMissense" } },
     },
   ],
 }
 ```
 
-- A mark reads the columns `transform` gives. Only the view's color lifts a
-  field that names a source to its lookup, so a mark colored or filtered by
-  `alphaMissense` needs the step written, as here; without it the mark is
-  refused, naming the step to write. The column keeps the field's title and
-  scale, and its key joins the view's legend.
+- `clinvarPathogenicCount` and `alphaMissense` name sources, so the view adds
+  their lookups to `transform`, as it does for the color's field, and a session
+  saved afterwards carries them. Each column keeps its field's title and scale,
+  and the mark's key joins the view's legend.
 - The columns a mark reads are fetched with the rest, and a column that cannot
   load draws nothing for that mark and names it in a notice above the view.
   [Sessions](sessions.md#view-properties) has the mark's other members.
@@ -682,8 +662,11 @@ passed. The legend names the filter, for a track named `Dog10K VCF`:
 
 A 2.x color, transform and structure filter read as they did, and nothing here
 lifts. What 3.0 adds reads alongside: a filter's protein fields, the color field
-`residue`, and marks with a `filter`. A structure's `chains` and a mark's
-`label` lift on load; [sessions](sessions.md#upgrading-from-2x) lists them.
+`residue`, and marks with a `filter`. A structure's filter that names
+`alphaMissense` or `clinvarPathogenicCount`, which 2.x refused unless the color
+named the field too, now adds that field's lookup as the color does. A
+structure's `chains` and a mark's `label` lift on load;
+[sessions](sessions.md#upgrading-from-2x) lists them.
 
 ## Upgrading from 1.x
 
@@ -716,8 +699,9 @@ What the lift converts:
     `{ from: { source: "clinvar", filter: [{ field: "category", oneOf: ["pathogenic", "likely pathogenic"] }] }, ops: [{ op: "distinct", field: "substitution", as: "clinvarPathogenicCount" }] }`
 
   The step is added only when no step gives a column of that name, and a session
-  saved afterwards carries it. A structure's `filter` can then test the column,
-  such as `{ "field": "alphaMissense", "gte": 0.564 }`.
+  saved afterwards carries it. A structure's `filter` or a mark naming either
+  field adds the same step, so `{ "field": "alphaMissense", "gte": 0.564 }`
+  reads with no color at all.
 
 A 1.36 highlighter that codes residues as numbers and cuts them with a threshold
 still loads and paints as it did. Rewrite it as the

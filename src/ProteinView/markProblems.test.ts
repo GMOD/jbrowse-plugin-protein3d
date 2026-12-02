@@ -881,7 +881,7 @@ const PATHOGENIC_STICKS = {
   encoding: { color: { field: 'alphaMissense' } },
 }
 
-test('a mark colored by a source field reads the column its lookup gives, and names the lookup when the view lacks it', () => {
+test('a mark colored by a source field reads the column its lookup gives, which the view lifts before it checks', () => {
   // per-residue-values.md, "Mark the residues the table selects"
   const transform = [
     {
@@ -911,6 +911,6 @@ test('a mark colored by a source field reads the column its lookup gives, and na
       columns: columnNamesOf(transform.slice(0, 1)),
     }),
   ).toEqual([
-    'marks[0].encoding.color.field is a field of the view or a lookup column (pathogenic), not "alphaMissense": alphaMissense is the column of a lookup of AlphaMissense, which the view lacks; write that lookup in transform',
+    'marks[0].encoding.color.field is a field of the view or a lookup column (pathogenic), not "alphaMissense"',
   ])
 })

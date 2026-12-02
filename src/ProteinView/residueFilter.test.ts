@@ -274,19 +274,6 @@ test('valid is refused on a column a default fills', () => {
   ])
 })
 
-test('a source field in a filter with no lookup giving it says how to get one', () => {
-  expect(filterProblems([{ field: 'clinvarPathogenicCount', gte: 1 }])).toEqual(
-    [
-      'filter[0].field is one of residue, chain, plddt, bFactor, hydrophobicity, residueName, secondaryStructure, moleculeType, mappedChain, exon, not "clinvarPathogenicCount": clinvarPathogenicCount is the column of a lookup of ClinVar, which the view lacks; color by clinvarPathogenicCount, or write that lookup in transform',
-    ],
-  )
-  expect(
-    filterProblems([{ field: 'alphaMissense', gte: 0.5 }], 'filter', [
-      'alphaMissense',
-    ]),
-  ).toEqual([])
-})
-
 test('a field only the color reads is refused with the reason', () => {
   expect(
     filterProblems([

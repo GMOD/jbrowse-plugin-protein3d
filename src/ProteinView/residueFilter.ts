@@ -1,4 +1,3 @@
-import { SOURCE_COLORS, isSourceColor, sourceName } from './color/sources'
 import { predicateListProblems } from './fieldPredicates'
 
 import type { FieldPredicate, PredicateGrammar } from './fieldPredicates'
@@ -98,9 +97,7 @@ function grammarOf(
     unreadField: field =>
       typeof field === 'string' && Object.hasOwn(COLOR_ONLY, field)
         ? COLOR_ONLY[field]
-        : isSourceColor(field)
-          ? `${field} is the column of a lookup of ${sourceName(SOURCE_COLORS[field].step.from.source)}, which the view lacks; color by ${field}, or write that lookup in transform`
-          : undefined,
+        : undefined,
     kindOf: field =>
       isTableField(field)
         ? TABLE_FIELDS[field].kind

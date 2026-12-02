@@ -268,8 +268,9 @@ structure as a figure without a serialized transcript:
     `filter` is the field predicates a structure's `filter` takes, over the same
     residue table, and the mark draws on every residue they pass:
     `{ "mark": "sticks", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "color": { "value": "#d62728" } } }`
-    draws sticks on every residue with a pathogenic ClinVar substitution, once
-    `transform` gives that column (see
+    draws sticks on every residue with a pathogenic ClinVar substitution; a
+    field that names a source adds its lookup to `transform`, as the color's
+    does (see
     [per-residue values](per-residue-values.md#mark-the-residues-the-table-selects)).
     A filter mark with no `structure` draws on every structure of the view, and
     with one on that structure alone, where a site mark draws on the first,
@@ -284,11 +285,11 @@ structure as a figure without a serialized transcript:
   - A filter mark's `encoding.color` takes `{ value }`, or the view color's own
     channel, `{ field, scale, legend }`, resolved as the view color is:
     `{ "mark": "spheres", "filter": [...], "encoding": { "color": { "field": "alphaMissense" } } }`
-    colors each sphere by its residue's AlphaMissense score, its lookup written
-    in `transform`, and its key joins the view's legend under its own title.
-    `alignmentDomain` colors the view alone and is refused there. A site mark
-    takes `{ value, legend }` alone, and a text mark takes no filter: a text per
-    residue needs `encoding.text.field`, which the view does not read yet.
+    colors each sphere by its residue's AlphaMissense score, and its key joins
+    the view's legend under its own title. `alignmentDomain` colors the view
+    alone and is refused there. A site mark takes `{ value, legend }` alone, and
+    a text mark takes no filter: a text per residue needs `encoding.text.field`,
+    which the view does not read yet.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session
@@ -398,8 +399,9 @@ view.applyFigure({
     - `exon`, the number of the exon a mapped residue's codon is in, as the exon
       color numbers it;
     - any column a `lookup` step in the view's `transform` makes, such as
-      `{ "field": "af", "gte": 0.01 }`, including the column `alphaMissense` or
-      `clinvarPathogenicCount` becomes when the color names it.
+      `{ "field": "af", "gte": 0.01 }`, and `alphaMissense` or
+      `clinvarPathogenicCount`, whose lookups the view adds to `transform` when
+      no step gives a column of that name, as it does for the color.
 
     `structure` and `alignmentDomain` are color fields alone and are refused: a
     structure's filter reads its own residues, and the alignment's domains have

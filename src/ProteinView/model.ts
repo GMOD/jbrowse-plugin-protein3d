@@ -13,7 +13,7 @@ import {
 import { domainLegend } from './alignmentDomains'
 import { syncSiteSticks } from './alignmentSites'
 import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
-import { liftColor, storedColorSetting } from './color/liftColor'
+import { fieldsRead, liftColor, storedColorSetting } from './color/liftColor'
 import { colorKeyOf, viewPresets } from './color/resolve'
 import {
   checkedColorSetting,
@@ -361,7 +361,11 @@ function stateModelFactory() {
         encoding?: unknown
         transform?: unknown
       } & Record<string, unknown>) => {
-        const lifted = liftColor({ color, colorScheme, encoding, transform })
+        const read = fieldsRead(snapshot)
+        const lifted = liftColor(
+          { color, colorScheme, encoding, transform },
+          read,
+        )
         const structures = checkedStructureFilters(
           snapshot.structures,
           columnNamesOf(lifted.transform),
@@ -376,7 +380,10 @@ function stateModelFactory() {
             displayName:
               snapshot.displayName ??
               defaultDisplayName(snapshot.structures ?? []),
-            ...storedColorSetting({ color, colorScheme, encoding, transform }),
+            ...storedColorSetting(
+              { color, colorScheme, encoding, transform },
+              read,
+            ),
           },
           readStoredSettings(),
         )
@@ -532,7 +539,9 @@ function stateModelFactory() {
        * color object lifts. Throws on a setting it cannot paint.
        */
       setColor(color: unknown) {
-        const { encoding, transform } = checkedColorSetting(liftColor(color))
+        const { encoding, transform } = checkedColorSetting(
+          liftColor(color, fieldsRead(self)),
+        )
         const columns = lookupColumns(transform).map(column => column.name)
         const valued = valuedColumnsOf(transform)
         const problems = [
@@ -637,13 +646,24 @@ function stateModelFactory() {
        * #action
        * Sets the figure properties `change` names, checked as a snapshot's
        * are, and leaves the rest; a key given as undefined clears it. Refuses
-       * the whole change, with every reason, if any of it does not read.
+       * the whole change, with every reason, if any of it does not read. A
+       * mark that reads a field naming a source adds its lookup to
+       * `transform`, as the color's field does.
        */
       applyFigure(change: ProteinFigure) {
+        const { transform } = checkedColorSetting(
+          liftColor(
+            { encoding: self.encoding, transform: self.transform },
+            fieldsRead({ marks: change.marks }),
+          ),
+        )
         const figure = checkedFigureChange(change, self.structures, {
-          columns: lookupColumns(self.transform).map(column => column.name),
-          valued: valuedColumnsOf(self.transform),
+          columns: lookupColumns(transform).map(column => column.name),
+          valued: valuedColumnsOf(transform),
         })
+        if (transform !== self.transform) {
+          self.transform = transform
+        }
         if (Object.hasOwn(figure, 'camera')) {
           self.camera = figure.camera
         }

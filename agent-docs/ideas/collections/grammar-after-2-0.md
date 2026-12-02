@@ -29,9 +29,6 @@ filter marks and a mark's key title on its colour landed in 3.0
 - Marks:
   - Text on each residue a filter passes needs `encoding.text.field`, which no
     mark reads yet, so a text mark refuses a `filter`.
-  - Only the view's colour lifts a field that names a source (`alphaMissense`,
-    `clinvarPathogenicCount`) to its lookup; a mark's filter or colour needs the
-    step written in `transform`.
 - `residue` colours N to C from a launch or session but has no entry in the
   colour menu, which lists the protein fields and sources, not the residue
   table.

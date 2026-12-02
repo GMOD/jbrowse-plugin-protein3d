@@ -862,6 +862,29 @@ test('a color that drops a column a structure’s filter tests is refused', () =
   expect(view.encoding.color?.field).toBe('af')
 })
 
+test('a filter or a mark that names a source lifts its lookup into transform, on load, setColor and applyFigure', () => {
+  const amStep = SOURCE_COLORS.alphaMissense.step
+  const clinVarStep = SOURCE_COLORS.clinvarPathogenicCount.step
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [
+      { url: 'a.cif', filter: [{ field: 'alphaMissense', gte: 0.564 }] },
+    ],
+  })
+  expect(view.transform).toEqual([amStep])
+  expect(getSnapshot(ProteinView.create(getSnapshot(view))).transform).toEqual([
+    amStep,
+  ])
+  view.setColor({ encoding: { color: { field: 'chain' } }, transform: [] })
+  expect(view.transform).toEqual([amStep])
+  view.applyFigure({
+    marks: [
+      { mark: 'sticks', filter: [{ field: 'clinvarPathogenicCount', gte: 1 }] },
+    ],
+  })
+  expect(view.transform).toEqual([amStep, clinVarStep])
+})
+
 test('a color that drops a column a mark’s filter or color reads is refused', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
