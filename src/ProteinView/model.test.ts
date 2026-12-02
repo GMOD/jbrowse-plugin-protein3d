@@ -788,6 +788,57 @@ test('what the grammar only questions is a notice, not a refusal', () => {
   expect(view.shownNotices).toEqual([])
 })
 
+test('a 2.x session writing equal beside oneOf opens and notes the pair, which a fresh input refuses', () => {
+  const chainPair = [{ field: 'chain', equal: 'C', oneOf: ['A', 'B'] }]
+  const transform = [
+    {
+      type: 'lookup' as const,
+      from: {
+        trackId: 'vcf',
+        filter: [{ field: 'FILTER', equal: 'PASS', oneOf: ['PASS'] }],
+      },
+      ops: [{ op: 'count' as const, as: 'n' }],
+    },
+  ]
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: chainPair }],
+    marks: [{ filter: [{ field: 'residue', equal: 12, oneOf: [12] }] }],
+    transform,
+  })
+  expect(view.structures[0]!.filter).toEqual(chainPair)
+  expect(view.transform).toEqual(transform)
+  expect(view.shownNotices).toEqual([
+    'structures[0].filter[0] writes equal "C" beside a oneOf not listing it: both must pass, so no value does; write one of them',
+    'marks[0].filter[0] writes equal 12 beside a oneOf listing it: both must pass, so the oneOf adds nothing; write equal alone',
+    'transform[0].from.filter[0] writes equal "PASS" beside a oneOf listing it: both must pass, so the oneOf adds nothing; write equal alone',
+  ])
+  view.setColor({ encoding: { color: { field: 'n' } }, transform })
+  expect(() => {
+    view.setColor({
+      transform: [
+        {
+          ...transform[0],
+          from: {
+            trackId: 'vcf',
+            filter: [{ field: 'QUAL', equal: 1, oneOf: [2] }],
+          },
+        },
+      ],
+    })
+  }).toThrow(
+    'transform[0].from.filter[0] writes equal 1 beside a oneOf not listing it',
+  )
+  expect(() => {
+    view.addStructure({ url: 'b.cif', filter: chainPair })
+  }).toThrow('structures[1].filter[0] writes equal "C" beside a oneOf')
+  expect(() => {
+    view.applyFigure({
+      marks: [{ filter: [{ field: 'chain', equal: 'A', oneOf: ['A'] }] }],
+    })
+  }).toThrow('marks[0].filter[0] writes equal "A" beside a oneOf listing it')
+})
+
 test('a snapshot whose marks use the 1.24 spelling loads in the encoding spelling', () => {
   const view = ProteinView.create({
     type: 'ProteinView',

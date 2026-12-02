@@ -2,7 +2,7 @@ import {
   MOLECULE_TYPE_DOMAIN,
   MOLSTAR_SECONDARY_STRUCTURE_COLORS,
 } from './color/presets'
-import { predicateListProblems } from './fieldPredicates'
+import { equalAndOneOfLines, predicateListProblems } from './fieldPredicates'
 
 import type { FieldPredicate, PredicateGrammar } from './fieldPredicates'
 import type { ProteinStructureSpec } from './proteinViewSpec'
@@ -185,6 +185,67 @@ export function filterProblemsOfAnyColumn(filter: unknown, where: string) {
     ...predicateListProblems(filter, where, grammarOf(undefined, {})),
     ...levelProblems(filter, where),
   ]
+}
+
+/** `equalAndOneOfLines` for each structure's or mark's `filter`, `first`
+ * the index of the first. */
+export function filterPairLines(
+  entries: unknown,
+  key: 'structures' | 'marks',
+  first = 0,
+) {
+  return (Array.isArray(entries) ? entries : []).flatMap((entry, i) =>
+    equalAndOneOfLines(
+      isRecordValue(entry) ? entry.filter : undefined,
+      `${key}[${first + i}].filter`,
+    ),
+  )
+}
+
+/** The same for each lookup step's `from.filter`, less the steps `known`
+ * already holds as they are. */
+export function transformPairLines(transform: unknown, known: unknown = []) {
+  const kept = new Set(
+    (Array.isArray(known) ? known : []).map(step => JSON.stringify(step)),
+  )
+  return (Array.isArray(transform) ? transform : []).flatMap((step, i) =>
+    kept.has(JSON.stringify(step))
+      ? []
+      : equalAndOneOfLines(
+          isRecordValue(step) && isRecordValue(step.from)
+            ? step.from.filter
+            : undefined,
+          `transform[${i}].from.filter`,
+        ),
+  )
+}
+
+/**
+ * The banner's lines for `equal` beside `oneOf`, which a launch, `setColor`,
+ * `addStructure` and `applyFigure` refuse and a saved session draws as the
+ * AND of the two.
+ */
+export function pairNotices({
+  structures,
+  marks,
+  transform,
+}: {
+  structures?: unknown
+  marks?: unknown
+  transform?: unknown
+}) {
+  return [
+    ...filterPairLines(structures, 'structures'),
+    ...filterPairLines(marks, 'marks'),
+    ...transformPairLines(transform),
+  ]
+}
+
+/** Throws every line of `lines` at once, if there are any. */
+export function refusedLines(lines: readonly string[]) {
+  if (lines.length > 0) {
+    throw new Error(lines.join('; '))
+  }
 }
 
 function chainsProblems(chains: unknown, where: string) {

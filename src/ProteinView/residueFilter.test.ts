@@ -5,6 +5,7 @@ import {
   checkedStructureFilters,
   drawnChains,
   filterColumns,
+  filterPairLines,
   filterProblems,
   liftChains,
   tablePredicates,
@@ -82,14 +83,6 @@ test.each([
   [
     'filter[0] selects nothing: its bounds run from 200 to 100',
     [{ field: 'residue', gte: 200, lte: 100 }],
-  ],
-  [
-    'filter[0] selects nothing: equal "C" and a oneOf not listing it must both pass, so no value does; write one of them',
-    [{ field: 'chain', equal: 'C', oneOf: ['A', 'B'] }],
-  ],
-  [
-    'filter[0].oneOf is refused beside equal 12, which it lists: both must pass, so the oneOf adds nothing; write equal alone',
-    [{ field: 'residue', equal: 12, oneOf: [12, 13] }],
   ],
 ])('%s', (problem, filter) => {
   expect(filterProblems(filter)).toEqual([problem])
@@ -394,5 +387,18 @@ test('valid is refused on a distinct column, which reads 0 where no feature fall
     ),
   ).toEqual([
     'filter[0].valid is refused: a distinct reads 0 where no feature falls, so valid tells only whether a residue aligns to the transcript; test equal: 0 for the residues with no feature',
+  ])
+})
+
+test('equal beside oneOf is a line of its own, not a filter problem, and a number beside text alike is none', () => {
+  const filter = [
+    { field: 'chain', equal: 'A', oneOf: ['A', 'B'] },
+    { field: 'chain', equal: 'C', oneOf: ['A'] },
+    { field: 'af', equal: 5, oneOf: ['5'] },
+  ]
+  expect(filterProblems(filter.slice(0, 2))).toEqual([])
+  expect(filterPairLines([{ filter }], 'structures', 2)).toEqual([
+    'structures[2].filter[0] writes equal "A" beside a oneOf listing it: both must pass, so the oneOf adds nothing; write equal alone',
+    'structures[2].filter[1] writes equal "C" beside a oneOf not listing it: both must pass, so no value does; write one of them',
   ])
 })

@@ -56,7 +56,14 @@ import {
   reportFigureNotices,
   reportPluginFailure,
 } from './reportPluginFailure'
-import { checkedStructureFilters, filterProblems } from './residueFilter'
+import {
+  checkedStructureFilters,
+  filterPairLines,
+  filterProblems,
+  pairNotices,
+  refusedLines,
+  transformPairLines,
+} from './residueFilter'
 import {
   drawsOn,
   isFilterMark,
@@ -580,6 +587,7 @@ function stateModelFactory() {
             columns,
             valued,
           }),
+          ...transformPairLines(transform, self.transform),
         ]
         if (problems.length > 0) {
           throw new Error(problems.join('; '))
@@ -621,6 +629,9 @@ function stateModelFactory() {
             { encoding: self.encoding, transform: self.transform },
             fieldsRead({ structures: [structure] }),
           ),
+        )
+        refusedLines(
+          filterPairLines([structure], 'structures', self.structures.length),
         )
         const checked = checkedStructureFilters(
           [structure],
@@ -1231,6 +1242,11 @@ function stateModelFactory() {
             ...colorNotices(self.colorSetting, self.colorPresets),
             ...self.droppedOnLoad,
             ...thicknessNotices(self.marks, self.distances),
+            ...pairNotices({
+              structures: self.structures,
+              marks: self.marks,
+              transform: self.transform,
+            }),
             ...self.figureNotices.marks,
             ...self.figureNotices.distances,
           ].filter(n => !self.dismissedFigureNotices.includes(n)),

@@ -58,6 +58,31 @@ test('a launch whose mark size is not above 0 is refused', () => {
   )
 })
 
+test('a launch refuses equal beside oneOf in a structure filter and a lookup filter', () => {
+  expect(() =>
+    proteinViewSnapshot({
+      structures: [
+        {
+          url: 'a.cif',
+          filter: [{ field: 'chain', equal: 'A', oneOf: ['B'] }],
+        },
+      ],
+      transform: [
+        {
+          type: 'lookup',
+          from: {
+            trackId: 'vcf',
+            filter: [{ field: 'FILTER', equal: 'PASS', oneOf: ['PASS'] }],
+          },
+          ops: [{ op: 'count', as: 'n' }],
+        },
+      ],
+    }),
+  ).toThrow(
+    'structures[0].filter[0] writes equal "A" beside a oneOf not listing it: both must pass, so no value does; write one of them; transform[0].from.filter[0] writes equal "PASS" beside a oneOf listing it',
+  )
+})
+
 test('a launch passes chains on as written, for the view to check by name and lift', () => {
   const snap = proteinViewSnapshot({
     structures: [

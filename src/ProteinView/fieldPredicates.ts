@@ -180,24 +180,31 @@ function predicateProblems(
       ? [
           `${where} selects nothing: valid: false passes only a missing value, which no other test passes`,
         ]
-      : equalAndOneOfProblems(where, tests)
+      : []
 }
 
-/** The host's equal-and-oneof: both must pass, so the pair is redundant or
- * admits nothing. */
-function equalAndOneOfProblems(
-  where: string,
-  { equal, oneOf }: Record<string, unknown>,
-) {
-  return equal === undefined || !Array.isArray(oneOf)
-    ? []
-    : oneOf.includes(equal)
-      ? [
-          `${where}.oneOf is refused beside equal ${JSON.stringify(equal)}, which it lists: both must pass, so the oneOf adds nothing; write equal alone`,
-        ]
-      : [
-          `${where} selects nothing: equal ${JSON.stringify(equal)} and a oneOf not listing it must both pass, so no value does; write one of them`,
-        ]
+/**
+ * The host's equal-and-oneof, one line per predicate of `predicates` writing
+ * both: every test must pass, so the pair adds nothing or admits nothing. A
+ * number and text alike as text are left alone, since a track lookup's filter
+ * matches a number `equal` to text that reads as that number.
+ */
+export function equalAndOneOfLines(predicates: unknown, where: string) {
+  return (Array.isArray(predicates) ? predicates : []).flatMap((p, i) => {
+    const { equal, oneOf } = isRecord(p) ? p : {}
+    const at = `${where}[${i}]`
+    return equal === undefined || !Array.isArray(oneOf)
+      ? []
+      : oneOf.includes(equal)
+        ? [
+            `${at} writes equal ${JSON.stringify(equal)} beside a oneOf listing it: both must pass, so the oneOf adds nothing; write equal alone`,
+          ]
+        : oneOf.some(v => String(v) === String(equal))
+          ? []
+          : [
+              `${at} writes equal ${JSON.stringify(equal)} beside a oneOf not listing it: both must pass, so no value does; write one of them`,
+            ]
+  })
 }
 
 /** What is wrong with a list of predicates, one line each; empty when

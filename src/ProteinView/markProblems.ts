@@ -1,6 +1,7 @@
 import { liftedLegend } from './color/liftColor'
 import { isColorField } from './color/presets'
 import { settingRefusals } from './color/setting'
+import { equalAndOneOfLines } from './fieldPredicates'
 import {
   MAX_THICKNESS,
   encodedColor,
@@ -300,10 +301,11 @@ function drawsWhole(structure: DrawnBy | undefined, chain: string) {
 }
 
 /**
- * How a check reads the marks: `freshlyWritten`, unset only where a saved
+ * How a check reads the marks: `freshlyWritten`, false only where a saved
  * session or `setColor` reads the view's marks again, refuses what a saved
  * session draws as 2.x did: a cartoon over a chain the structure already
- * draws whole, and an `encoding.color.name` naming two colors. `columns` and
+ * draws whole, an `encoding.color.name` naming two colors, and a filter
+ * predicate's `equal` beside `oneOf`. `columns` and
  * `valued` are the view's lookup columns a mark's filter reads, unknown before
  * the view lifts its color, when a name that is no field of the view reads as
  * a column.
@@ -323,6 +325,19 @@ export interface MarkReading {
 const FILTER_EXAMPLE = "{ mark: 'stick', filter: [{ field: 'plddt', lt: 50 }] }"
 
 function placementProblems(
+  where: string,
+  mark: Record<string, unknown>,
+  { columns, valued = {}, freshlyWritten = true }: MarkReading,
+) {
+  return [
+    ...filterPlacementProblems(where, mark, { columns, valued }),
+    ...(freshlyWritten
+      ? equalAndOneOfLines(mark.filter, `${where}.filter`)
+      : []),
+  ]
+}
+
+function filterPlacementProblems(
   where: string,
   mark: Record<string, unknown>,
   { columns, valued = {} }: MarkReading,

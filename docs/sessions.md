@@ -458,7 +458,9 @@ view.applyFigure({
   - A structure draws the residues every predicate passes: `chains: ["B"]` with
     `{ field: "residue", lte: 184 }` draws residues 1-184 of B and nothing else.
     Within one predicate every operator must pass too, so `equal` beside `oneOf`
-    is refused: the pair either adds nothing or passes no value.
+    either adds nothing or passes no value: a launch, `setColor`, `addStructure`
+    and `applyFigure` refuse the pair, and a saved session draws it with a
+    banner notice.
   - The residues it leaves out are not drawn at all: a session highlight on one
     draws nothing rather than spheres in empty space. They stay loaded, mapped
     and selectable, so the alignment panel, the genome mapping and `marks` read
@@ -482,11 +484,12 @@ grey.
 
 ## Upgrading from 2.x
 
-A 2.x session or launch link opens and draws as before, except where a row below
-says the picture changes or a spelling is refused: the view lifts each retired
-spelling when it reads a saved session, a launch, `addStructure` or
-`applyFigure`, and a session saved afterwards holds the 3.0 spelling, which 2.x
-does not read. "Every input" means all four that take the member.
+Every 2.x session opens, and draws as before except where a row below says the
+picture changes; a 2.x launch link opens as before except where a row says a
+launch refuses it. The view lifts each retired spelling when it reads a saved
+session, a launch, `addStructure` or `applyFigure`, and a session saved
+afterwards holds the 3.0 spelling, which 2.x does not read. "Every input" means
+all four that take the member.
 
 | 2.x                                                                                              | 3.0                                                                                                                                                                                                     | On input                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -507,7 +510,7 @@ does not read. "Every input" means all four that take the member.
 | A cartoon mark of a chain the structure's `chain` predicate draws whole                          | Unchanged in a saved session, which draws it as 2.x did                                                                                                                                                 | A launch or `applyFigure` refuses it, as 2.x refused it beside `chains`                                                                                                                                                                                                         |
 | An ordinal `scale.scheme`, which 2.x ignored                                                     | It paints: a categorical scheme (`tableau10`, `set2`, `okabeito` and the rest) gives the values its colors, and a ramp with a `domain` is sampled once per domain value                                 | Nothing to lift: the picture changes; a ramp with no `domain` keeps the row palette, with the host's notice                                                                                                                                                                     |
 | A `range` shorter than its domain beside a ramp `scheme`                                         | The rest from the scheme, as the host fills them; 2.x filled them from the default ramp, or on an ordinal scale from the row palette                                                                    | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
-| A predicate's `equal` beside `oneOf`, both to pass                                               | Refused, as the host warns of the pair: it adds nothing where the `oneOf` lists the `equal` value and passes nothing where it does not                                                                  | Refused by name on every input, a saved session's structure `filter` included; write one of the two                                                                                                                                                                             |
+| A predicate's `equal` beside `oneOf`, both to pass                                               | Unchanged where read: the view draws what both admit, which is nothing where the `oneOf` leaves the `equal` value out; the host warns of the pair                                                       | A saved session opens with a banner notice naming the predicate; a launch, `setColor`, `addStructure` or `applyFigure` refuses it by name                                                                                                                                       |
 
 What 3.0 adds reads alongside the 2.x spelling: the residue table a structure's
 `filter`, a filter mark and the color share (`residue`, `position`, the
