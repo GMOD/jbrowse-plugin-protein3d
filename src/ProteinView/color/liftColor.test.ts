@@ -1,4 +1,9 @@
-import { fieldsRead, liftColor, storedColorSetting } from './liftColor'
+import {
+  ALIGNMENT_SITES_MARK,
+  fieldsRead,
+  liftColor,
+  storedColorSetting,
+} from './liftColor'
 import { checkedColorSetting } from './setting'
 import { SOURCE_COLORS } from './sources'
 
@@ -128,7 +133,11 @@ describe('liftColor', () => {
   it('- lifts colorScheme names and the domain field', () => {
     expect(liftColor({ colorScheme: 'alignment-domains' })).toEqual({
       encoding: { color: { field: 'alignmentDomain' } },
-      transform: [],
+      transform: [
+        SOURCE_COLORS.alignmentDomain.step,
+        SOURCE_COLORS.alignmentSite.step,
+      ],
+      marks: [ALIGNMENT_SITES_MARK],
     })
     expect(liftColor({ colorScheme: 'nonsense' })).toEqual({
       encoding: {},

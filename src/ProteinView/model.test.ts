@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 
 import { parseStructure } from '../test_data/molstarStructure'
 import { trackColorSetting } from './color/genomeTrackColor'
+import { ALIGNMENT_SITES_MARK } from './color/liftColor'
 import { resolvedColor } from './color/resolve'
 import { SOURCE_COLORS } from './color/sources'
 import { COMPACT_TRACK_HEIGHT, NORMAL_TRACK_HEIGHT } from './constants'
@@ -1102,6 +1103,50 @@ test('a filter or a mark that names a source lifts its lookup into transform, on
     ],
   })
   expect(view.transform).toEqual([amStep, clinVarStep])
+})
+
+test("3.0's alignmentDomain color lifts to the alignment's two lookups and the mark drawing its sites, after the marks written", () => {
+  const { alignmentDomain, alignmentSite } = SOURCE_COLORS
+  const written = { site: 'A:1', mark: 'sphere' } as const
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }],
+    encoding: { color: { field: 'alignmentDomain' } },
+    marks: [written],
+  })
+  expect(view.transform).toEqual([alignmentDomain.step, alignmentSite.step])
+  expect(view.marks).toEqual([written, ALIGNMENT_SITES_MARK])
+  expect(getSnapshot(ProteinView.create(getSnapshot(view)))).toEqual(
+    getSnapshot(view),
+  )
+  expect(view.alignmentSitesToggle).toEqual({ checked: true })
+
+  // the menu's other colors keep the mark and the lookup it reads
+  view.chooseColor({ encoding: { color: { field: 'chain' } }, transform: [] })
+  expect(view.marks).toEqual([written, ALIGNMENT_SITES_MARK])
+  expect(view.transform).toEqual([alignmentSite.step])
+  expect(view.alignmentSitesToggle).toEqual({ checked: true })
+
+  view.toggleAlignmentSites()
+  expect(view.marks).toEqual([written])
+  expect(view.alignmentSitesToggle).toBeUndefined()
+
+  // the menu's entry draws the sites again, once
+  view.chooseColor({
+    encoding: { color: { field: 'alignmentDomain' } },
+    transform: [],
+  })
+  view.chooseColor({
+    encoding: { color: { field: 'alignmentDomain' } },
+    transform: [],
+  })
+  expect(view.marks).toEqual([written, ALIGNMENT_SITES_MARK])
+  expect(view.transform).toEqual([alignmentDomain.step, alignmentSite.step])
+  view.toggleAlignmentSites()
+  expect(view.alignmentSitesToggle).toEqual({ checked: false })
+  view.toggleAlignmentSites()
+  expect(view.marks).toEqual([written, ALIGNMENT_SITES_MARK])
+  expect(notifyError).not.toHaveBeenCalled()
 })
 
 test('a color that drops a column a mark’s filter or color reads is refused', () => {

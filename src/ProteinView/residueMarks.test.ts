@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
-import { StructureElement } from 'molstar/lib/mol-model/structure'
+import { OrderedSet } from 'molstar/lib/mol-data/int'
+import {
+  Structure,
+  StructureElement,
+  StructureProperties,
+} from 'molstar/lib/mol-model/structure'
 import { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
 import { StateSelection } from 'molstar/lib/mol-state'
 import { Color } from 'molstar/lib/mol-util/color'
@@ -93,6 +98,47 @@ test("a mark's size multiplies its geometry's own, and no size draws as before",
       ['cartoon', 0.9],
     ])
     expect(drawn[4]?.params.sizeAspectRatio).toBe(0.7)
+  })
+})
+
+test("a stick mark of a site's side chain draws it out of the CA, as a filter mark's does", async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { structure } = await loadPocket(plugin)
+    await syncResidueMarks({
+      plugin,
+      structures: [{ molstarStructures: [structure] }],
+      marks: [
+        { site: 'A:12', mark: { type: 'stick', atoms: 'sidechain' } },
+        { site: 'A:12', mark: 'stick' },
+      ],
+      labels: false,
+    })
+    const atoms = plugin.state.data
+      .select(
+        StateSelection.Generators.root
+          .subtree()
+          .withTag(RESIDUE_MARKS_TAG)
+          .withTransformer(StateTransforms.Model.StructureComponent),
+      )
+      .map(cell => {
+        const drawn = cell.obj?.data
+        const names: string[] = []
+        if (drawn instanceof Structure) {
+          const l = StructureElement.Location.create(drawn)
+          for (const unit of drawn.units) {
+            l.unit = unit
+            OrderedSet.forEach(unit.elements, element => {
+              l.element = element
+              names.push(StructureProperties.atom.label_atom_id(l))
+            })
+          }
+        }
+        return names
+      })
+    expect(atoms).toEqual([
+      ['CA', 'CB', 'SG'],
+      ['N', 'CA', 'C', 'O', 'CB', 'SG'],
+    ])
   })
 })
 

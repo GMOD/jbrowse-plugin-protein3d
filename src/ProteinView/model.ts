@@ -10,10 +10,15 @@ import {
   DEFAULT_ALIGNMENT_ALGORITHM,
 } from 'p2s_mapper'
 
-import { domainLegend } from './alignmentDomains'
-import { syncSiteSticks } from './alignmentSites'
+import { alignmentScaleOf } from './alignmentDomains'
 import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
-import { fieldsRead, liftColor, storedColorSetting } from './color/liftColor'
+import {
+  ALIGNMENT_SITES_MARK,
+  fieldsRead,
+  liftColor,
+  storedColorSetting,
+  withMarks,
+} from './color/liftColor'
 import { colorKeyOf, viewPresets } from './color/resolve'
 import {
   checkedColorSetting,
@@ -394,12 +399,19 @@ function stateModelFactory() {
           columnNamesOf(lifted.transform),
           valuedColumnsOf(lifted.transform),
         )
+        const marks = Array.isArray(snapshot.marks)
+          ? withMarks(snapshot.marks, lifted.marks)
+          : (lifted.marks ?? snapshot.marks)
         return withStoredSettings(
           {
-            ...checkedStoredFigure({ ...snapshot, structures }, structures, {
-              columns: columnNamesOf(lifted.transform),
-              valued: valuedColumnsOf(lifted.transform),
-            }),
+            ...checkedStoredFigure(
+              { ...snapshot, marks, structures },
+              structures,
+              {
+                columns: columnNamesOf(lifted.transform),
+                valued: valuedColumnsOf(lifted.transform),
+              },
+            ),
             displayName:
               snapshot.displayName ??
               defaultDisplayName(snapshot.structures ?? []),
@@ -567,9 +579,9 @@ function stateModelFactory() {
        * color object lifts. Throws on a setting it cannot paint.
        */
       setColor(color: unknown) {
-        const { encoding, transform } = checkedColorSetting(
-          liftColor(color, fieldsRead(self)),
-        )
+        const lifted = liftColor(color, fieldsRead(self))
+        const { encoding, transform } = checkedColorSetting(lifted)
+        const marks = withMarks(self.marks, lifted.marks)
         const columns = lookupColumns(transform).map(column => column.name)
         const valued = valuedColumnsOf(transform)
         const problems = [
@@ -581,7 +593,7 @@ function stateModelFactory() {
               valued,
             ),
           ),
-          ...markProblems(self.marks, self.structures, {
+          ...markProblems(marks, self.structures, {
             freshlyWritten: false,
             columns,
             valued,
@@ -593,6 +605,9 @@ function stateModelFactory() {
         }
         self.encoding = encoding
         self.transform = transform
+        if (marks !== self.marks) {
+          self.marks = marks
+        }
       },
       /**
        * #action
@@ -770,9 +785,23 @@ function stateModelFactory() {
       },
       /**
        * #getter
-       * The presets the color reads under: each protein field's, the
-       * connected alignment's domains, the exons' numbering, and each lookup
-       * column's, titled by the track it reads
+       * The color menu's checkbox for the mark that draws the alignment's
+       * sites as side chains, offered while the view holds it or colors by
+       * the alignment's domains
+       */
+      get alignmentSitesToggle() {
+        const checked = (self.marks ?? []).some(
+          mark => JSON.stringify(mark) === JSON.stringify(ALIGNMENT_SITES_MARK),
+        )
+        return checked || self.encoding.color?.field === 'alignmentDomain'
+          ? { checked }
+          : undefined
+      },
+      /**
+       * #getter
+       * The presets the color reads under: each protein field's, the exons'
+       * numbering, and each lookup column's, titled by the track it reads or
+       * in the colors the connected alignment deals the field it reads
        */
       get colorPresets() {
         const session = getSession(self)
@@ -782,8 +811,9 @@ function stateModelFactory() {
         return viewPresets(
           { encoding: self.encoding, transform: self.transform },
           {
-            alignmentDomains: self.structures.find(s => s.alignmentDomains)
-              ?.alignmentDomains?.color,
+            alignmentScale: alignmentScaleOf(
+              self.structures.find(s => s.alignmentDomains)?.alignmentDomains,
+            ),
             exonTitle: exons ? exonTitle(exons.numbering) : undefined,
             structures: self.dealtStructureIds.map(id => ({
               id,
@@ -832,6 +862,24 @@ function stateModelFactory() {
           getSession(self).notifyError(errorMessage(e), e)
         }
       },
+      /**
+       * #action
+       * Adds the mark that draws the alignment's sites as side chains, or
+       * takes it away
+       */
+      toggleAlignmentSites() {
+        const marks = self.marks ?? []
+        const held = JSON.stringify(ALIGNMENT_SITES_MARK)
+        try {
+          self.applyFigure({
+            marks: self.alignmentSitesToggle?.checked
+              ? marks.filter(mark => JSON.stringify(mark) !== held)
+              : [...marks, ALIGNMENT_SITES_MARK],
+          })
+        } catch (e) {
+          getSession(self).notifyError(errorMessage(e), e)
+        }
+      },
     }))
     .actions(self => ({
       afterAttach() {
@@ -864,8 +912,6 @@ function stateModelFactory() {
               colorPresets: presets,
               surface,
             } = self
-            const levels = self.structures.find(s => s.alignmentDomains)
-              ?.alignmentDomains?.color.domain
             const exonCount =
               self.structures.find(s => s.transcriptExons)?.transcriptExons
                 ?.blocks.length ?? 0
@@ -879,7 +925,6 @@ function stateModelFactory() {
                 entityId: s.mappedEntity?.entityId,
                 structureId: s.structureId,
                 placedValues: s.placedValues,
-                placedSites: s.alignmentDomainStatus?.placedSites,
                 confidence: !!s.structureConfidence,
               })),
             )
@@ -942,7 +987,6 @@ function stateModelFactory() {
                       plugin: molstarPluginContext,
                       setting,
                       presets,
-                      levels,
                       exons,
                       structures,
                     })
@@ -957,35 +1001,6 @@ function stateModelFactory() {
                     self.countPaint(-1)
                   }
                 })
-            }
-          }),
-        )
-
-        // The alignment sites' sticks, layer 2 of the alignment domains,
-        // follow the scheme, the alignment's domains and each load.
-        addDisposer(
-          self,
-          autorun(() => {
-            const plugin = self.molstarPluginContext
-            const color =
-              self.paintedColor?.kind === 'field' &&
-              self.paintedColor.field === 'alignmentDomain'
-                ? self.paintedColor
-                : undefined
-            const structures = self.structures.flatMap(s =>
-              s.molstarStructures.map(molstarStructure => ({
-                molstarStructure,
-                sites: s.alignmentDomainStatus?.placedSites,
-                color,
-                levels: s.alignmentDomainStatus?.domains?.color.domain,
-                filter: s.filter,
-                residueKeys: s.filterResidueKeys.get(molstarStructure),
-              })),
-            )
-            if (plugin && structures.length > 0) {
-              syncSiteSticks({ plugin, structures }).catch(
-                reportPluginFailure(self, plugin),
-              )
             }
           }),
         )
@@ -1384,27 +1399,6 @@ function stateModelFactory() {
        */
       get markKey() {
         return markLegend(self.marks)
-      },
-      /**
-       * #getter
-       * The alignment domains' key, one group per layer, while the view
-       * colors by them
-       */
-      get domainLegend() {
-        const painted = self.paintedColor
-        const domains = self.structures.find(
-          s => s.alignmentDomains,
-        )?.alignmentDomains
-        return painted?.kind === 'field' &&
-          painted.field === 'alignmentDomain' &&
-          painted.paint.type === 'ordinal' &&
-          domains
-          ? domainLegend(domains, accession =>
-              painted.paint.type === 'ordinal'
-                ? painted.paint.colors[accession]
-                : undefined,
-            )
-          : undefined
       },
       /**
        * #getter

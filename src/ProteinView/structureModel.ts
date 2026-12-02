@@ -39,8 +39,8 @@ import {
 
 import { genomeToTranscriptSeqMapping } from '../mappings'
 import {
-  alignmentDomainStatus,
   connectedAlignmentDomains,
+  msaColumnStatus,
   domainRows,
 } from './alignmentDomains'
 import { colorColumn, lookupColumns, valuesByPosition } from './color/setting'
@@ -98,11 +98,7 @@ import {
 import { variantEffectStatus } from './variantEffectStatus'
 
 import type { FieldPresets } from '../vendor/jbrowse-color/colorScale'
-import type {
-  AlignmentDomainStatus,
-  ConnectedDomains,
-  DomainRow,
-} from './alignmentDomains'
+import type { ConnectedDomains, DomainRow } from './alignmentDomains'
 import type { ColorSetting } from './color/setting'
 import type { ResidueIdsByEntity } from './drawnResidueIds'
 import type { ExonStatus, ResidueExon, TranscriptExons } from './exons'
@@ -1490,10 +1486,10 @@ const Structure = types
     },
     /**
      * #getter
-     * Each request's standing and its values placed on the mapped entity,
-     * by the name of what reads it; see variantEffectStatus
+     * Each loader request's standing and its values placed on the mapped
+     * entity, by the name of what reads it; see variantEffectStatus
      */
-    get variantEffectStatuses() {
+    get loaderStatuses() {
       return Object.fromEntries(
         Object.entries(self.variantEffectAsks).map(([slot, ask]) => [
           slot,
@@ -1528,18 +1524,6 @@ const Structure = types
   .views(self => ({
     /**
      * #getter
-     * The standing of the request the view's color reads, and its values
-     * placed on the mapped entity
-     */
-    get variantEffectStatus(): VariantEffectStatus {
-      return (
-        self.variantEffectStatuses[
-          self.parentView.colorSetting.encoding.color?.field ?? ''
-        ] ?? { pending: false }
-      )
-    },
-    /**
-     * #getter
      * The connected genome view's assembly naming, for comparing a genome
      * region's refName with the transcript's
      */
@@ -1551,8 +1535,8 @@ const Structure = types
     },
     /**
      * #getter
-     * The connected alignment's domains, data plus its color object, whatever
-     * the view colors by; see alignmentDomains
+     * The connected alignment's features, its color object and its marks'
+     * field colors, whatever the view colors by; see alignmentDomains
      */
     get alignmentDomains(): ConnectedDomains | undefined {
       return connectedAlignmentDomains(
@@ -1576,22 +1560,51 @@ const Structure = types
   .views(self => ({
     /**
      * #getter
-     * The alignment domains placed on the mapped entity, one layer per kind,
-     * undefined while the view colors by something else; see
-     * alignmentDomainStatus
+     * Each request the view reads, the loader's and each `msa` lookup
+     * column's, read live off the connected alignment (msaColumnStatus), by
+     * the name of what reads it
      */
-    get alignmentDomainStatus(): AlignmentDomainStatus | undefined {
-      return self.parentView.colorSetting.encoding.color?.field ===
-        'alignmentDomain'
-        ? alignmentDomainStatus({
-            views: getSession(self).views,
-            connectedViewId: self.connectedViewId,
-            mapping: self.genomeToTranscriptSeqMapping,
-            naming: self.genomeNaming,
-            entity: self.mappedEntity,
-            transcriptToStructure: self.coordinateMapper?.transcriptToStructure,
-          })
-        : undefined
+    get variantEffectStatuses(): Record<string, VariantEffectStatus> {
+      return {
+        ...self.loaderStatuses,
+        ...Object.fromEntries(
+          self.readColumns.flatMap(column =>
+            column.kind === 'msa'
+              ? [
+                  [
+                    column.name,
+                    msaColumnStatus({
+                      views: getSession(self).views,
+                      connectedViewId: self.connectedViewId,
+                      mapping: self.genomeToTranscriptSeqMapping,
+                      naming: self.genomeNaming,
+                      entity: self.mappedEntity,
+                      transcriptToStructure:
+                        self.coordinateMapper?.transcriptToStructure,
+                      alignmentFailure: self.alignmentFailure,
+                      step: column.step,
+                      aggregate: column.aggregate,
+                    }),
+                  ],
+                ]
+              : [],
+          ),
+        ),
+      }
+    },
+  }))
+  .views(self => ({
+    /**
+     * #getter
+     * The standing of the request the view's color reads, and its values
+     * placed on the mapped entity
+     */
+    get variantEffectStatus(): VariantEffectStatus {
+      return (
+        self.variantEffectStatuses[
+          self.parentView.colorSetting.encoding.color?.field ?? ''
+        ] ?? { pending: false }
+      )
     },
     /**
      * #getter
@@ -1770,19 +1783,18 @@ const Structure = types
      * The variant-effect field's values on the mapped entity's residues, by
      * label_seq_id
      */
-    get placedVariantEffects(): PlacedValues | undefined {
+    get placedVariantEffects(): PlacedValues<number | string> | undefined {
       return self.variantEffectStatus.placed
     },
     /**
      * #getter
      * What the view's placed-value field colors this structure's mapped
-     * entity by, by label_seq_id: for the alignment domains, layer 1's
-     * cartoon. One getter switching on the field for all four statuses came
-     * out 14 lines longer, with a projection per status still read by name.
+     * entity by, by label_seq_id. One getter switching on the field for all
+     * four statuses came out 14 lines longer, with a projection per status
+     * still read by name.
      */
     get placedValues(): PlacedValues<number | string> | undefined {
       return (
-        self.alignmentDomainStatus?.placed ??
         self.residueValuesStatus?.placed ??
         self.exonStatus?.placed ??
         self.positionStatus?.placed ??
@@ -1994,8 +2006,7 @@ const Structure = types
             note(variantEffects.message, variantEffects.severity) ??
             note(self.residueValuesStatus?.message) ??
             note(self.exonStatus?.message) ??
-            note(self.positionStatus?.message) ??
-            note(self.alignmentDomainStatus?.message))
+            note(self.positionStatus?.message))
         : { message: errorMessage(error), severity: 'error' }
     },
   }))

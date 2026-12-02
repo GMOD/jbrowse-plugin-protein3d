@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 
 import { colorParentOf } from '../test_data/colorSetting'
 import { parseStructure } from '../test_data/molstarStructure'
+import { ALIGNMENT_SITES_MARK } from './color/liftColor'
 import Structure from './structureModel'
 
 import type { ConnectedDomain } from './alignmentDomains'
@@ -47,7 +48,7 @@ const TestParent = types
       return 'needleman_wunsch' as const
     },
     filterMarksOn(): readonly FilterMark[] {
-      return []
+      return [ALIGNMENT_SITES_MARK]
     },
     get molstarPluginContext() {
       return undefined
@@ -77,7 +78,7 @@ const feature = {
   ],
 }
 
-const outer: ConnectedDomain = {
+const outer: Omit<ConnectedDomain, 'fields'> = {
   name: 'Hb beta-like',
   accession: 'cd08925',
   kind: 'domain',
@@ -86,7 +87,7 @@ const outer: ConnectedDomain = {
     { refName: '11', start: 200, end: 206 },
   ],
 }
-const site: ConnectedDomain = {
+const site: Omit<ConnectedDomain, 'fields'> = {
   name: 'heme binding site',
   accession: 'site',
   kind: 'site',
@@ -143,40 +144,43 @@ function setup() {
   return { parent, structure, msa }
 }
 
-test("a structure takes the connected alignment's domains, one layer per kind, and follows them as they change", () => {
+test("a structure takes the connected alignment's domains and sites, one column each, and follows them as they change", () => {
   const { structure, msa } = setup()
   const seen: (PlacedValues<number | string> | undefined)[] = []
-  const seenSites: (PlacedValues | undefined)[] = []
+  const seenSites: (PlacedValues<number | string> | undefined)[] = []
   const dispose = autorun(() => {
     seen.push(structure.placedValues)
-    seenSites.push(structure.alignmentDomainStatus?.placedSites)
+    seenSites.push(structure.variantEffectStatuses.alignmentSite?.placed)
   })
   expect(structure.statusMessage).toBeUndefined()
-  expect(structure.alignmentDomainStatus?.domains?.color).toEqual({
+  expect(structure.alignmentDomains?.color).toEqual({
     domain: color.domain,
     range: color.range,
     names: color.labels,
   })
-  // the site is layer 2's, so the cartoon keeps the domain under it
+  // the site is a column of its own, so the cartoon keeps the domain under it
   expect(seen.at(-1)).toEqual({
     entityId: '1',
     byLabelSeqId: new Map([
-      [2, 0],
-      [3, 0],
-      [4, 0],
-      [5, 0],
+      [2, 'cd08925'],
+      [3, 'cd08925'],
+      [4, 'cd08925'],
+      [5, 'cd08925'],
     ]),
   })
   expect(seenSites.at(-1)).toEqual({
     entityId: '1',
-    byLabelSeqId: new Map([[4, 1]]),
+    byLabelSeqId: new Map([[4, 'site']]),
   })
 
   runInAction(() => {
     msa.connectedDomains = { features: [outer], color }
   })
-  expect(seen.at(-1)?.byLabelSeqId.get(4)).toBe(0)
-  expect(seenSites.at(-1)?.byLabelSeqId.size).toBe(0)
+  expect(seen.at(-1)?.byLabelSeqId.get(4)).toBe('cd08925')
+  expect(seenSites.at(-1)).toBeUndefined()
+  expect(structure.variantEffectStatuses.alignmentSite?.message).toBe(
+    'The connected alignment shows no feature where kind = site',
+  )
 
   runInAction(() => {
     msa.connectedDomains = { features: [], color }
@@ -196,11 +200,9 @@ test("msaview 5.5.0's array, with no kind, draws every entry on the cartoon", ()
       { ...site, kind: undefined, color: '#00BFC4' },
     ]
   })
-  expect(structure.placedValues?.byLabelSeqId.get(4)).toBe(1)
-  expect(structure.alignmentDomainStatus?.placedSites?.byLabelSeqId.size).toBe(
-    0,
-  )
-  expect(structure.alignmentDomainStatus?.domains?.color.range).toEqual([
+  expect(structure.placedValues?.byLabelSeqId.get(4)).toBe('site')
+  expect(structure.variantEffectStatuses.alignmentSite?.placed).toBeUndefined()
+  expect(structure.alignmentDomains?.color.range).toEqual([
     '#F8766D',
     '#00BFC4',
   ])
@@ -215,10 +217,10 @@ test('the overview rows show whatever the view colors by', () => {
   ])
 })
 
-test('another scheme reads no domains and says nothing about them', () => {
+test('another color reads no domains and says nothing about them', () => {
   const { parent, structure } = setup()
   parent.setColor({ field: 'chain' })
-  expect(structure.alignmentDomainStatus).toBeUndefined()
+  expect(structure.variantEffectStatuses.alignmentDomain).toBeUndefined()
   expect(structure.placedValues).toBeUndefined()
   expect(structure.statusMessage).toBeUndefined()
 })

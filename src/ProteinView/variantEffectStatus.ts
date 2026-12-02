@@ -23,7 +23,7 @@ export interface VariantEffectStatus {
    */
   pending: boolean
   /** the values on the mapped entity's residues, by label_seq_id */
-  placed?: PlacedValues
+  placed?: PlacedValues<number | string>
   /** why the scheme leaves this structure grey, once that is settled */
   message?: string
   /** whether that is a failure rather than a fact about the structure */

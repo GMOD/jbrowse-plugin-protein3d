@@ -44,7 +44,9 @@ const PROTEIN_CHOICES: MenuField[] =
 const FIELD_CHOICES = PROTEIN_CHOICES.toSpliced(
   PROTEIN_CHOICES.indexOf('mappedChain') + 1,
   0,
-  ...Object.keys(SOURCE_COLORS).filter(isSourceColor),
+  ...Object.keys(SOURCE_COLORS)
+    .filter(isSourceColor)
+    .filter(field => field !== 'alignmentSite'),
 )
 
 function fieldLabel(field: MenuField) {
@@ -124,6 +126,25 @@ const ColorMenu = observer(function ColorMenu({
             {fieldLabel(field)}
           </MenuItem>
         ))}
+        {model.alignmentSitesToggle ? (
+          <MenuItem
+            dense
+            onClick={() => {
+              model.toggleAlignmentSites()
+              setAnchorEl(null)
+            }}
+          >
+            <ListItemIcon>
+              <Checkbox
+                checked={model.alignmentSitesToggle.checked}
+                size="small"
+                edge="start"
+                disableRipple
+              />
+            </ListItemIcon>
+            <ListItemText>Sites from the alignment as side chains</ListItemText>
+          </MenuItem>
+        ) : null}
         <MenuItem
           dense
           selected={label === GENOME_TRACK_LABEL}
@@ -234,7 +255,6 @@ const ProteinViewHeader = observer(function ProteinViewHeader({
     alignmentStructure,
     showAlignment,
     colorKey,
-    domainLegend,
     markKey,
     markColorKeys,
   } = model
@@ -259,16 +279,7 @@ const ProteinViewHeader = observer(function ProteinViewHeader({
           <ProteinAlignmentHelpButton model={model} />
         </div>
       </div>
-      {domainLegend ? (
-        domainLegend.map(group => (
-          <ColorKey
-            key={group.title}
-            title={group.title}
-            entries={group.entries}
-            testId="structure-legend"
-          />
-        ))
-      ) : colorKey?.kind === 'ramp' ? (
+      {colorKey?.kind === 'ramp' ? (
         <GradientKey {...colorKey} testId="structure-legend" />
       ) : colorKey ? (
         <ColorKey
