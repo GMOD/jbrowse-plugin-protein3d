@@ -1,3 +1,37 @@
+## [2.2.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v2.1.0...v2.2.0) (2026-12-02)
+
+### Bug Fixes
+
+- A 1.24 string color joins an encoding that has no color ([a0f93be](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a0f93becb6fa7c4d74a465f275adb2f1418befdb))
+- Refuse a mark or distance channel the view does not read, and take any CSS color ([447156f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/447156fd8b6cb4123328392c87c07c0afbe45edf))
+- Valid: false fails closed on a column that placed nothing, and is refused on a defaulted column ([f74aaab](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f74aaab13fa1ef34ef63d032e0088d8a078f6e05))
+- A saved session drops the mark encodings a launch refuses ([666ae41](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/666ae41ed093348121d380a585fbb980f9e4bf72))
+- A stored 1.24 none mark drops its size, and pin the defaulted-column refusal at the model ([97a7d3c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/97a7d3cf8b31bc8b33c864294b822b12ddb970b4))
+- Refuse valid where it tests nothing, and say why a filter field is refused ([3a0ed1e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3a0ed1eadac847869be8818899d9b1cdd441f16e))
+- A launch drops a mark or distance encoding the view does not read, with a warning ([d5a6f4e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d5a6f4e658dac636f1a0d74acab747621f87da95))
+- Name the right reason for refusing valid on a count, and catch the cases review found ([757623b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/757623b719bf19aff99f64f04eeee964f86e8545))
+- A source's shared download skips an aborted ask and outlives a column's change of read ([75b5858](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/75b585865b3343a3f9c9cfe59fcab573bb7c43b8))
+- Name source fields in refusals, drop the source lookup a track color replaces, and restore the palette order ([1f2a453](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1f2a4539ddc1c7efae22169a2589f557285a5956))
+
+### Documentation
+
+- Park MolViewSpec export, record sum as declined, and hide residues with valid ([c12eeb0](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c12eeb04c6de77198c2ca60980723da6717081bb))
+- The named-source lookup, and the two color fields that lift to it ([b08e5bb](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b08e5bb80f2a179cb76f570f5a6d2649e2745a9b))
+
+### Features
+
+- Size and strokeWidth channels for marks and distance lines ([a37b1a2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a37b1a257df985c6a568c0a4d21190ea43c063e3))
+- A field predicate tests whether a value is there with valid ([15aafff](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/15aafffee01095c6fff02760270612f65188ab61))
+- Surface.show turns the surface off and keeps its settings ([e15c709](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e15c7090b4994286bb2ca1ccde4965d23e94aef4))
+- A distinct lookup op counts the different values of a field on each residue ([c286a30](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c286a30725cf091850d79bca5dfc19c6d1945be6))
+- A lookup reads ClinVar or AlphaMissense by name, and the fields that named them lift to it ([8385794](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/83857945bd5ff420b78c8a8718ced5b15c44e4b4))
+
+### Other Changes
+
+- Park lookup sources in place of fields that name a source ([b8da82f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b8da82f4221c7504bc41b31eee5c802d3c42e027))
+- Hand off the lookup-sources scope the design review settled ([fc8e88c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/fc8e88c205ac38ada472a41589c4b58c9258d4e4))
+- Remove the lookup-sources handoff now its work lands ([e76d162](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e76d162c9685222e4eae8d6a46a78dbf0c4127c8))
+
 ## [2.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v2.0.0...v2.1.0) (2026-11-30)
 
 ### Other Changes
