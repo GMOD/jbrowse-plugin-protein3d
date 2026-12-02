@@ -1,3 +1,67 @@
+## [3.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v2.2.0...v3.0.0) (2026-12-02)
+
+### Bug Fixes
+
+- The genome-track dialog keeps a source column a filter mark reads ([a7c7cfa](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a7c7cfabc08cff6f871c1a0c8edb6bb217ab7c66))
+- A residue set builds without spreading its keys, and an unchanged one rebuilds nothing ([0ba77d8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0ba77d83f602e51fe7caf908b7fa2077671c46a9))
+- A filter reads a residue at its trace atom, where the cartoon colors it ([f7cbd4e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f7cbd4e207383e683566da4aeb6ac446590ebe49))
+- A launch's chains and filter are checked as written, and a chain predicate ANDs ([a5c5d35](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a5c5d355e7b19ab378a808be9a292bd6a9cfd022))
+- Every problem names a mark at the index it was written at ([e35198d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e35198d85b64294e30c80c10e853715ea0b227fa))
+- A filter mark paints from its own table, waits for its structure, and counts toward ready ([f8029c2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f8029c28a246dcfca6ac881c44cd8931bae93a3d))
+- A field of names refuses a name no residue reads, and the docs list the real ones ([e933054](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e93305492a883c69d1b0a0612828b1be9c977d27))
+- AddStructure checks a structure's chains and filter and lifts its lookups, as a snapshot does ([0be4954](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0be49541891d350c3c74ac75f8c8553b33abb5f9))
+- A mark or distance a saved session drops says so, so the stored indices read ([d3c051c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d3c051c986d88ee5466686db76390d0b8f8cc435))
+- A saved session with equal beside oneOf opens and notes the pair, which fresh input refuses ([ec6b02d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ec6b02d200bb387d3fd661953da26709d29b5224))
+- A written scheme wins over a preset's colors, the track dialog keeps a held equal beside oneOf, and a launch refuses every problem at once ([5687451](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5687451c2b0008f96ddf8637379726b84cf2ad13))
+
+### Chores
+
+- Re-sync the vendored host colour code to jbrowse-components ced50ad6b5 ([6544c3c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6544c3ce543687e9be188a763b39e302137a0c2c))
+
+### Documentation
+
+- Point 2.x readers at what lifts, and leave only the open grammar gaps parked ([419b5db](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/419b5dbc2b33c5a1ef579dda9952c9d7f83ad426))
+- The launch table states the unit of a mark's size and a distance's strokeWidth ([0a7fcff](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0a7fcff1ac03f4429722471ec2e7ca61efcd2cd7))
+- The grammar notes hold only what is open, and the landed colour handoffs go ([275bb6e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/275bb6e7cda9069f004cef3dc9bf59b6fce1bf22))
+- Upgrading from 2.x is one table, each row checked against the code ([b9f91e5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b9f91e56c6b5fbf1e1ccfb964a2b0f58408dcae7))
+- The README gallery links open their sessions in the 3.0 spelling ([534cfa1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/534cfa1fd217cce23a82e37d26166d5f851773ff))
+- Two declined-idea comments state the decision and its reason, without the history ([4b4d962](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4b4d96223d69933fa25b74b3747067d138725714))
+- The grammar notes keep the open items that fell out of the rewrite ([c80dab2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c80dab24f9cae127bd38fb9e4375909ea826f2b6))
+- The upgrade table says a launch link drops a chains that is no list, with a warning ([6fae02a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6fae02a0de13f669da6c7118ac6349c9f212ef29))
+- Scale.scheme's ramps and categorical names, equal beside oneOf, a name on two colors, and the grammar notes after the re-sync ([9ad7cef](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/9ad7cef3ab959e0d90dd5570c9d2e0f65944d51f))
+
+### Features
+
+- A structure's filter reads the residue table the color reads, and the color reads residue ([3cd730a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3cd730a32105f2eb0b4a587fe41e8254e778d20c))
+- **BREAKING** Chains is the chain predicate it compiles to, stored in front of filter ([6cb8e2c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6cb8e2c79156894233def7b0f01b5182d39e563a))
+- **BREAKING** A text mark writes encoding.text, and a mark's label lifts to one ([b0eac31](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b0eac3120152a31e17ff11d6267585fdef61cb77))
+- A mark draws on the residues a filter passes, colored by a field ([1ac162d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1ac162d5d32283c26860235de5ea283fd93b7050))
+- **BREAKING** A mark's key title is its color's legend, as a field color's is ([5cf7219](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5cf72190fbc9f2d2519ddee3210718145e70ffc3))
+- A filter or a mark that names a source lifts its lookup, as the color does ([1fa3736](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1fa3736c316ea3ef621f5630a1537bd3d55adc7c))
+- **BREAKING** Silhouettes and occlusion are parts, { show }, as surface is ([a045f31](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a045f31a26362d3196e3665ef6cfe8d07f4b2141))
+- A bare number is a constant channel's value, as the host's shorthand is ([ef0b785](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ef0b78562235141f6f28f24f87c5eadd55e1d50a))
+- **BREAKING** Mark types are singular, sphere and stick, as the host's are ([56a4896](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/56a4896ff252f149248055707f83f643499dfe9f))
+- **BREAKING** A constant color's key entry is its name, { value, name }, as a scale's names are ([a4d3843](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a4d3843b4e50ccedae7cfbd4f83808175ad7b627))
+- A boolean silhouettes or occlusion is shorthand for the part, on every input ([dfe9faf](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/dfe9faf9678c6d41a67fc79e878b43ed7117f8a0))
+- **BREAKING** A structure's hidden: true is show: false, as surface.show is ([3155d2b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3155d2bb1a80783fda515069fc8aa9b233b735f4))
+- A mark takes the host's mark definition, { type }, the bare type its shorthand ([7759e5e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7759e5e48de86805b9c427a72191485a0522b426))
+- The residue table reads position, the 1-based transcript position a values lookup keys on ([7a2cfd3](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7a2cfd39ecbbf20b0933752e86468fbb737f4021))
+- A size or strokeWidth above 3 notes that it is a multiple, not px ([b1c5505](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b1c5505176c2600073ccc59fd481062e803aa18e))
+- A figure's and a structure's input types carry the 3.0 shorthands ([287278b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/287278b868a394b21f5bde073bb78c63f8e5a2a9))
+- **BREAKING** Legend.missingLabel is legend.invalid, the name of what scale.invalid colors ([9b70ed2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/9b70ed2f1f8231a51c3ce14086c7cc216ca709b5))
+- An ordinal scale paints its scheme, a categorical one dealt over the values and a ramp sampled per domain value ([f388fa8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f388fa8175eedc071d030305f73b20b6b1d09f8f))
+- A name keying two colors and equal beside oneOf are refused, the host's name-two-colors and equal-and-oneof ([2603ea6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/2603ea62b1e6c54e0f05d2bd1f8f88284d357406))
+
+### Other Changes
+
+- Revert "feat!: a mark's key title is its color's legend, as a field color's is" ([e18718e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e18718eeb5a10cb023f16126a65f1f1f81dbfebe))
+- Decline marks under structures[i] and a mark's legend on its color, at the code ([5646be4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5646be46e04d1d500aafe6c73cfeaec56ae2d353))
+
+### Tests
+
+- Pin that one predicate ANDs its operators, equal beside oneOf included ([9db932e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/9db932ed9b7448a9d475b5fa2db516c61870121c))
+- Keep the plural-mark refusal's directive on the line it covers ([fede007](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/fede007902d58f3097b0d3914ff11a44a0bd6708))
+
 ## [2.2.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v2.1.0...v2.2.0) (2026-12-02)
 
 ### Bug Fixes
