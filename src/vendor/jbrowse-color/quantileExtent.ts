@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
+// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
 // packages/core/src/util/quantileExtent.ts
 // sha256 311434dde16d24d1588fe9153b0a84d2c0ce0c0ad6b5c5ad5d50110510dcb418 of what follows; edit the host and re-sync.
 

@@ -230,11 +230,39 @@ describe('colorNotices', () => {
     expect(colorNotices(s, viewPresets(s))).toEqual([])
   })
 
-  it('- notes the one member the view does not read yet, an ordinal scheme', () => {
+  it('- reads a categorical scheme on an ordinal scale, with or without a domain', () => {
+    for (const scale of [
+      { scheme: 'set2' },
+      { scheme: 'okabeito', domain: ['A', 'B'] },
+    ]) {
+      const s = setting({ field: 'chain', scale })
+      expect(colorNotices(s, viewPresets(s))).toEqual([])
+    }
+  })
+
+  it("- gives the host's notice for a ramp on an ordinal scale with no domain", () => {
     const s = setting({ field: 'chain', scale: { scheme: 'reds' } })
-    expect(colorNotices(s, viewPresets(s))).toContain(
-      'encoding.color.scale.scheme: the protein view deals an ordinal scale its palette for now, and reads no scheme there',
-    )
+    expect(colorNotices(s, viewPresets(s))).toEqual([
+      expect.stringMatching(
+        /^encoding\.color\.scale\.scheme: an ordinal scale samples a ramp once per domain value.*name a categorical scheme \(tableau10, /,
+      ),
+    ])
+  })
+
+  it("- gives the host's notice for a categorical scheme on a ramp or threshold", () => {
+    for (const scale of [
+      { type: 'linear', scheme: 'tableau10' },
+      { type: 'threshold', domain: [50], scheme: 'dark2' },
+    ]) {
+      const s = setting({ field: 'plddt', scale })
+      expect(colorNotices(s, viewPresets(s))).toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `^encoding\\.color\\.scale\\.scheme: ${scale.scheme} is a categorical scheme, which an ordinal scale paints with, and a ${scale.type} scale reads a ramp`,
+          ),
+        ),
+      ])
+    }
   })
 
   it('- reads a scheme on a ramp, whether the scale is written or the field’s own', () => {

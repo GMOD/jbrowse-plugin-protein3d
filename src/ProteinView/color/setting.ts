@@ -2,9 +2,9 @@ import { isCssColor } from '@jbrowse/core/util/colorBits'
 
 import { isRecord } from '../../LaunchProteinView/utils/isRecord'
 import {
+  CATEGORICAL_SCHEMES,
   COLOR_SCALES,
   colorNotices as hostColorNotices,
-  fieldScaleOf,
 } from '../../vendor/jbrowse-color/colorScale'
 import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterProblems, isFeatureFieldName } from '../featureFields'
@@ -203,8 +203,8 @@ const SCALE_MEMBERS: Record<string, [(value: unknown) => boolean, string]> = {
     `one of ${COLOR_SCALES.join(', ')}`,
   ],
   scheme: [
-    v => COLOR_SCHEMES.some(s => s === v),
-    `one of ${COLOR_SCHEMES.join(', ')}`,
+    v => [...COLOR_SCHEMES, ...CATEGORICAL_SCHEMES].some(s => s === v),
+    `a ramp, one of ${COLOR_SCHEMES.join(', ')}, or a categorical scheme, one of ${CATEGORICAL_SCHEMES.join(', ')}`,
   ],
   reverse: [v => typeof v === 'boolean', 'true or false'],
   domainMin: [isFiniteNumber, 'a number'],
@@ -686,14 +686,6 @@ export function colorNotices(setting: ColorSetting, presets: FieldPresets) {
               `encoding.color.field: "${field}" is none of the view's fields (${[...Object.keys(PROTEIN_FIELDS), 'residue', 'position', ...Object.keys(SOURCE_COLORS)].join(', ')})${columns.length > 0 ? ` and no lookup column (${columns.join(', ')})` : ''}, so nothing is colored by it`,
             ]),
         ...hostColorNotices(color, presets),
-        ...((color.scale?.type ?? fieldScaleOf(presets, field ?? '')) ===
-          'ordinal' &&
-        color.scale?.scheme !== undefined &&
-        !color.scale.range?.length
-          ? [
-              'encoding.color.scale.scheme: the protein view deals an ordinal scale its palette for now, and reads no scheme there',
-            ]
-          : []),
       ]
     : []
 }

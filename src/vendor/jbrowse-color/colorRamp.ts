@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
+// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
 // packages/core/src/util/colorRamp.ts (ColorRampStop, VIRIDIS_HEX_SPEC, stopsFromHex, VIRIDIS_STOPS, MAGMA_HEX_SPEC, INFERNO_HEX_SPEC, CIVIDIS_HEX_SPEC, FALL_STOPS, JUICEBOX_STOPS, REDS_STOPS, BLUES_STOPS, REDBLUE_STOPS, PURPLEORANGE_STOPS, REDGREYBLUE_STOPS, REDYELLOWBLUE_STOPS, SCHEME_STOPS, EMPTY_EXTENT_DOMAIN, rampDomain, lerp8, sampleColorRamp)
 // sha256 f0e37b97aa800c5b7c4447b1f693340d13669ce0c12c383d451c38d8768ecbc1 of what follows; edit the host and re-sync.
 

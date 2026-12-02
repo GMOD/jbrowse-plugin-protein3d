@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
+// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
 // packages/render-core/src/shaders/colorRampLut.js.generated.ts (_clamp, _max, _min, rampMidT)
 // sha256 93fb0f0c13360d977c78dc72dae0f48391cc9e403054fe395b0616da0fd0e70e of what follows; edit the host and re-sync.
 

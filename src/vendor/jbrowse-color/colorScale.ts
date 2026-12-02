@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
+// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
 // packages/core/src/util/colorScale.ts
 // sha256 821e0277923421fb4debcdf9e5ce362769ae7d06befc83d0e88d9f5c89ae644e of what follows; edit the host and re-sync.
 

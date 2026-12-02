@@ -1,4 +1,4 @@
-// Copied by scripts/sync-host-color.mjs from jbrowse-components ced50ad6b5edc3d5e4650190dc9c823c9c99703f
+// Copied by scripts/sync-host-color.mjs from jbrowse-components b23b9849f371d8302eef89be26f936ff16695922
 // packages/core/src/util/thresholdScale.ts (numericDomain, thresholdCuts, thresholdIndex, thresholdLabels)
 // sha256 66d5e1163c263b0328c1aa9b54efc9c654a38d1a925a549db30f90048f78b237 of what follows; edit the host and re-sync.
 

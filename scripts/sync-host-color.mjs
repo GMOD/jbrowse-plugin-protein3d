@@ -101,6 +101,32 @@ const MODULES = [
       'ROW_MAX_LIGHTNESS',
       'rowPaletteColorAt',
     ],
+    exports: ['PALETTE_LAP_TONES', 'lapColorAt', 'ROW_MAX_LIGHTNESS'],
+  },
+  {
+    file: 'categoricalSchemes.ts',
+    from: 'packages/core/src/ui/colors.ts',
+    imports: [
+      "import { PALETTE_LAP_TONES, ROW_MAX_LIGHTNESS, lapColorAt } from './rowPalette'",
+      '',
+      "import type { CategoricalSchemeName } from './colorScale'",
+    ],
+    names: [
+      'category10',
+      'dark2',
+      'set2',
+      'okabeIto',
+      'tolBright',
+      'tolMuted',
+      'set1Published',
+      'hexList',
+      'vegaTableau10',
+      'vegaTableau20',
+      'schemePalettes',
+      'schemeLaps',
+      'schemeLapColors',
+    ],
+    exports: ['schemePalettes', 'schemeLapColors'],
   },
   {
     file: 'rampMidT.ts',
@@ -131,8 +157,13 @@ function extract(source, names, exports = []) {
   )
   const byName = new Map()
   for (const statement of sourceFile.statements) {
+    const full = statement.getFullText(sourceFile)
+    const code = statement.getText(sourceFile)
     for (const name of declaredNames(statement)) {
-      byName.set(name, statement.getFullText(sourceFile).replace(/^\s+/, ''))
+      byName.set(name, {
+        leading: full.slice(0, full.length - code.length).replace(/^\s+/, ''),
+        code,
+      })
     }
   }
   const missing = names.filter(name => !byName.has(name))
@@ -140,9 +171,10 @@ function extract(source, names, exports = []) {
     throw new Error(`the host no longer declares ${missing.join(', ')}`)
   }
   return names
-    .map(name =>
-      exports.includes(name) ? `export ${byName.get(name)}` : byName.get(name),
-    )
+    .map(name => {
+      const { leading, code } = byName.get(name)
+      return `${leading}${exports.includes(name) ? 'export ' : ''}${code}`
+    })
     .join('\n\n')
 }
 

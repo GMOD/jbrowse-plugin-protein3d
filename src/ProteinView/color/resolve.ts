@@ -3,7 +3,6 @@ import {
   presetOf,
   withPreset,
 } from '../../vendor/jbrowse-color/colorScale'
-import { COLOR_SCHEMES } from '../../vendor/jbrowse-color/colorSchemes'
 import { featureFilterLabel } from '../featureFields'
 import {
   NO_VALUE_CSS,
@@ -11,6 +10,7 @@ import {
   ordinalPaint,
   rampEnds,
   rampKeyColors,
+  rampSchemeOf,
   thresholdPaint,
 } from './paint'
 import {
@@ -153,10 +153,6 @@ function strings(list: readonly unknown[] | undefined) {
   return (list ?? []).filter(entry => typeof entry === 'string')
 }
 
-function schemeOf(scheme: string | undefined) {
-  return COLOR_SCHEMES.find(name => name === scheme)
-}
-
 function rampScaleOf(type: string) {
   return type === 'log' || type === 'symlog' ? type : undefined
 }
@@ -171,7 +167,7 @@ function scalePaint(
   const scale = color.scale ?? {}
   const ramp = {
     range: strings(scale.range),
-    scheme: schemeOf(scale.scheme),
+    scheme: rampSchemeOf(scale.scheme),
     reverse: scale.reverse,
   }
   const names = strings(scale.names)
@@ -190,6 +186,8 @@ function scalePaint(
     ? ordinalPaint(observed, {
         domain,
         range: ramp.range,
+        scheme: scale.scheme,
+        reverse: scale.reverse,
         names,
         unknown: scale.unknown,
         missing: preset.missing,
