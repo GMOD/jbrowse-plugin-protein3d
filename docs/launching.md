@@ -493,8 +493,8 @@ JBrowse display:
   `moleculeType`, `mappedChain`, `alignmentDomain`: an ordinal scale. `domain`
   lists the values to key, `range` colors them, `names` names them, and
   `unknown` colors the rest in one "Other" row.
-- `legend.title` retitles the key, and `legend.missingLabel` renames its
-  no-value row.
+- `legend.title` retitles the key, and `legend.invalid` names its no-value row,
+  the residues `scale.invalid` colors. 2.x's `legend.missingLabel` lifts to it.
 
 A member the color channel does not take (it reads `field`, `value`, `scale` and
 `legend`, so `scheme`, `title` or `aggregate` beside them is refused), a member

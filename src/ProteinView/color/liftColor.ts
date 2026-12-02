@@ -201,6 +201,37 @@ function withSourceSteps(
     : settings
 }
 
+function withInvalid({ missingLabel, ...legend }: Record<string, unknown>) {
+  return { ...legend, invalid: missingLabel }
+}
+
+/**
+ * A field color's 2.x `legend.missingLabel` as `legend.invalid`, the key's
+ * name for the residues `scale.invalid` colors. One written beside an
+ * `invalid` stays for the check to refuse by name.
+ */
+export function liftedLegend(color: unknown) {
+  return isRecord(color) &&
+    isRecord(color.legend) &&
+    Object.hasOwn(color.legend, 'missingLabel') &&
+    !Object.hasOwn(color.legend, 'invalid')
+    ? { ...color, legend: withInvalid(color.legend) }
+    : color
+}
+
+function withLiftedLegend(settings: {
+  encoding?: unknown
+  transform?: unknown
+}) {
+  const { encoding } = settings
+  return isRecord(encoding) && encoding.color !== undefined
+    ? {
+        ...settings,
+        encoding: { ...encoding, color: liftedLegend(encoding.color) },
+      }
+    : settings
+}
+
 /**
  * The one reader of older spellings. Takes the settings, `{ encoding,
  * transform }` or a flat `color` or `colorScheme`, or a color alone: a bare
@@ -209,7 +240,7 @@ function withSourceSteps(
  * color's and each one `read` lists, which a filter or a mark reads.
  */
 export function liftColor(input: unknown, read: readonly unknown[] = []) {
-  return withSourceSteps(settingsOf(input), read)
+  return withSourceSteps(withLiftedLegend(settingsOf(input)), read)
 }
 
 /**

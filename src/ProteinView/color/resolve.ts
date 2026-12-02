@@ -146,7 +146,7 @@ export type ResolvedColor =
       field: string
       paint: ScalePaint
       title: string
-      missingLabel?: string
+      invalidLabel?: string
     }
 
 function strings(list: readonly unknown[] | undefined) {
@@ -242,7 +242,7 @@ export function resolvedColor(
           color.legend?.title ??
           preset.legend?.title ??
           (isProteinField(field) ? PROTEIN_FIELDS[field] : field),
-        missingLabel: color.legend?.missingLabel,
+        invalidLabel: color.legend?.invalid,
       }
     : color?.value
       ? { kind: 'value', color: hexOf(color.value) }
@@ -336,7 +336,7 @@ function tableKey(
 }
 
 export function colorKeyOf(
-  { paint, title, missingLabel }: Extract<ResolvedColor, { kind: 'field' }>,
+  { paint, title, invalidLabel }: Extract<ResolvedColor, { kind: 'field' }>,
   {
     noValue = false,
     groupLabel,
@@ -348,7 +348,7 @@ export function colorKeyOf(
   const noValueEntry =
     noValue || paint.invalid
       ? {
-          label: missingLabel ?? '(no value)',
+          label: invalidLabel ?? '(no value)',
           color: paint.invalid ?? NO_VALUE_CSS,
         }
       : undefined

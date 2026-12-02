@@ -285,7 +285,7 @@ describe('review fixes', () => {
     })
   })
 
-  it('- named residues, the rest in invalid, keyed by missingLabel', () => {
+  it('- named residues, the rest in invalid, keyed by legend.invalid', () => {
     const s = setting(
       {
         field: 'value',
@@ -294,7 +294,7 @@ describe('review fixes', () => {
           range: ['#d1007a', '#3f8fa6'],
           invalid: '#d9dde3',
         },
-        legend: { title: 'KRAS G12C', missingLabel: 'KRAS' },
+        legend: { title: 'KRAS G12C', invalid: 'KRAS' },
       },
       [
         {

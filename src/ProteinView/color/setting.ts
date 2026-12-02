@@ -82,9 +82,10 @@ export type ValuesLookup = ValuesMapLookup | ValuesRowsLookup
 
 export type LookupStep = TrackLookup | SourceLookup | ValuesLookup
 
-/** The host's channel, with the key's name for the no-value row. */
+/** The host's channel, with the key's name for the residues `scale.invalid`
+ * colors: the scale gives their color and the legend their name. */
 export interface ColorChannel extends ColorSlots {
-  legend?: ColorLegendSlots & { missingLabel?: string }
+  legend?: ColorLegendSlots & { invalid?: string }
 }
 
 export interface ColorSetting {
@@ -254,7 +255,7 @@ function scaleProblems(scale: unknown) {
 
 const CHANNEL_MEMBERS = ['field', 'value', 'scale', 'legend']
 
-const LEGEND_MEMBERS = ['title', 'descending', 'missingLabel']
+const LEGEND_MEMBERS = ['title', 'descending', 'invalid']
 
 function legendProblems(legend: unknown) {
   return legend === undefined
@@ -269,10 +270,9 @@ function legendProblems(legend: unknown) {
           typeof legend.descending === 'boolean'
             ? []
             : ['encoding.color.legend.descending is true or false']),
-          ...(legend.missingLabel === undefined ||
-          typeof legend.missingLabel === 'string'
+          ...(legend.invalid === undefined || typeof legend.invalid === 'string'
             ? []
-            : ['encoding.color.legend.missingLabel is a string']),
+            : ['encoding.color.legend.invalid is a string']),
           ...Object.keys(legend)
             .filter(key => !LEGEND_MEMBERS.includes(key))
             .map(

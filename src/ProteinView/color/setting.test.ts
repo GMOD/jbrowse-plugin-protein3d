@@ -456,12 +456,12 @@ describe('lookup columns and the view’s fields', () => {
     ])
   })
 
-  it('- refuses a missingLabel that is no string', () => {
+  it('- refuses a legend.invalid that is no string', () => {
     expect(
       settingRefusals({
-        encoding: { color: { field: 'chain', legend: { missingLabel: 3 } } },
+        encoding: { color: { field: 'chain', legend: { invalid: 3 } } },
       }),
-    ).toEqual(['encoding.color.legend.missingLabel is a string'])
+    ).toEqual(['encoding.color.legend.invalid is a string'])
   })
 })
 

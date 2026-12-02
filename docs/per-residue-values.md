@@ -75,7 +75,8 @@ names:
 
 Leave `default` out to mark the residues alone: a residue of the mapped chain
 with no value then takes `scale.invalid`, and the key ends in a row for it that
-`legend.missingLabel` names.
+`legend.invalid` names: the scale gives those residues their color and the
+legend their name.
 
 Values that cannot be placed leave the structure grey and say why beside its
 label: `No values to color the residues by` for an empty `values`,
@@ -330,10 +331,9 @@ ordinal for names, so `scale` can be left out.
 ### The no-value row
 
 A residue the field is defined for that has no value takes the `invalid` color,
-else a fixed grey. The key then ends in a row for it, named by
-`legend.missingLabel`, else "(no value)", as the host's keys name it. A
-`default` on a values lookup gives its residues a value, so they are not in this
-row. The row appears when:
+else a fixed grey. The key then ends in a row for it, named by `legend.invalid`,
+else "(no value)", as the host's keys name it. A `default` on a values lookup
+gives its residues a value, so they are not in this row. The row appears when:
 
 - `invalid` is written, or
 - a drawn residue has no value: a mapped residue the column places nothing on,
@@ -729,6 +729,7 @@ What looks different:
 - A threshold with written cuts loses the preset's interval names.
 - Exons are dealt in exon order over the host's row palette and its re-lit laps.
 - The key's no-value row reads "(no value)", as the host's keys do, covers only
-  mapped residues with no value, and `legend.missingLabel` renames it.
+  mapped residues with no value, and `legend.invalid` renames it (2.x's
+  `legend.missingLabel`, which lifts).
 - A view's lookup columns may not share a name, and none may take the name of a
   view field.

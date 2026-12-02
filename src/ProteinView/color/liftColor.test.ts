@@ -206,6 +206,29 @@ describe('storedColorSetting', () => {
   })
 })
 
+describe('liftColor, a 2.x legend.missingLabel', () => {
+  const color = (legend: object) => ({
+    encoding: { color: { field: 'value', legend } },
+    transform: [{ type: 'lookup', from: { values: { 12: 'G12' } } }],
+  })
+
+  it('- lifts to legend.invalid, the name of the residues scale.invalid colors', () => {
+    expect(
+      checkedColorSetting(
+        liftColor(color({ title: 'KRAS', missingLabel: 'rest' })),
+      ).encoding.color?.legend,
+    ).toEqual({ title: 'KRAS', invalid: 'rest' })
+  })
+
+  it('- beside legend.invalid, stays for the check to refuse by name', () => {
+    expect(() =>
+      checkedColorSetting(
+        liftColor(color({ invalid: 'rest', missingLabel: 'other' })),
+      ),
+    ).toThrow('encoding.color.legend.missingLabel is not a member of a legend')
+  })
+})
+
 describe('liftColor, a field that named a source', () => {
   const clinVarStep = SOURCE_COLORS.clinvarPathogenicCount.step
   const amStep = SOURCE_COLORS.alphaMissense.step

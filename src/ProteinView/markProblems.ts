@@ -1,3 +1,4 @@
+import { liftedLegend } from './color/liftColor'
 import { isColorField } from './color/presets'
 import { settingRefusals } from './color/setting'
 import { MAX_THICKNESS, isMarkColor, isThickness } from './markEncoding'
@@ -634,10 +635,26 @@ function namedLegend(mark: unknown) {
       }
 }
 
+function withLiftedLegend(mark: unknown) {
+  return isRecord(mark) &&
+    isRecord(mark.encoding) &&
+    mark.encoding.color !== undefined
+    ? {
+        ...mark,
+        encoding: {
+          ...mark.encoding,
+          color: liftedLegend(mark.encoding.color),
+        },
+      }
+    : mark
+}
+
 function migratedMarks(list: unknown, liftsPlural: boolean) {
   const migrated = migratedList(list)
   return Array.isArray(migrated)
-    ? migrated.map(mark => namedLegend(liftsPlural ? singularMark(mark) : mark))
+    ? migrated.map(mark =>
+        withLiftedLegend(namedLegend(liftsPlural ? singularMark(mark) : mark)),
+      )
     : migrated
 }
 

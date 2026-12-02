@@ -416,6 +416,16 @@ test('a saved session’s plural mark types, 2.x and 1.24, lift to the singular,
   expect(checkedFigure(lifted, [{}])).toEqual(lifted)
 })
 
+test('a filter mark’s 2.x legend.missingLabel lifts to legend.invalid', () => {
+  const mark = (legend: object) => ({
+    filter: [{ field: 'plddt', lt: 50 }],
+    encoding: { color: { field: 'plddt', legend } },
+  })
+  expect(
+    checkedStoredFigure({ marks: [mark({ missingLabel: 'none' })] }, [{}]),
+  ).toEqual({ marks: [mark({ invalid: 'none' })] })
+})
+
 const MARK_DEFS = [
   { site: 'A:1', mark: { type: 'sphere' } },
   {
