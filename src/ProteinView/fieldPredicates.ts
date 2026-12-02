@@ -180,7 +180,24 @@ function predicateProblems(
       ? [
           `${where} selects nothing: valid: false passes only a missing value, which no other test passes`,
         ]
-      : []
+      : equalAndOneOfProblems(where, tests)
+}
+
+/** The host's equal-and-oneof: both must pass, so the pair is redundant or
+ * admits nothing. */
+function equalAndOneOfProblems(
+  where: string,
+  { equal, oneOf }: Record<string, unknown>,
+) {
+  return equal === undefined || !Array.isArray(oneOf)
+    ? []
+    : oneOf.includes(equal)
+      ? [
+          `${where}.oneOf is refused beside equal ${JSON.stringify(equal)}, which it lists: both must pass, so the oneOf adds nothing; write equal alone`,
+        ]
+      : [
+          `${where} selects nothing: equal ${JSON.stringify(equal)} and a oneOf not listing it must both pass, so no value does; write one of them`,
+        ]
 }
 
 /** What is wrong with a list of predicates, one line each; empty when

@@ -83,6 +83,14 @@ test.each([
     'filter[0] selects nothing: its bounds run from 200 to 100',
     [{ field: 'residue', gte: 200, lte: 100 }],
   ],
+  [
+    'filter[0] selects nothing: equal "C" and a oneOf not listing it must both pass, so no value does; write one of them',
+    [{ field: 'chain', equal: 'C', oneOf: ['A', 'B'] }],
+  ],
+  [
+    'filter[0].oneOf is refused beside equal 12, which it lists: both must pass, so the oneOf adds nothing; write equal alone',
+    [{ field: 'residue', equal: 12, oneOf: [12, 13] }],
+  ],
 ])('%s', (problem, filter) => {
   expect(filterProblems(filter)).toEqual([problem])
 })

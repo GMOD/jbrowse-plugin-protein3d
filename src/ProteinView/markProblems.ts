@@ -1,7 +1,12 @@
 import { liftedLegend } from './color/liftColor'
 import { isColorField } from './color/presets'
 import { settingRefusals } from './color/setting'
-import { MAX_THICKNESS, isMarkColor, isThickness } from './markEncoding'
+import {
+  MAX_THICKNESS,
+  encodedColor,
+  isMarkColor,
+  isThickness,
+} from './markEncoding'
 import {
   drawnChains,
   filterProblems,
@@ -295,17 +300,20 @@ function drawsWhole(structure: DrawnBy | undefined, chain: string) {
 }
 
 /**
- * How a check reads the marks: `coverChecked` refuses a cartoon over a chain
- * the structure already draws whole, and `columns` and `valued` are the
- * view's lookup columns a mark's filter reads, unknown before the view lifts
- * its color, when a name that is no field of the view reads as a column.
+ * How a check reads the marks: `freshlyWritten`, unset only where a saved
+ * session or `setColor` reads the view's marks again, refuses what a saved
+ * session draws as 2.x did: a cartoon over a chain the structure already
+ * draws whole, and an `encoding.color.name` naming two colors. `columns` and
+ * `valued` are the view's lookup columns a mark's filter reads, unknown before
+ * the view lifts its color, when a name that is no field of the view reads as
+ * a column.
  * `liftsPlural` reads a 2.x `spheres` or `sticks` as the singular type, as a
  * saved session and a launch do; `applyFigure` refuses one by name. `drops`
  * names the entries a saved session or a launch leaves out, which are checked
  * for nothing, so every problem names a mark by the index it was written at.
  */
 export interface MarkReading {
-  coverChecked?: boolean
+  freshlyWritten?: boolean
   columns?: readonly string[]
   valued?: Readonly<Record<string, string>>
   liftsPlural?: boolean
@@ -352,7 +360,7 @@ export function markProblems(
   structures: readonly DrawnBy[],
   reading: MarkReading = {},
 ): string[] {
-  const { coverChecked = true } = reading
+  const { freshlyWritten = true } = reading
   if (marks === undefined) {
     return []
   }
@@ -396,7 +404,7 @@ export function markProblems(
               `${where}.legend is now encoding.color.name, the text for the key, such as { value: '#d62728', name: 'active site' }, not ${JSON.stringify(mark.legend)}`,
             ]),
       ...encodingProblems(where, mark, 'size', reading.columns),
-      ...(coverChecked &&
+      ...(freshlyWritten &&
       mark.filter === undefined &&
       mark.mark === 'cartoon' &&
       site?.kind === 'chain' &&
@@ -900,6 +908,48 @@ export const FIGURE_KEYS = [
 
 const FIGURE_KEY_SET: ReadonlySet<string> = new Set(FIGURE_KEYS)
 
+function keyEntryOf(entry: unknown) {
+  const color =
+    isRecord(entry) && isRecord(entry.encoding)
+      ? entry.encoding.color
+      : undefined
+  return isRecord(color) &&
+    typeof color.name === 'string' &&
+    color.field === undefined
+    ? {
+        name: color.name,
+        color: encodedColor(
+          {
+            color: {
+              value: typeof color.value === 'string' ? color.value : undefined,
+            },
+          },
+          DEFAULT_MARK_COLOR,
+        ),
+      }
+    : undefined
+}
+
+/**
+ * The host's name-two-colors: marks whose constant colors share a written
+ * `name` in different colors, which the key's one entry shows in the first's.
+ */
+function nameClashProblems(marks: unknown) {
+  const first = new Map<string, { mark: number; color: string }>()
+  return (Array.isArray(marks) ? marks : []).flatMap((entry, i) => {
+    const own = keyEntryOf(entry)
+    const earlier = own && first.get(own.name)
+    if (own && !earlier) {
+      first.set(own.name, { mark: i, color: own.color })
+    }
+    return own && earlier && earlier.color !== own.color
+      ? [
+          `marks[${i}].encoding.color.name ${JSON.stringify(own.name)} also names the color of marks[${earlier.mark}], and the key draws one entry, in that mark's color; give each color a name of its own`,
+        ]
+      : []
+  })
+}
+
 /**
  * The figure properties migrated from the 1.24 spelling of `marks` and
  * `distances`, then refused with every problem found in any of them.
@@ -925,6 +975,9 @@ export function checkedFigure<T extends Record<string, unknown>>(
   }
   const problems = [
     ...markProblems(marks, structures, reading),
+    ...(reading.freshlyWritten === false
+      ? []
+      : nameClashProblems(snapshot.marks)),
     ...distanceProblems(distances, structures, reading.drops),
     ...cameraProblems(migrated.camera),
     ...surfaceProblems(snapshot.surface),
@@ -1113,7 +1166,7 @@ export function checkedStoredFigure<T extends Record<string, unknown>>(
     structures,
     {
       ...reading,
-      coverChecked: false,
+      freshlyWritten: false,
       liftsPlural: true,
       drops: entry =>
         drawsNothing(entry) || pastStructures(entry, structures.length),

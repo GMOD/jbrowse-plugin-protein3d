@@ -33,7 +33,6 @@ test('FILTER equal PASS keeps a passing record and drops a failing or unfiltered
   expect(passesFeatureFilter(record(undefined), pass)).toBe(false)
 })
 
-// The host ORs equal and oneOf in one predicate, and is being fixed to match
 test('every operator of one predicate must pass, equal beside oneOf included', () => {
   const both = { field: 'chain', equal: 'A', oneOf: ['A', 'B'] }
   expect(passesPredicate('A', both)).toBe(true)

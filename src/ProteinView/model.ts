@@ -576,7 +576,7 @@ function stateModelFactory() {
             ),
           ),
           ...markProblems(self.marks, self.structures, {
-            coverChecked: false,
+            freshlyWritten: false,
             columns,
             valued,
           }),

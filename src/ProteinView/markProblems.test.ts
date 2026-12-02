@@ -426,6 +426,28 @@ test('a filter mark’s 2.x legend.missingLabel lifts to legend.invalid', () => 
   ).toEqual({ marks: [mark({ invalid: 'none' })] })
 })
 
+test('a name keying two colors is refused where it is written, and a saved session draws it in the first’s color', () => {
+  const named = (site: string, value: string) => ({
+    site,
+    encoding: { color: { value, name: 'active site' } },
+  })
+  const marks = [named('A:1', '#d62728'), named('A:2', '#2e9e6b')]
+  expect(() => checkedFigure({ marks }, [{}])).toThrow(
+    `marks[1].encoding.color.name "active site" also names the color of marks[0], and the key draws one entry, in that mark's color; give each color a name of its own`,
+  )
+  expect(checkedStoredFigure({ marks }, [{}])).toEqual({ marks })
+  const alike = [named('A:1', 'red'), named('A:2', '#FF0000')]
+  expect(checkedFigure({ marks: alike }, [{}])).toEqual({ marks: alike })
+})
+
+test('2.x marks sharing a legend in two colors draw as 2.x drew them, on every input', () => {
+  const marks = [
+    { site: 'A:1', legend: 'site', encoding: { color: { value: '#d62728' } } },
+    { site: 'A:2', legend: 'site', encoding: { color: { value: '#2e9e6b' } } },
+  ]
+  expect(checkedFigure({ marks }, [{}]).marks).toHaveLength(2)
+})
+
 const MARK_DEFS = [
   { site: 'A:1', mark: { type: 'sphere' } },
   {
