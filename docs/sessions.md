@@ -480,49 +480,30 @@ grey.
 ## Upgrading from 2.x
 
 A 2.x session or launch link opens and draws as before: the view lifts each
-retired spelling when it reads a session, a launch or an `applyFigure` call, and
-a session saved afterwards holds the new spelling, which 2.x does not read.
+retired spelling when it reads a saved session, a launch, `addStructure` or
+`applyFigure`, and a session saved afterwards holds the 3.0 spelling, which 2.x
+does not read. "Every input" means all four that take the member.
 
-- `chains: ["A"]` on a structure becomes
-  `filter: [{ "field": "chain", "oneOf": ["A"] }, ...]`, the predicate in front
-  of the structure's own filter. A launch may still write `chains`; the view
-  stores the predicate. An empty `chains` draws every chain, as it did, and
-  lifts to nothing. `chains` that is not a list of chain ids is refused by name.
-  A saved session whose `chain` predicate draws a chain whole still draws a
-  `cartoon` mark of that chain over it, as 2.x did; a launch or `applyFigure`
-  refuses that mark, as 2.x refused it beside `chains`.
-- `silhouettes` and `occlusion` are stored as parts, `{ "show": true }` or
-  `{ "show": false }`. The 2.x booleans stay as shorthand on every input, a
-  saved session, a launch and `applyFigure`, so every figure link opens as it
-  did; a script that reads `view.silhouettes` gets the part.
-- Mark types are singular, as the host's and Vega-Lite's are: `spheres` becomes
-  `sphere` and `sticks` becomes `stick`, 1.24's `style` included. A saved
-  session and a launch lift them; `applyFigure` refuses a plural by name with
-  the singular.
-- A mark's `label` becomes a text mark, and `mark: "none"` leaves the spelling:
-  - `{ "site": "A:*", "mark": "none", "label": "VHL" }` becomes
-    `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`
-    in its place, keeping its color, its key entry and `structure`. A size on
-    it, which 2.x read on no `none` mark, is dropped.
-  - A `sphere`, `stick` or `cartoon` mark with a `label` keeps its place without
-    it, and a text mark at the same site and structure, in the same color, joins
-    the end of `marks`, so every mark keeps the index a problem names it by. The
-    key entry stays on the geometry mark alone.
-  - A label on a mark with a `filter` is refused by name: text on each residue a
-    filter passes needs `encoding.text.field`, which the view does not read yet.
-- A mark's string `legend` becomes its constant color's `name`:
-  `{ "site": "A:57", "legend": "active site", "encoding": { "color": { "value": "#d62728" } } }`
-  becomes
-  `{ "site": "A:57", "encoding": { "color": { "value": "#d62728", "name": "active site" } } }`,
-  and a mark that named no color takes the default orange it drew in. Marks that
-  shared a legend share one entry still. Every input lifts it: a saved session,
-  a launch and `applyFigure`. A `legend` beside a field color, which its own
-  `legend` keys, is refused.
-  - A `none` mark with no label drew nothing: a saved session drops it, a launch
-    drops it with a warning, and `applyFigure` refuses it by name.
-  - A `label` beside a `text` mark, or one that is not text, is refused by name
-    with the text mark's spelling.
-- A structure's `hidden: true` becomes `show: false`, as `surface.show` is. A
-  saved session, a launch and `addStructure` lift it, and a saved session writes
-  `show` only when it is `false`. `view.report` and `structure.report` carry
-  `show` in place of `hidden`, and the action is `setShow`.
+| 2.x                                                                                              | 3.0                                                                                                                                                                                                     | On input                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A structure's `chains: ["A"]`                                                                    | `filter: [{ "field": "chain", "oneOf": ["A"] }, ...]`, the predicate in front of the structure's own filter                                                                                             | Lifted on every input; `chains: []` lifts to nothing and draws every chain, as it did; `chains` that is not a list of chain ids is refused by name |
+| A structure's `hidden: true`                                                                     | `show: false`, as `surface.show` is; a saved session writes `show` only when it is `false`                                                                                                              | Lifted on every input; `show` wins where both are written                                                                                          |
+| `structure.setHidden(true)`, and `hidden` in `view.report` and `structure.report`                | `structure.setShow(false)`, and `show` in both reports                                                                                                                                                  | Renamed: a script calling `setHidden` or reading `hidden` must change                                                                              |
+| `{ "site": "A:*", "mark": "none", "label": "VHL" }`                                              | `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }` in its place, keeping its color, key entry and `structure`; a size on it, which 2.x read on no `none` mark, is dropped  | Lifted on every input                                                                                                                              |
+| A `sphere`, `stick` or `cartoon` mark with a `label`                                             | The mark without it, and a text mark at the same site and structure, in its color, at the end of `marks`, so every mark keeps the index a problem names it by; the key entry stays on the geometry mark | Lifted on every input; a label on a mark with a `filter`, beside a `text` mark, or one that is not text, is refused by name                        |
+| `mark: "none"` with no label, which drew nothing                                                 | Nothing                                                                                                                                                                                                 | A saved session drops it, a launch drops it with a warning, `applyFigure` refuses it by name                                                       |
+| `mark: "spheres"`, `"sticks"` (1.24's `style` included)                                          | `mark: "sphere"`, `"stick"`, as the host's and Vega-Lite's are                                                                                                                                          | Lifted from a saved session and a launch; `applyFigure` refuses a plural by name with the singular                                                 |
+| A mark's `legend: "active site"`                                                                 | `encoding.color: { "value": "#d62728", "name": "active site" }`, the default orange where the mark named no color; marks sharing a name share one key entry                                             | Lifted on every input; a `legend` beside a field color, which its own `legend` keys, is refused                                                    |
+| `silhouettes: true`, `occlusion: false`                                                          | `{ "show": true }`, `{ "show": false }`, parts as `surface` is; `view.silhouettes` reads the part                                                                                                       | The booleans stay shorthand on every input; the view stores the part                                                                               |
+| No shorthand: `size`, `strokeWidth` and `surface.encoding.opacity` took `{ "value": 0.5 }` alone | A bare number, `"size": 0.5`, is shorthand for `{ "value": 0.5 }`, the host's shorthand; the view stores the object                                                                                     | Read on every input; a bare color string stays refused, since the host reads a bare string as a field                                              |
+| `mark` took the type's name alone                                                                | The host's mark definition, `mark: { "type": "sphere" }`, also reads; the view stores the bare type                                                                                                     | Read on every input; a definition with a member other than `type`, or no `type`, is refused by name                                                |
+| A residue `moleculeType` could not tell drew in the unkeyed no-value grey                        | It reads `unknown` and paints in the key's `Unknown` color                                                                                                                                              | Nothing to lift: the picture changes                                                                                                               |
+| A `size` or `strokeWidth` above 3 drew without comment                                           | It draws the same, and the banner and `view.report`'s notices add a line saying it is a multiple of the default thickness, not px as a host display's is                                                | Nothing to lift                                                                                                                                    |
+| A cartoon mark of a chain the structure's `chain` predicate draws whole                          | Unchanged in a saved session, which draws it as 2.x did                                                                                                                                                 | A launch or `applyFigure` refuses it, as 2.x refused it beside `chains`                                                                            |
+
+What 3.0 adds reads alongside the 2.x spelling: the residue table a structure's
+`filter`, a filter mark and the color share (`residue`, `position`, the
+residue's own properties, `exon` and the lookup columns), text marks and marks
+with a `filter`. A filter or a mark reads a per-atom field such as `bFactor` at
+the residue's trace atom, the CA a cartoon colors the residue by, so a filter
+and the color agree.
