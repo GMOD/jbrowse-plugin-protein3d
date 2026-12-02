@@ -428,7 +428,7 @@ test("a mark's size above 0 and at most 10 passes, and any other is named", () =
         sized(Infinity),
         sized(NaN),
         sized(null),
-        { site: 'A:1', encoding: { size: 0.5 } },
+        { site: 'A:1', encoding: { size: 'big' } },
         { site: 'A:1', encoding: { size: { value: 0.5, factor: 2 } } },
       ],
       [{}],
@@ -441,7 +441,7 @@ test("a mark's size above 0 and at most 10 passes, and any other is named", () =
     refusal(6, 'Infinity'),
     refusal(7, 'NaN'),
     refusal(8, 'null'),
-    'marks[9].encoding.size is an object such as { value: 0.5 }',
+    'marks[9].encoding.size is a number such as 0.5, or { value: 0.5 }, not "big"',
     'marks[10].encoding.size.factor is not a member of a size, which takes a value',
   ])
 })
@@ -522,6 +522,41 @@ test('a 1.x opacity out of range is reported under the path the user wrote', () 
   )
 })
 
+test('a bare number is the host’s shorthand for a value, stored as the object it stands for', () => {
+  const figure = checkedFigure(
+    {
+      surface: { encoding: { opacity: 0.3 } },
+      marks: [{ site: 'A:1', encoding: { size: 0.5 } }],
+      distances: [{ a: 'A:1', b: 'A:2', encoding: { strokeWidth: 2 } }],
+    },
+    [{}],
+  )
+  expect(figure).toEqual({
+    surface: { encoding: { opacity: { value: 0.3 } } },
+    marks: [{ site: 'A:1', encoding: { size: { value: 0.5 } } }],
+    distances: [
+      { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 2 } } },
+    ],
+  })
+  expect(checkedFigure(figure, [{}])).toEqual(figure)
+  expect(
+    readableLayers('marks', [{ site: 'A:1', encoding: { size: 2 } }]),
+  ).toEqual({
+    readable: [{ site: 'A:1', encoding: { size: { value: 2 } } }],
+    dropped: [],
+  })
+  expect(() =>
+    checkedFigure({ surface: { encoding: { opacity: 2 } } }, []),
+  ).toThrow('surface.encoding.opacity.value is a number from 0 to 1, not 2')
+  // a bare string is the host's shorthand for a field, not a constant
+  expect(() =>
+    checkedFigure(
+      { marks: [{ site: 'A:1', encoding: { color: '#d62728' } }] },
+      [{}],
+    ),
+  ).toThrow("marks[0].encoding.color is an object such as { value: '#2e9e6b' }")
+})
+
 test('a surface, its encoding and its opacity are objects, not lists', () => {
   expect(surfaceProblems([])).toEqual([
     'surface is an object such as { encoding: { opacity: { value: 0.5 } } }',
@@ -530,7 +565,7 @@ test('a surface, its encoding and its opacity are objects, not lists', () => {
     'surface.encoding is an object such as { opacity: { value: 0.5 } }',
   ])
   expect(surfaceProblems({ encoding: { opacity: [] } })).toEqual([
-    'surface.encoding.opacity is an object such as { value: 0.5 }',
+    'surface.encoding.opacity is a number such as 0.5, or { value: 0.5 }',
   ])
 })
 

@@ -220,12 +220,14 @@ structure as a figure without a serialized transcript:
 - `surface`: a translucent molecular surface over each polymer, colored as the
   cartoon is; `encoding.opacity.value` is 0 to 1 and defaults to 0.45, the way a
   host display writes a part's constant, as in
-  `indels: { encoding: { opacity: { value: 0 } } }`. A 1.x `{ "opacity": 0.55 }`
-  still loads and becomes that, but not beside an `encoding`, where `opacity` is
-  refused like any member the surface does not read, by name; a 1.x opacity
-  outside 0 to 1 is reported as `surface.opacity`. `show: false` draws no
-  surface and keeps the settings beside it, as a host display turns off a part:
-  `applyFigure` sets `surface` whole, so
+  `indels: { encoding: { opacity: { value: 0 } } }`. A bare number,
+  `"opacity": 0.55`, is the host's shorthand for that value, and the view stores
+  the object. A 1.x `{ "opacity": 0.55 }` still loads and becomes that, but not
+  beside an `encoding`, where `opacity` is refused like any member the surface
+  does not read, by name; a 1.x opacity outside 0 to 1 is reported as
+  `surface.opacity`. `show: false` draws no surface and keeps the settings
+  beside it, as a host display turns off a part: `applyFigure` sets `surface`
+  whole, so
   `{ surface: { show: false, encoding: { opacity: { value: 0.3 } } } }` keeps
   the opacity for when it is shown again. Leaving `surface` unset draws none
   too.
@@ -298,16 +300,18 @@ structure as a figure without a serialized transcript:
     without `size` does, and 0.5 draws it half as thick, such as a residue small
     enough for the cartoon behind it to show. On a `text` mark it scales the
     text the same way.
-  - The value is a number above 0 and at most 10. Another value, or a member of
-    `size` other than `value`, is refused by name. A mark reads `color`, `size`
-    and, on a text mark, `text`, so `strokeWidth`, `opacity` or any other
-    channel is refused by name.
+  - The value is a number above 0 and at most 10, and a bare number,
+    `"size": 0.5`, is the host's shorthand for it, stored as `{ value }`. A bare
+    color string is not: the host reads a bare string as a field. Another value,
+    or a member of `size` other than `value`, is refused by name. A mark reads
+    `color`, `size` and, on a text mark, `text`, so `strokeWidth`, `opacity` or
+    any other channel is refused by name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same
     unitless multiple as a mark's `size`, not px as a host display's
-    `strokeWidth` is, checked the same way. A distance reads `color` and
-    `strokeWidth` alone, so `size` is refused.
+    `strokeWidth` is, checked the same way, bare-number shorthand included. A
+    distance reads `color` and `strokeWidth` alone, so `size` is refused.
 
 `applyFigure` refuses, by name, a mark or distance encoding the view does not
 read: a channel or color member it does not take, a size or strokeWidth out of

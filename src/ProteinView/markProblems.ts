@@ -33,7 +33,9 @@ function thicknessProblems(
 ) {
   const path = `${where}.encoding.${name}`
   return !isRecord(channel)
-    ? [`${path} is an object such as { value: 0.5 }`]
+    ? [
+        `${path} is a number such as 0.5, or { value: 0.5 }, not ${shown(channel)}`,
+      ]
     : [
         ...unreadMembers(
           channel,
@@ -124,7 +126,7 @@ function channelProblems(
         : colorProblems(where, color)),
     ...(encoding[thickness] === undefined
       ? []
-      : thicknessProblems(where, thickness, encoding[thickness])),
+      : thicknessProblems(where, thickness, valueChannel(encoding[thickness]))),
   ]
 }
 
@@ -374,11 +376,39 @@ function joinsEncoding(encoding: unknown) {
  * that has no color of its own; any other entry as it is, so a `color` beside
  * an encoding color is refused.
  */
+/**
+ * A channel written in the host's shorthand, a bare number, as the
+ * `{ value }` it stands for. A bare string is the host's shorthand for a
+ * field, which a constant does not take, so it stays for the check to refuse.
+ */
+function valueChannel(channel: unknown) {
+  return typeof channel === 'number' ? { value: channel } : channel
+}
+
+function withValueChannels(encoding: unknown, channels: readonly string[]) {
+  return isRecord(encoding) &&
+    channels.some(channel => typeof encoding[channel] === 'number')
+    ? Object.fromEntries(
+        Object.entries(encoding).map(([key, channel]) => [
+          key,
+          channels.includes(key) ? valueChannel(channel) : channel,
+        ]),
+      )
+    : encoding
+}
+
 function migratedLayer(entry: unknown) {
   if (!isRecord(entry)) {
     return entry
   }
-  const { style, color, ...rest } = entry
+  const { style, color, ...given } = entry
+  const rest =
+    given.encoding === undefined
+      ? given
+      : {
+          ...given,
+          encoding: withValueChannels(given.encoding, ['size', 'strokeWidth']),
+        }
   return {
     ...rest,
     ...(rest.mark === undefined && style !== undefined ? { mark: style } : {}),
@@ -566,9 +596,14 @@ function legacyOpacity(surface: unknown) {
  */
 export function liftSurface(surface: unknown) {
   const legacy = legacyOpacity(surface)
+  const encoding = isRecord(surface)
+    ? withValueChannels(surface.encoding, ['opacity'])
+    : undefined
   return legacy
     ? { ...legacy.others, encoding: { opacity: { value: legacy.opacity } } }
-    : surface
+    : isRecord(surface) && encoding !== surface.encoding
+      ? { ...surface, encoding }
+      : surface
 }
 
 function unreadMembers(
@@ -590,7 +625,7 @@ function opacityValueProblems(value: unknown, where: string) {
 
 function opacityProblems(opacity: unknown) {
   return !isRecord(opacity)
-    ? ['surface.encoding.opacity is an object such as { value: 0.5 }']
+    ? ['surface.encoding.opacity is a number such as 0.5, or { value: 0.5 }']
     : [
         ...unreadMembers(
           opacity,
@@ -656,7 +691,10 @@ export function surfaceProblems(surface: unknown): string[] {
             ...opacityValueProblems(legacy.opacity, 'surface.opacity'),
             ...liftedSurfaceProblems(legacy.others),
           ]
-        : liftedSurfaceProblems(surface)
+        : liftedSurfaceProblems({
+            ...surface,
+            encoding: withValueChannels(surface.encoding, ['opacity']),
+          })
 }
 
 /** A part of the figure the view draws or not, spelled as a host display's
@@ -780,7 +818,7 @@ function storedThickness(
   encoding: Record<string, unknown>,
   thickness: 'size' | 'strokeWidth',
 ) {
-  const channel = encoding[thickness]
+  const channel = valueChannel(encoding[thickness])
   return isRecord(channel) && isThickness(channel.value)
     ? { [thickness]: { value: channel.value } }
     : {}
