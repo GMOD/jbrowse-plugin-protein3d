@@ -1232,14 +1232,13 @@ test('a 2.x session’s labelled marks load as text marks and save that way', ()
 
 test('applyFigure refuses a 2.x plural mark type by name, with the singular one', () => {
   const view = makeView()
+  const plural = [
+    { site: 'A:1', mark: 'spheres' },
+    { site: 'A:2', mark: 'sticks' },
+  ]
   expect(() => {
-    view.applyFigure({
-      // @ts-expect-error the 2.x spelling, which the type no longer has
-      marks: [
-        { site: 'A:1', mark: 'spheres' },
-        { site: 'A:2', mark: 'sticks' },
-      ],
-    })
+    // @ts-expect-error the 2.x spelling, which the type no longer has
+    view.applyFigure({ marks: plural })
   }).toThrow(
     'marks[0].mark is now "sphere", not "spheres": a mark type is singular, as the host\'s are; marks[1].mark is now "stick", not "sticks": a mark type is singular, as the host\'s are',
   )
