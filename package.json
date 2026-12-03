@@ -43,7 +43,12 @@
     "version": "node scripts/sync-version.mjs && git-cliff --tag v$npm_package_version --unreleased --prepend CHANGELOG.md && git add src/version.ts CHANGELOG.md",
     "postversion": "git push --follow-tags",
     "lint:eslint": "eslint src --report-unused-disable-directives --max-warnings 0",
-    "typecheck": "tsrs --noEmit -p tsconfig.test.json && tsrs --noEmit -p harness/tsconfig.json"
+    "typecheck": "tsrs --noEmit -p tsconfig.test.json && tsrs --noEmit -p harness/tsconfig.json && tsrs --noEmit -p scripts/tsconfig.json",
+    "schema": "node --experimental-strip-types scripts/generateSchema.ts",
+    "schema:check": "node --experimental-strip-types scripts/generateSchema.ts --check",
+    "schema:manifest": "node ${JBROWSE_COMPONENTS:-$HOME/src/jbrowse-components}/scripts/generateConfigManifest.ts --plugin dist/jbrowse-plugin-protein3d.esm.js --out schema/jbrowse-plugin-protein3d.manifest.json && oxfmt schema/jbrowse-plugin-protein3d.manifest.json",
+    "statedocs": "node --experimental-strip-types scripts/statedocs/generateStateModelDocs.ts",
+    "statedocs:check": "node --experimental-strip-types scripts/statedocs/generateStateModelDocs.ts --check"
   },
   "dependencies": {
     "@gmod/tabix": "^3.13.1",

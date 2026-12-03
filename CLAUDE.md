@@ -3,6 +3,21 @@
 Opens a Mol\* protein view from a genomic feature. Rationale, measurements and
 runbooks: `agent-docs/reference/`.
 
+## Writing a session or a config
+
+- **Read `schema/*.md` before writing a ProteinView session, a session-spec
+  launch or a config.json.** `ProteinView.md` lists each snapshot member with
+  its type and default, `ProteinViewSpec.md` the input forms a hand-written
+  session may use, and `ProteinViewLaunch.md` the `spec-` launch arguments; the
+  `.schema.json` beside each validates one. `docs/models/` holds the state-model
+  reference. `pnpm schema` and `pnpm statedocs` regenerate them after a model
+  member or its doc comment changes, and CI fails on a stale file.
+- **Check a config.json with
+  `jbrowse validate config.json --plugin-manifest schema/jbrowse-plugin-protein3d.manifest.json`.**
+  `pnpm schema:manifest` rewrites the manifest from `dist` after a build, with
+  jbrowse-components' generator (`JBROWSE_COMPONENTS`, default
+  `~/src/jbrowse-components`).
+
 ## Where a change goes
 
 - **Change a mapping rule in `p2s_mapper` (`~/src/gmod/p2s_mapper`)** and test

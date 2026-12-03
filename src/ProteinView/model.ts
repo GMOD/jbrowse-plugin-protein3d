@@ -230,7 +230,10 @@ function assemblyMenu(structures: JBrowsePluginProteinStructureModel[]) {
 }
 
 /**
- * #stateModel Protein3dViewPlugin
+ * #stateModel ProteinView
+ * A Mol* view of one or more structures, each mapped to a transcript, linked to
+ * a LinearGenomeView residue to codon
+ *
  * extends
  * - BaseViewModel
  */

@@ -26,5 +26,11 @@
     ],
     "newlinesBetween": true,
     "ignoreCase": false
-  }
+  },
+  "overrides": [
+    {
+      "files": ["docs/models/*.md"],
+      "options": { "embeddedLanguageFormatting": "off" }
+    }
+  ]
 }

@@ -1,0 +1,900 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProteinView launch",
+  "description": "A `ProteinView` entry of a JBrowse session spec (`session=spec-{\"views\":[...]}`), which the `LaunchView-ProteinView` extension point resolves: `gene`, `uniprotId`, `pdbId` and `transcriptId` become a structure url, a transcript feature and an alignment sequence before the view exists. docs/launching.md describes every argument.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "ProteinView"
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProteinStructureSpec"
+      }
+    },
+    "gene": {
+      "description": "a gene name, looked up in the assembly's text search index; alone it\nlaunches the gene's AlphaFold model beside a genome view on the gene",
+      "type": "string"
+    },
+    "datasetId": {
+      "description": "a dataset of the config's protein3d.datasets, whose structure listed under\n`transcriptId`, else `gene`, the launch opens",
+      "type": "string"
+    },
+    "transcriptId": {
+      "type": "string"
+    },
+    "variant": {
+      "description": "'chr17:7674220 C>T' or 'chr17:7674220', placed on the transcript",
+      "type": "string"
+    },
+    "connectedView": {
+      "$ref": "#/$defs/ConnectedViewSpec"
+    },
+    "sideBySide": {
+      "description": "place a connectedView this launch creates beside the protein view; unset,\nthe launch dialog's stored preference decides",
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "alignmentAlgorithm": {
+      "type": "string"
+    },
+    "encoding": {
+      "description": "the view's `encoding` (see ProteinViewSpec), checked on launch and lifted\nfrom a 3.0 `alignmentDomain` color"
+    },
+    "transform": {
+      "description": "the view's `transform` lookup steps (see ProteinViewSpec), checked on launch"
+    },
+    "color": {
+      "deprecated": true,
+      "description": "A 1.36 flat color: the view reads it into `encoding.color` and `transform` on load (src/ProteinView/color/liftColor.ts). Write `encoding`."
+    },
+    "colorScheme": {
+      "deprecated": true,
+      "description": "A 2.x scheme name: the view reads it into `encoding.color` on load (src/ProteinView/color/liftColor.ts). Write `encoding`."
+    },
+    "displayName": {
+      "type": "string"
+    },
+    "showControls": {
+      "type": "boolean"
+    },
+    "height": {
+      "type": "number"
+    },
+    "showHighlight": {
+      "type": "boolean"
+    },
+    "zoomToBaseLevel": {
+      "type": "boolean"
+    },
+    "autoScrollAlignment": {
+      "type": "boolean"
+    },
+    "camera": {
+      "$ref": "#/$defs/SavedCamera"
+    },
+    "surface": {
+      "$ref": "#/$defs/ProteinSurfaceInput"
+    },
+    "distances": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DistanceMeasurementInput"
+      }
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ResidueMarkInput"
+      }
+    },
+    "silhouettes": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/FigurePart"
+        }
+      ]
+    },
+    "occlusion": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/FigurePart"
+        }
+      ]
+    },
+    "showAlignment": {
+      "type": "boolean"
+    },
+    "showProteinTracks": {
+      "type": "boolean"
+    },
+    "compactTracks": {
+      "type": "boolean"
+    },
+    "trackHeight": {
+      "type": "number"
+    },
+    "showAllFeatureTracks": {
+      "type": "boolean"
+    },
+    "url": {
+      "type": "string"
+    },
+    "data": {
+      "type": "string"
+    },
+    "fileName": {
+      "type": "string"
+    },
+    "uniprotId": {
+      "type": "string"
+    },
+    "alphaFoldComplexId": {
+      "type": "string"
+    },
+    "pdbId": {
+      "type": "string"
+    },
+    "connectedViewId": {
+      "type": "string"
+    },
+    "feature": {
+      "$ref": "#/$defs/SimpleFeatureSerialized"
+    },
+    "userProvidedTranscriptSequence": {
+      "type": "string"
+    },
+    "initialSelection": {
+      "title": "ResidueRanges"
+    },
+    "initialResidues": {
+      "title": "ResidueRanges"
+    },
+    "initialTranscriptResidues": {
+      "title": "ResidueRanges"
+    },
+    "pairwiseAlignment": {
+      "title": "PairwiseAlignment"
+    },
+    "alignmentImported": {
+      "type": "boolean"
+    },
+    "mappedEntityId": {
+      "type": "string"
+    },
+    "show": {
+      "type": "boolean"
+    },
+    "assembly": {
+      "type": "string"
+    },
+    "chains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "filter": {
+      "$ref": "#/$defs/StructureFilter"
+    }
+  },
+  "additionalProperties": false,
+  "required": ["type"],
+  "$defs": {
+    "ColorChannel": {
+      "description": "The host's channel, with the key's name for the residues `scale.invalid`\ncolors: the scale gives their color and the legend their name.",
+      "type": "object",
+      "properties": {
+        "legend": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "descending": {
+              "description": "A threshold key's direction: its highest interval first.",
+              "type": "boolean"
+            },
+            "invalid": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "value": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "scale": {
+          "$ref": "#/$defs/ColorScaleSlots"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ColorScaleSlots": {
+      "description": "A channel's `scale` as written, Vega-Lite's scale object.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "array",
+          "items": {}
+        },
+        "range": {
+          "type": "array",
+          "items": {}
+        },
+        "names": {
+          "description": "The key's name for each `domain` value, each threshold interval, or a\nramp's two ends, `domainMin`'s then `domainMax`'s.",
+          "type": "array",
+          "items": {}
+        },
+        "scheme": {
+          "type": "string"
+        },
+        "reverse": {
+          "type": "boolean"
+        },
+        "domainMin": {
+          "type": "number"
+        },
+        "domainMax": {
+          "type": "number"
+        },
+        "domainMid": {
+          "type": "number"
+        },
+        "domainQuantile": {
+          "type": "number"
+        },
+        "unknown": {
+          "description": "The output for a value outside `domain`, d3's `ordinal.unknown`.",
+          "type": "string"
+        },
+        "invalid": {
+          "description": "The output for a missing value, Vega-Lite's `invalid`, on every scale a\nfield paints through.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectedViewSpec": {
+      "type": "object",
+      "properties": {
+        "loc": {
+          "type": "string"
+        },
+        "assembly": {
+          "type": "string"
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": {}
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DistanceMeasurementInput": {
+      "description": "A distance as written, a bare number `strokeWidth` included.",
+      "type": "object",
+      "properties": {
+        "encoding": {
+          "$ref": "#/$defs/LineEncodingInput"
+        },
+        "structure": {
+          "type": "number"
+        },
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        }
+      },
+      "required": ["a", "b"],
+      "additionalProperties": false
+    },
+    "FigurePart": {
+      "description": "A part of the figure the view draws or not, spelled as a host display's\npart is (`legend: { show }`) and as `surface` is: present and not\n`show: false` draws it.",
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FilterMarkInput": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/MarkDefInput"
+        },
+        "encoding": {
+          "type": "object",
+          "properties": {
+            "color": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ColorChannel"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["value"],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "size": {
+              "$ref": "#/$defs/ThicknessInput"
+            }
+          },
+          "additionalProperties": false
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilterPredicate"
+          }
+        },
+        "structure": {
+          "type": "number"
+        }
+      },
+      "required": ["filter"],
+      "additionalProperties": false
+    },
+    "FilterPredicate": {
+      "description": "One predicate over a structure's residues. Its field is one of the view's\nfields of the residue table or a lookup column of the view's `transform`.",
+      "type": "object",
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "equal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "lt": {
+          "type": "number"
+        },
+        "lte": {
+          "type": "number"
+        },
+        "gt": {
+          "type": "number"
+        },
+        "gte": {
+          "type": "number"
+        },
+        "range": {
+          "description": "`[low, high]`, both ends included",
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "oneOf": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          }
+        },
+        "valid": {
+          "description": "`false` passes exactly the values that are missing, `true` the rest",
+          "type": "boolean"
+        }
+      },
+      "required": ["field"],
+      "additionalProperties": false
+    },
+    "LineEncodingInput": {
+      "type": "object",
+      "properties": {
+        "strokeWidth": {
+          "$ref": "#/$defs/ThicknessInput"
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "MarkDefInput": {
+      "anyOf": [
+        {
+          "enum": ["sphere", "stick", "cartoon"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/MarkGeometry"
+            },
+            "atoms": {
+              "enum": ["sidechain", "all"]
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "MarkEncodingInput": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/ThicknessInput"
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "MarkGeometry": {
+      "enum": ["sphere", "stick", "cartoon"]
+    },
+    "MarkTypeInput_text": {
+      "description": "A mark type as written: the type, or the host's mark definition\n`{ type }`, whose bare string is the shorthand.",
+      "anyOf": [
+        {
+          "enum": ["text"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "text"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ProteinStructureSpec": {
+      "description": "One structure in a ProteinView, described declaratively. Every field maps\ndirectly onto a Structure model property, so a spec is exactly the snapshot\nMST hydrates — no imperative post-creation setup.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "uniprotId": {
+          "type": "string"
+        },
+        "alphaFoldComplexId": {
+          "type": "string"
+        },
+        "pdbId": {
+          "type": "string"
+        },
+        "connectedViewId": {
+          "type": "string"
+        },
+        "feature": {
+          "$ref": "#/$defs/SimpleFeatureSerialized"
+        },
+        "userProvidedTranscriptSequence": {
+          "type": "string"
+        },
+        "initialSelection": {
+          "title": "ResidueRanges"
+        },
+        "initialResidues": {
+          "title": "ResidueRanges"
+        },
+        "initialTranscriptResidues": {
+          "title": "ResidueRanges"
+        },
+        "pairwiseAlignment": {
+          "title": "PairwiseAlignment"
+        },
+        "alignmentImported": {
+          "type": "boolean"
+        },
+        "mappedEntityId": {
+          "type": "string"
+        },
+        "show": {
+          "type": "boolean"
+        },
+        "assembly": {
+          "type": "string"
+        },
+        "chains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filter": {
+          "$ref": "#/$defs/StructureFilter"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProteinSurfaceInput": {
+      "description": "A surface as written, a bare number opacity included.",
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean"
+        },
+        "encoding": {
+          "type": "object",
+          "properties": {
+            "opacity": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["value"],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "ResidueMarkInput": {
+      "description": "A mark as a launch or applyFigure takes it, with the 3.0 shorthands the\nview stores in their full spelling.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SiteMarkInput"
+        },
+        {
+          "$ref": "#/$defs/FilterMarkInput"
+        },
+        {
+          "$ref": "#/$defs/TextMarkInput"
+        }
+      ]
+    },
+    "SavedCamera": {
+      "description": "A camera a session or figure fixes, in the structure's own coordinates:\nwhere the eye sits, what it looks at and which way is up. `radius` clips\nthe scene to a slab that deep either side of the target, so a filament\nseen down its axis shows one rung; `mode` defaults to perspective.",
+      "type": "object",
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/Triple"
+        },
+        "target": {
+          "$ref": "#/$defs/Triple"
+        },
+        "up": {
+          "$ref": "#/$defs/Triple"
+        },
+        "radius": {
+          "type": "number"
+        },
+        "mode": {
+          "title": "Mode"
+        }
+      },
+      "required": ["position", "target", "up"],
+      "additionalProperties": false
+    },
+    "SimpleFeatureSerialized": {
+      "type": "object",
+      "properties": {
+        "uniqueId": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "refName": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "strand": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "mate": {
+          "type": "object",
+          "properties": {
+            "refName": {
+              "type": "string"
+            },
+            "start": {
+              "type": "number"
+            },
+            "end": {
+              "type": "number"
+            }
+          },
+          "required": ["refName", "start", "end"],
+          "additionalProperties": {}
+        },
+        "subfeatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SimpleFeatureSerializedNoId"
+          }
+        }
+      },
+      "required": ["uniqueId", "start", "end", "refName"],
+      "additionalProperties": {}
+    },
+    "SimpleFeatureSerializedNoId": {
+      "type": "object",
+      "properties": {
+        "parentId": {
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "refName": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "strand": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "uniqueId": {
+          "type": "string"
+        },
+        "mate": {
+          "type": "object",
+          "properties": {
+            "refName": {
+              "type": "string"
+            },
+            "start": {
+              "type": "number"
+            },
+            "end": {
+              "type": "number"
+            }
+          },
+          "required": ["refName", "start", "end"],
+          "additionalProperties": {}
+        },
+        "subfeatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SimpleFeatureSerializedNoId"
+          }
+        }
+      },
+      "required": ["start", "end", "refName"],
+      "additionalProperties": {}
+    },
+    "SiteMarkInput": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/MarkDefInput"
+        },
+        "encoding": {
+          "$ref": "#/$defs/MarkEncodingInput"
+        },
+        "structure": {
+          "type": "number"
+        },
+        "site": {
+          "type": "string"
+        }
+      },
+      "required": ["site"],
+      "additionalProperties": false
+    },
+    "StructureFilter": {
+      "description": "A structure's `filter`: the residues it draws are those every predicate\npasses.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FilterPredicate"
+      }
+    },
+    "TextEncodingInput": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/ThicknessInput"
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "TextMarkInput": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/MarkTypeInput_text"
+        },
+        "encoding": {
+          "$ref": "#/$defs/TextEncodingInput"
+        },
+        "structure": {
+          "type": "number"
+        },
+        "site": {
+          "type": "string"
+        }
+      },
+      "required": ["mark", "encoding", "site"],
+      "additionalProperties": false
+    },
+    "ThicknessChannel": {
+      "description": "A unitless multiple of a layer's default thickness, where the host's `size`\nand `strokeWidth` are px: 0.5 draws the layer half as thick.",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "ThicknessInput": {
+      "description": "A thickness as written: the channel, or a bare number, the host's\nshorthand for its value.",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ThicknessChannel"
+        }
+      ]
+    },
+    "Triple": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

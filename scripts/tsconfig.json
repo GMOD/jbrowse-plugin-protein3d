@@ -1,0 +1,13 @@
+{
+  // The TypeScript scripts Node runs directly: the schema and state-model doc
+  // generators.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["generateSchema.ts", "snapshotSchema.ts", "statedocs"],
+  "exclude": []
+}
