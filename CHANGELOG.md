@@ -1,3 +1,16 @@
+## [3.1.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.1.0...v3.1.1) (2026-12-03)
+
+### Bug Fixes
+
+- A mark stays quiet over an empty msa column only where that column is why it passes nothing, on every structure it draws nothing on, so a typo'd domain on a connected structure still raises its notice beside a structure with no alignment ([d84f204](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d84f20498dd6149d1fa2c58b3298cce6cbe818c4))
+- An msa step whose filter passes no feature is quiet only as a lifted kind layer, so a typo'd field names itself and the fields the alignment carries, and a session's own filter that matches nothing fails the mark reading it ([2cb0b6b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/2cb0b6b093461bcc0e4546c07f622d3ddbc85616))
+- Alignment features on no sequence the transcript's name matches are loud, naming both sides' sequence names, so an alias the assembly lacks no longer reads as an alignment with nothing on this gene ([4946ecc](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4946ecc9a33b799de2e480fdfca562c58c05b1f2))
+- The color menu keeps the steps a filter or mark reads, so a session's own alignmentSite column survives any color picked there, and the sites checkbox is disabled over it, saying why ([512c721](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/512c721a558f8a2404833338ff482c2ff2201c1b))
+
+### Tests
+
+- The unknown-field examples name a field the spell check does not read as a typo ([50bebb4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/50bebb4da6688fad01d52f04e347f4b6d9ebc701))
+
 ## [3.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.0.0...v3.1.0) (2026-12-03)
 
 ### Bug Fixes
