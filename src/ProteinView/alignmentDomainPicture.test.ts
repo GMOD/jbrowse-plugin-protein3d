@@ -7,6 +7,7 @@ import {
   StructureProperties as SP,
 } from 'molstar/lib/mol-model/structure'
 import { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
+import { PluginConfig } from 'molstar/lib/mol-plugin/config'
 import { StateSelection } from 'molstar/lib/mol-state'
 import { Color } from 'molstar/lib/mol-util/color'
 import { expect, test, vi } from 'vitest'
@@ -19,7 +20,10 @@ import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 
-const testSession = vi.hoisted(() => ({ views: [] as unknown[] }))
+const testSession = vi.hoisted(() => {
+  const views: unknown[] = []
+  return { views }
+})
 
 vi.mock('@jbrowse/core/util', async importActual => {
   const actual = await importActual<typeof JBrowseCoreUtil>()
@@ -201,9 +205,10 @@ const green = 'rgb(15, 110, 82)'
 const red = 'rgb(178, 24, 43)'
 const grey = 'rgb(204, 204, 204)'
 
-// what main (3.0.0) drew for this fixture: a backbone mark's colors, by
-// label_seq_id, the domain under every site and switch II over the domain
-const MAIN_BACKBONE: Record<string, string> = {
+// what main (3.0.0) drew for this fixture as a cartoon, by label_seq_id:
+// the domain under every site and switch II over the domain, grey outside
+// every domain. The ligands draw no cartoon.
+const MAIN_CARTOON: Record<string, string> = {
   A23: blue,
   A24: blue,
   A25: blue,
@@ -227,6 +232,17 @@ const MAIN_BACKBONE: Record<string, string> = {
   A117: grey,
   A154: grey,
   A155: grey,
+}
+
+// what main drew for this fixture as Mol*'s atomic-detail ball-and-stick:
+// the cartoon's colors, each site residue in its site's color, the ligands
+// grey
+const MAIN_BALL_AND_STICK: Record<string, string> = {
+  ...MAIN_CARTOON,
+  A26: red,
+  A109: red,
+  A110: green,
+  A113: green,
   C0: grey,
   D0: grey,
   E0: grey,
@@ -264,8 +280,7 @@ const MAIN_KEY = [
   },
 ]
 
-// the HBB example of docs/launching.md, as a 3.0 session stores it after the
-// lift
+// a 3.0 session colored by alignmentDomain, as it stores after the lift
 const LIFTED = {
   encoding: { color: { field: 'alignmentDomain' } },
   transform: [
@@ -289,51 +304,86 @@ const LIFTED = {
   ],
 }
 
-test.each([
+const CONTRACTS = [
   ['5.22.0', {}],
   ['5.23.0', { connectedMarks: CONTRACT_5_23_MARKS }],
-])(
-  "a 3.0 session colored by alignmentDomain draws main's picture against msaview %s",
-  async (_version, marks) => {
-    testSession.views = [
-      { id: 'lgv', type: 'LinearGenomeView', assemblyNames: ['hg19'] },
-      {
-        type: 'MsaView',
-        connectedViewId: 'lgv',
-        connectedDomains: CONTRACT_5_22,
-        ...marks,
-      },
-    ]
-    const { view } = Session.create({
-      view: {
-        type: 'ProteinView',
-        encoding: { color: { field: 'alignmentDomain' } },
-        structures: [
-          {
-            data: POCKET_MMCIF,
-            connectedViewId: 'lgv',
-            feature,
-            pairwiseAlignment: {
-              consensus: '|'.repeat(POCKET_SEQUENCE.length),
-              alns: [
-                { id: 'transcript', seq: POCKET_SEQUENCE },
-                { id: 'structure', seq: POCKET_SEQUENCE },
-              ],
-            },
+] as const
+
+// Mol*'s auto preset draws a chain this short in atomic detail; size
+// thresholds that read it as large draw its polymer as a cartoon instead
+const CARTOON_THRESHOLDS = {
+  ...Structure.DefaultSizeThresholds,
+  smallResidueCount: 1,
+  mediumResidueCount: 2,
+}
+
+async function drawSession(
+  connectedMarks: object,
+  thresholds: typeof Structure.DefaultSizeThresholds | undefined,
+  check: (
+    plugin: PluginContext,
+    view: ReturnType<typeof Session.create>['view'],
+  ) => void,
+) {
+  testSession.views = [
+    { id: 'lgv', type: 'LinearGenomeView', assemblyNames: ['hg19'] },
+    {
+      type: 'MsaView',
+      connectedViewId: 'lgv',
+      connectedDomains: CONTRACT_5_22,
+      ...connectedMarks,
+    },
+  ]
+  const { view } = Session.create({
+    view: {
+      type: 'ProteinView',
+      encoding: { color: { field: 'alignmentDomain' } },
+      structures: [
+        {
+          data: POCKET_MMCIF,
+          connectedViewId: 'lgv',
+          feature,
+          pairwiseAlignment: {
+            consensus: '|'.repeat(POCKET_SEQUENCE.length),
+            alns: [
+              { id: 'transcript', seq: POCKET_SEQUENCE },
+              { id: 'structure', seq: POCKET_SEQUENCE },
+            ],
           },
-        ],
-      },
+        },
+      ],
+    },
+  })
+  const { encoding, transform, marks } = getSnapshot(view)
+  expect({ encoding, transform, marks }).toEqual(LIFTED)
+  await withTemporaryMolstarPlugin(async plugin => {
+    if (thresholds) {
+      plugin.config.set(PluginConfig.Structure.SizeThresholds, thresholds)
+    }
+    registerColorThemes(plugin)
+    view.setMolstarPluginContext(plugin)
+    await vi.waitFor(() => {
+      expect(Object.keys(residueColors(plugin, true))).toHaveLength(4)
+      expect(view.colorKey?.kind).toBe('table')
     })
-    const { encoding, transform, marks: lifted } = getSnapshot(view)
-    expect({ encoding, transform, marks: lifted }).toEqual(LIFTED)
-    await withTemporaryMolstarPlugin(async plugin => {
-      registerColorThemes(plugin)
-      view.setMolstarPluginContext(plugin)
-      await vi.waitFor(() => {
-        expect(Object.keys(residueColors(plugin, true))).toHaveLength(4)
-        expect(view.colorKey?.kind).toBe('table')
-      })
-      expect(residueColors(plugin, false)).toEqual(MAIN_BACKBONE)
+    check(plugin, view)
+    view.setMolstarPluginContext(undefined)
+  })
+}
+
+function drawnTypes(plugin: PluginContext) {
+  return representationsOf(plugin, false).map(cell => ({
+    type: cell.transform.params?.type.name,
+    drawn: (cell.obj?.data.repr.renderObjects.length ?? 0) > 0,
+  }))
+}
+
+test.each(CONTRACTS)(
+  "a 3.0 session colored by alignmentDomain draws main's cartoon, side-chain sticks and key entries against msaview %s",
+  async (_version, connectedMarks) => {
+    await drawSession(connectedMarks, CARTOON_THRESHOLDS, (plugin, view) => {
+      expect(drawnTypes(plugin)).toEqual([{ type: 'cartoon', drawn: true }])
+      expect(residueColors(plugin, false)).toEqual(MAIN_CARTOON)
       expect(residueColors(plugin, true)).toEqual(
         Object.fromEntries(
           Object.entries(MAIN_STICKS).map(([k, { color }]) => [k, color]),
@@ -356,7 +406,24 @@ test.each([
         'Domains from the alignment',
         'Sites from the alignment',
       ])
-      view.setMolstarPluginContext(undefined)
+    })
+  },
+)
+
+test.each(CONTRACTS)(
+  "Mol*'s atomic-detail ball-and-stick takes the domain color at a site residue, where main took the site's, against msaview %s",
+  async (_version, connectedMarks) => {
+    await drawSession(connectedMarks, undefined, plugin => {
+      expect(drawnTypes(plugin)).toEqual([
+        { type: 'ball-and-stick', drawn: true },
+      ])
+      expect(residueColors(plugin, false)).toEqual({
+        ...MAIN_BALL_AND_STICK,
+        A26: blue,
+        A109: blue,
+        A110: blue,
+        A113: blue,
+      })
     })
   },
 )
