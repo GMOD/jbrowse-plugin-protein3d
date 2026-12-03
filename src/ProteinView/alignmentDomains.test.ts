@@ -382,6 +382,32 @@ test('says why a column stays empty, and waits for the alignment', () => {
   ).toEqual({ pending: false, message: 'no chain' })
 })
 
+test('reads the first connected alignment that shows domains, and no view after it', () => {
+  const reads: string[] = []
+  const view = (id: string, connectedDomains: unknown) => ({
+    type: 'MsaView',
+    connectedViewId: 'lgv',
+    get connectedDomains() {
+      reads.push(`${id} domains`)
+      return connectedDomains
+    },
+    get connectedMarks() {
+      reads.push(`${id} marks`)
+      return []
+    },
+  })
+  const { domains: read } = connectedAlignmentDomains(
+    [
+      view('empty', { features: [], color: domains.color }),
+      view('first', domains),
+      view('second', domains),
+    ],
+    'lgv',
+  )
+  expect(read?.features).toHaveLength(domains.features.length)
+  expect(reads).toEqual(['empty domains', 'first domains', 'first marks'])
+})
+
 test("a field of the alignment's marks reads through their colors, the accession through its one color object", () => {
   const read = connectedAlignmentDomains(
     [

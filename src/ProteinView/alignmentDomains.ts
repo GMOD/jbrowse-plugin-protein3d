@@ -205,6 +205,12 @@ interface MsaViewLike {
   connectedMarks?: unknown
 }
 
+function withMarkScales(view: MsaViewLike): ConnectedDomains | undefined {
+  const read = readConnectedDomains(view.connectedDomains)
+  const markScales = read ? readMarkScales(view.connectedMarks) : undefined
+  return read && markScales ? { ...read, markScales } : read
+}
+
 /**
  * The alignments connected to a genome view, and the domains of the first
  * that shows any
@@ -218,11 +224,10 @@ export function connectedAlignmentDomains(
         v => v.type === 'MsaView' && v.connectedViewId === connectedViewId,
       )
     : []
-  const [domains] = alignments.flatMap((view): ConnectedDomains[] => {
-    const read = readConnectedDomains(view.connectedDomains)
-    const markScales = readMarkScales(view.connectedMarks)
-    return read ? [markScales ? { ...read, markScales } : read] : []
-  })
+  let domains: ConnectedDomains | undefined
+  for (const view of alignments) {
+    domains ??= withMarkScales(view)
+  }
   return { alignments: alignments.length, domains }
 }
 
