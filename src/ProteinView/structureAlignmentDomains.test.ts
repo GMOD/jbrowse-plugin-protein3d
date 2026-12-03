@@ -234,7 +234,7 @@ test("a domain-only alignment draws no sites and says nothing about them, while 
   })
   expect(structure.markTable(ALIGNMENT_SITES_MARK)).toMatchObject({
     pending: false,
-    quiet: true,
+    quietFields: ['alignmentSite'],
   })
   expect(structure.markTable(ALIGNMENT_SITES_MARK).failure).toBeUndefined()
   const colored = structure.markTable({

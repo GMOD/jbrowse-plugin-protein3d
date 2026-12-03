@@ -290,9 +290,12 @@ takes.
   the filter, or none landing on the structure, the column is empty as a matter
   of course: a domain-only alignment has no sites. The view's color over it
   leaves the structure grey and the header row says which; a mark filtering or
-  colored by it draws nothing and raises no notice. A structure's own `filter`
-  on it fails closed and says why, as on any column, and a structure with no
-  transcript to place the features on says so wherever the column is read.
+  colored by it draws nothing and raises no notice. The notice stays when the
+  empty column is not the reason: when the rest of the mark's filter passes
+  nothing on a structure, or another structure the mark draws on passes nothing
+  with its column full. A structure's own `filter` on it fails closed and says
+  why, as on any column, and a structure with no transcript to place the
+  features on says so wherever the column is read.
 
 ### The `lookup` step: values in the session
 

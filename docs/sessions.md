@@ -306,8 +306,9 @@ structure as a figure without a serialized transcript:
     a notice above the view, naming the mark and the structure, and so does a
     filter no residue passes. An `msa` column the alignment leaves empty, such
     as its sites where it shows none, is no failure: the mark draws nothing and
-    says nothing. A `setColor` that drops a column a mark reads is refused, as
-    for a structure's filter.
+    says nothing, as long as the rest of its filter passes some residue on every
+    structure it draws on. A `setColor` that drops a column a mark reads is
+    refused, as for a structure's filter.
   - A filter mark's `encoding.color` takes `{ value, name }`, or the view
     color's own channel, `{ field, scale, legend }`, resolved as the view color
     is:
