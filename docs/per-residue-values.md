@@ -291,12 +291,18 @@ takes.
   quiet with no MSA view on the genome view or none showing domains, when a step
   filtered on `kind` `domain` or `site` alone, as the two above are, finds none
   of that kind (a domain-only alignment has no sites), and when the features
-  passing land on no residue of the structure.
+  passing lie on the transcript's sequence but miss its exons or land on no
+  residue of the structure.
 - It is loud, a notice naming the mark and the reason, when its step's filter
   tests a field no feature carries, naming the field and listing those the
   features carry (`accession`, `name`, `kind` and each of `fields`), when any
   other filter of the session's own passes no feature, and with no transcript to
   place the features on.
+- It is loud too when the features passing lie on no sequence the transcript's
+  name matches through the genome view's assembly: the notice names both sides'
+  sequence names. That is most often a spelling the assembly has no alias for,
+  such as `chr11` against `NC_000011.10`; an alignment of a gene on another
+  chromosome, connected to the same genome view, reads the same way.
 - A quiet column keeps a mark silent only where it is the reason: the notice
   stays when the rest of the mark's filter passes nothing on a structure, or
   another structure the mark draws on passes nothing with its column full.

@@ -360,7 +360,8 @@ function isKindLayer(filter: FeatureFilter) {
  * shows nothing, has none of the kind a lifted step reads, or shows nothing
  * the step passes on this structure leaves the column `quiet`: empty as a
  * matter of course, not a failure. A filter on a field no feature carries,
- * or a step of the session's own that passes no feature, is not quiet.
+ * a step of the session's own that passes no feature, or features on no
+ * sequence the transcript's name canonicalizes to, is not quiet.
  */
 export function msaColumnStatus({
   views,
@@ -396,6 +397,15 @@ export function msaColumnStatus({
     mapping && passing.length > 0
       ? placeOnTranscript(passing, mapping, naming)
       : []
+  const featureRefNames = [
+    ...new Set(passing.flatMap(f => f.regions.map(r => r.refName))),
+  ]
+  const transcriptRefName = mapping
+    ? naming.canonicalRefName(mapping.refName)
+    : undefined
+  const sharesRefName = featureRefNames.some(
+    r => naming.canonicalRefName(r) === transcriptRefName,
+  )
   const carried = carriedFields(domains?.features ?? [])
   const unknown = filter.find(p => !carried.includes(p.field))?.field
   const empty: EmptyColumn | undefined = !connectedViewId
@@ -419,13 +429,17 @@ export function msaColumnStatus({
                   message: `The connected alignment shows no feature where ${featureFilterLabel(filter)}`,
                   ...(isKindLayer(filter) ? { quiet } : {}),
                 }
-              : placed.length === 0
+              : placed.length === 0 && !sharesRefName
                 ? {
-                    message:
-                      "None of the alignment's domains fall on this transcript",
-                    quiet,
+                    message: `The alignment's features and this transcript share no sequence name: the features lie on ${featureRefNames.join(', ')}, the transcript on ${mapping.refName}`,
                   }
-                : undefined
+                : placed.length === 0
+                  ? {
+                      message:
+                        "None of the alignment's domains fall on this transcript",
+                      quiet,
+                    }
+                  : undefined
   const values =
     empty === undefined && entity && transcriptToStructure
       ? placeValues(

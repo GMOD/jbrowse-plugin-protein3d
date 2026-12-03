@@ -363,7 +363,7 @@ test('says why a column stays empty, and waits for the alignment', () => {
     'No transcript to place alignment domains on',
   )
   expect(status({ naming: literalNaming }).message).toBe(
-    "None of the alignment's domains fall on this transcript",
+    "The alignment's features and this transcript share no sequence name: the features lie on 11, 12, the transcript on chr11",
   )
   expect(
     status(
@@ -389,7 +389,27 @@ test('a column the alignment leaves empty is quiet; one with no transcript or no
   expect(status({ connectedViewId: 'other' }).quiet).toBe(true)
   expect(status({ views: views.slice(0, 1) }).quiet).toBe(true)
   expect(siteless([{ field: 'kind', equal: 'motif' }]).quiet).toBeUndefined()
-  expect(status({ naming: literalNaming }).quiet).toBe(true)
+  expect(status({ naming: literalNaming }).quiet).toBeUndefined()
+  expect(
+    status({
+      views: [
+        {
+          type: 'MsaView',
+          connectedViewId: 'lgv',
+          connectedDomains: {
+            ...domains,
+            features: domains.features.map(f => ({
+              ...f,
+              regions: [{ refName: '11', start: 300, end: 400 }],
+            })),
+          },
+        },
+      ],
+    }),
+  ).toMatchObject({
+    message: "None of the alignment's domains fall on this transcript",
+    quiet: true,
+  })
   expect(
     status({ transcriptToStructure: toStructure({ 99: 0 }) }),
   ).toMatchObject({ pending: false, quiet: true })
