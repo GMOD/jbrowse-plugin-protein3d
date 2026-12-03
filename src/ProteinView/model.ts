@@ -245,36 +245,48 @@ function stateModelFactory() {
       types.model({
         /**
          * #property
+         * id of the view, generated when a snapshot leaves it out
          */
         id: ElementId,
         /**
          * #property
+         * the view type
          */
         type: types.literal('ProteinView'),
         /**
          * #property
+         * the structures the view shows, each with the transcript feature it
+         * connects to and their pairwise alignment
          */
         structures: types.array(Structure),
 
         /**
          * #property
+         * show Mol*'s own controls in the 3D view
          */
         showControls: false,
         /**
          * #property
+         * height of the view, px
          */
         height: types.optional(types.number, 650),
 
         /**
          * #property
+         * shade the residues aligned to the connected transcript, in 3D and in
+         * the alignment panel
          */
         showHighlight: false,
         /**
          * #property
+         * a residue click zooms the connected genome view to the codon, where off
+         * it only centers the view there
          */
         zoomToBaseLevel: true,
         /**
          * #property
+         * scroll the alignment panel to the position hovered in the genome view
+         * or the structure
          */
         autoScrollAlignment: false,
         /**
@@ -338,10 +350,14 @@ function stateModelFactory() {
         occlusion: types.frozen<FigurePart | undefined>(),
         /**
          * #property
+         * show the alignment panel of transcript and structure sequences under
+         * the 3D view
          */
         showAlignment: true,
         /**
          * #property
+         * show the feature tracks under the alignment, such as UniProt's
+         * domains and sites
          */
         showProteinTracks: true,
         /**
@@ -369,6 +385,8 @@ function stateModelFactory() {
         alignmentStructureIndex: types.maybe(types.number),
         /**
          * #property
+         * the algorithm that aligns the connected transcript's protein to each
+         * structure's sequence
          */
         alignmentAlgorithm: types.optional(
           types.enumeration<AlignmentAlgorithm>(

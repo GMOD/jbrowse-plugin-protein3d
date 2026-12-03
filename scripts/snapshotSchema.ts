@@ -68,6 +68,7 @@ const EXPANDED_PACKAGES = [
 ]
 
 const defaultingCalls = new Set(['optional', 'stripDefault'])
+const modelCalls = new Set(['model', 'props'])
 
 function isUndefinedLike(type: ts.Type) {
   return (type.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Void)) !== 0
@@ -198,11 +199,12 @@ function resolvedDefault(
         ? checker.getAliasedSymbol(symbol)
         : symbol
     const declaration = target?.valueDeclaration
-    return declaration &&
-      ts.isVariableDeclaration(declaration) &&
-      declaration.initializer
-      ? resolvedDefault(declaration.initializer, checker)
-      : undefined
+    const initializer =
+      declaration &&
+      (ts.isVariableDeclaration(declaration) || ts.isParameter(declaration))
+        ? declaration.initializer
+        : undefined
+    return initializer ? resolvedDefault(initializer, checker) : undefined
   } else {
     return undefined
   }
@@ -224,6 +226,18 @@ function calleeName(call: ts.CallExpression) {
       : ''
 }
 
+// `name: false` in a `types.model()` or `.props()` call is mobx-state-tree's
+// shorthand for an optional primitive with that default
+function shorthandDefault(initializer: ts.Expression) {
+  const props = initializer.parent.parent.parent
+  const value = literalValue(initializer)?.value
+  return ts.isCallExpression(props) &&
+    modelCalls.has(calleeName(props)) &&
+    ['string', 'number', 'boolean'].includes(typeof value)
+    ? { value }
+    : undefined
+}
+
 function defaultOf(symbol: ts.Symbol, checker: ts.TypeChecker) {
   const initializer = initializerOf(symbol)
   const argument =
@@ -234,7 +248,9 @@ function defaultOf(symbol: ts.Symbol, checker: ts.TypeChecker) {
       : undefined
   return argument
     ? (resolvedDefault(argument, checker) ?? { text: argument.getText() })
-    : undefined
+    : initializer
+      ? shorthandDefault(initializer)
+      : undefined
 }
 
 function defaultMembers(fallback: Fallback | undefined): JsonSchema {

@@ -20,6 +20,8 @@ of the same name there.
 
 - `structures`:
   `ProteinStructureSpec[] | ({url, data, fileName, uniprotId, alphaFoldComplexId, pdbId, connectedViewId, feature, userProvidedTranscriptSequence, initialSelection, initialResidues, initialTranscriptResidues, pairwiseAlignment, alignmentImported, mappedEntityId, show, assembly, chains, filter, hidden})[]`
+  — the structures the view shows, each with the transcript feature it connects
+  to and their pairwise alignment
 - `surface`: `ProteinSurfaceInput | ProteinSurface` — a translucent molecular
   surface over each structure's polymer (see ProteinSurface), colored as the
   cartoon is; absent draws none

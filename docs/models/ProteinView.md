@@ -23,6 +23,9 @@ LinearGenomeView residue to codon
 
 #### property: alignmentAlgorithm
 
+the algorithm that aligns the connected transcript's protein to each structure's
+sequence
+
 ```ts
 alignmentAlgorithm: types.optional(
     types.enumeration<AlignmentAlgorithm>(
@@ -43,6 +46,9 @@ alignmentStructureIndex: types.maybe(types.number)
 ```
 
 #### property: autoScrollAlignment
+
+scroll the alignment panel to the position hovered in the genome view or the
+structure
 
 ```ts
 autoScrollAlignment: false
@@ -96,11 +102,15 @@ encoding: types.optional(types.frozen<{ color?: ColorSlots }>(), {})
 
 #### property: height
 
+height of the view, px
+
 ```ts
 height: types.optional(types.number, 650)
 ```
 
 #### property: id
+
+id of the view, generated when a snapshot leaves it out
 
 ```ts
 id: ElementId
@@ -126,6 +136,8 @@ occlusion: types.frozen<FigurePart | undefined>()
 
 #### property: showAlignment
 
+show the alignment panel of transcript and structure sequences under the 3D view
+
 ```ts
 showAlignment: true
 ```
@@ -140,17 +152,24 @@ showAllFeatureTracks: false
 
 #### property: showControls
 
+show Mol*'s own controls in the 3D view
+
 ```ts
 showControls: false
 ```
 
 #### property: showHighlight
 
+shade the residues aligned to the connected transcript, in 3D and in the
+alignment panel
+
 ```ts
 showHighlight: false
 ```
 
 #### property: showProteinTracks
+
+show the feature tracks under the alignment, such as UniProt's domains and sites
 
 ```ts
 showProteinTracks: true
@@ -165,6 +184,9 @@ silhouettes: types.frozen<FigurePart | undefined>()
 ```
 
 #### property: structures
+
+the structures the view shows, each with the transcript feature it connects to
+and their pairwise alignment
 
 ```ts
 structures: types.array(Structure)
@@ -199,11 +221,16 @@ transform: types.optional(types.frozen<readonly LookupStep[]>(), [])
 
 #### property: type
 
+the view type
+
 ```ts
 type: types.literal('ProteinView')
 ```
 
 #### property: zoomToBaseLevel
+
+a residue click zooms the connected genome view to the codon, where off it only
+centers the view there
 
 ```ts
 zoomToBaseLevel: true

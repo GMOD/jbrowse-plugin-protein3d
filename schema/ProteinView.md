@@ -15,19 +15,25 @@ comment. A type name refers to a section under Types.
 
 ## Members
 
-- `type` (required): `"ProteinView"`
+- `type` (required): `"ProteinView"` — the view type
 - `displayName`: `string` — displayName is displayed in the header of the view,
   or assembly names being used if none is specified
 - `minimized`: `boolean` — collapse the view to its header bar and keep it in
   the session
-- `id`: `string`
+- `id`: `string` — id of the view, generated when a snapshot leaves it out
 - `structures`:
   `({url, data, fileName, uniprotId, alphaFoldComplexId, pdbId, connectedViewId, feature, userProvidedTranscriptSequence, initialSelection, initialResidues, initialTranscriptResidues, pairwiseAlignment, alignmentImported, mappedEntityId, show, assembly, chains, filter, hidden})[]`
-- `showControls`: `boolean`
-- `height`: `number`, default `650`
-- `showHighlight`: `boolean`
-- `zoomToBaseLevel`: `boolean`
-- `autoScrollAlignment`: `boolean`
+  — the structures the view shows, each with the transcript feature it connects
+  to and their pairwise alignment
+- `showControls`: `boolean`, default `false` — show Mol*'s own controls in the
+  3D view
+- `height`: `number`, default `650` — height of the view, px
+- `showHighlight`: `boolean`, default `false` — shade the residues aligned to
+  the connected transcript, in 3D and in the alignment panel
+- `zoomToBaseLevel`: `boolean`, default `true` — a residue click zooms the
+  connected genome view to the codon, where off it only centers the view there
+- `autoScrollAlignment`: `boolean`, default `false` — scroll the alignment panel
+  to the position hovered in the genome view or the structure
 - `encoding`: `{color}`, default `{}` — the channels every loaded structure is
   drawn by: `color`, the host's color channel over a protein field (see
   PROTEIN_FIELDS) or a lookup column; no color is Mol*'s default
@@ -52,18 +58,21 @@ comment. A type name refers to a section under Types.
   FigurePart, applyFigureStyle)
 - `occlusion`: `FigurePart` — ambient occlusion, darkening crevices and folds, a
   part (see applyFigureStyle)
-- `showAlignment`: `boolean`
-- `showProteinTracks`: `boolean`
-- `compactTracks`: `boolean` — render the feature/residue tracks at reduced
-  height
+- `showAlignment`: `boolean`, default `true` — show the alignment panel of
+  transcript and structure sequences under the 3D view
+- `showProteinTracks`: `boolean`, default `true` — show the feature tracks under
+  the alignment, such as UniProt's domains and sites
+- `compactTracks`: `boolean`, default `true` — render the feature/residue tracks
+  at reduced height
 - `trackHeight`: `number` — px height of one feature-track row once the tracks'
   resize handle has been dragged; unset, `compactTracks` decides
-- `showAllFeatureTracks`: `boolean` — also draw the feature types in
-  MINOR_FEATURE_TYPES and the hydrophobicity track
+- `showAllFeatureTracks`: `boolean`, default `false` — also draw the feature
+  types in MINOR_FEATURE_TYPES and the hydrophobicity track
 - `alignmentStructureIndex`: `number` — which structure's alignment panel is
   open; unset opens the seeded structure, else the first
 - `alignmentAlgorithm`: `AlignmentAlgorithm`, default
-  `DEFAULT_ALIGNMENT_ALGORITHM`
+  `DEFAULT_ALIGNMENT_ALGORITHM` — the algorithm that aligns the connected
+  transcript's protein to each structure's sequence
 - `color` (deprecated): `any` — A 1.36 flat color: the view reads it into
   `encoding.color` and `transform` on load (src/ProteinView/color/liftColor.ts).
   Write `encoding`.
