@@ -44,11 +44,8 @@
     "postversion": "git push --follow-tags",
     "lint:eslint": "eslint src --report-unused-disable-directives --max-warnings 0",
     "typecheck": "tsrs --noEmit -p tsconfig.test.json && tsrs --noEmit -p harness/tsconfig.json && tsrs --noEmit -p scripts/tsconfig.json",
-    "schema": "node --experimental-strip-types scripts/generateSchema.ts",
-    "schema:check": "node --experimental-strip-types scripts/generateSchema.ts --check",
-    "schema:manifest": "node ${JBROWSE_COMPONENTS:-$HOME/src/jbrowse-components}/scripts/generateConfigManifest.ts --plugin dist/jbrowse-plugin-protein3d.esm.js --out schema/jbrowse-plugin-protein3d.manifest.json && oxfmt schema/jbrowse-plugin-protein3d.manifest.json",
-    "statedocs": "node --experimental-strip-types scripts/statedocs/generateStateModelDocs.ts",
-    "statedocs:check": "node --experimental-strip-types scripts/statedocs/generateStateModelDocs.ts --check"
+    "schema:manifest": "node --experimental-strip-types scripts/configManifest.ts",
+    "autogen": "node --experimental-strip-types scripts/autogen.ts"
   },
   "dependencies": {
     "@gmod/tabix": "^3.13.1",
@@ -62,6 +59,7 @@
   "devDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@jbrowse/autogen": "^1.1.0",
     "@jbrowse/core": "5.0.0-beta.19",
     "@jbrowse/display-kit": "5.0.0-beta.19",
     "@jbrowse/mobx-state-tree": "^6.10.1",

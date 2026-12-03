@@ -265,7 +265,7 @@
       "description": "A 2.x scheme name: the view reads it into `encoding.color` on load (src/ProteinView/color/liftColor.ts). Write `encoding`."
     }
   },
-  "required": ["type"],
+  "required": ["structures", "type"],
   "additionalProperties": false,
   "$defs": {
     "ColorChannel": {

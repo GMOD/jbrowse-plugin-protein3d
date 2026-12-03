@@ -1,18 +1,11 @@
 // Writes schema/*.schema.json and schema/*.md from the types of the ProteinView
-// snapshot, its input forms and its session-spec launch. `--check` writes nothing and fails on a stale
-// file.
-//
-//   pnpm schema
-//   pnpm schema:check
+// snapshot, its input forms and its session-spec launch.
 
-import { execFileSync } from 'child_process'
-import fs from 'fs'
-import path from 'path'
-
-import { generateSchemas, schemaMarkdown } from './snapshotSchema.ts'
-
-const OUT_DIR = 'schema'
-const REGENERATE = 'pnpm schema'
+import { formatter, writeFiles } from '@jbrowse/autogen'
+import {
+  generateSchemas,
+  schemaMarkdown,
+} from '@jbrowse/autogen/snapshot-schema'
 
 const retiredColor = {
   color:
@@ -54,44 +47,21 @@ const generated = generateSchemas('tsconfig.json', [
   },
 ])
 
-function formatted(file: string, content: string) {
-  return execFileSync(
-    path.resolve('node_modules/.bin/oxfmt'),
-    [`--stdin-filepath=${file}`],
-    { input: content, encoding: 'utf8' },
-  )
-}
+const format = formatter('node_modules/.bin/oxfmt')
 
-const outputs = generated
-  .flatMap(entry => [
-    {
-      file: path.join(OUT_DIR, `${entry.target.name}.schema.json`),
+writeFiles(
+  generated.flatMap(entry => [
+    format({
+      file: `schema/${entry.target.name}.schema.json`,
       content: `${JSON.stringify(entry.schema, null, 2)}\n`,
-    },
-    {
-      file: path.join(OUT_DIR, `${entry.target.name}.md`),
+    }),
+    format({
+      file: `schema/${entry.target.name}.md`,
       content: schemaMarkdown(
         entry,
-        REGENERATE,
+        'pnpm autogen',
         generated.find(base => base.target.name === entry.target.extends),
       ),
-    },
-  ])
-  .map(({ file, content }) => ({ file, content: formatted(file, content) }))
-
-if (process.argv.includes('--check')) {
-  const stale = outputs.filter(
-    ({ file, content }) =>
-      !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== content,
-  )
-  for (const { file } of stale) {
-    console.error(`${file} is stale: run \`${REGENERATE}\``)
-  }
-  process.exitCode = stale.length > 0 ? 1 : 0
-} else {
-  fs.mkdirSync(OUT_DIR, { recursive: true })
-  for (const { file, content } of outputs) {
-    fs.writeFileSync(file, content)
-    console.log(file)
-  }
-}
+    }),
+  ]),
+)

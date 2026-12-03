@@ -1,6 +1,6 @@
 {
-  // The TypeScript scripts Node runs directly: the schema and state-model doc
-  // generators.
+  // The TypeScript scripts Node runs directly: the autogen runner, its
+  // generators and the config manifest.
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "module": "nodenext",
@@ -8,6 +8,6 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["generateSchema.ts", "snapshotSchema.ts", "statedocs"],
+  "include": ["autogen.ts", "autogen", "configManifest.ts"],
   "exclude": []
 }

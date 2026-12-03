@@ -10,8 +10,8 @@ runbooks: `agent-docs/reference/`.
   its type and default, `ProteinViewSpec.md` the input forms a hand-written
   session may use, and `ProteinViewLaunch.md` the `spec-` launch arguments; the
   `.schema.json` beside each validates one. `docs/models/` holds the state-model
-  reference. `pnpm schema` and `pnpm statedocs` regenerate them after a model
-  member or its doc comment changes, and CI fails on a stale file.
+  reference. `pnpm autogen` regenerates both with `@jbrowse/autogen` after a
+  model member or its doc comment changes, and CI runs `pnpm autogen --check`.
 - **Check a config.json with
   `jbrowse validate config.json --plugin-manifest schema/jbrowse-plugin-protein3d.manifest.json`.**
   `pnpm schema:manifest` rewrites the manifest from `dist` after a build, with
