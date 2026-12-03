@@ -8,7 +8,7 @@ import {
   columnNamesOf,
   settingRefusals,
 } from './setting'
-import { SOURCE_COLORS, isSourceColor } from './sources'
+import { MSA_SOURCE, SOURCE_COLORS, isSourceColor } from './sources'
 
 import type { FilterMark } from '../residueMarks'
 import type { LookupAggregate } from './setting'
@@ -244,9 +244,23 @@ function withLiftedLegend(settings: {
     : settings
 }
 
+/** The columns of the steps the lift did not write, those of no `msa` source */
+function writtenColumns(transform: unknown) {
+  return columnNamesOf(
+    Array.isArray(transform)
+      ? transform.filter(
+          step =>
+            !(isRecord(step) && isRecord(step.from)) ||
+            step.from.source !== MSA_SOURCE,
+        )
+      : transform,
+  )
+}
+
 /**
  * The marks 3.0's `alignmentDomain` drew beside its color: a color reading
- * the field with no lookup step giving it draws the alignment's sites too.
+ * the field with no lookup step giving it draws the alignment's sites too,
+ * unless a step of the session's own gives a column named `alignmentSite`.
  */
 function alignmentSiteMarks({
   encoding,
@@ -258,7 +272,8 @@ function alignmentSiteMarks({
   return isRecord(encoding) &&
     isRecord(encoding.color) &&
     encoding.color.field === 'alignmentDomain' &&
-    !columnNamesOf(transform).includes('alignmentDomain')
+    !columnNamesOf(transform).includes('alignmentDomain') &&
+    !writtenColumns(transform).includes('alignmentSite')
     ? [ALIGNMENT_SITES_MARK]
     : []
 }

@@ -538,11 +538,13 @@ color menu's **Domains from the alignment** all lift
 ```
 
 The mark joins the end of the session's `marks`, so the marks written keep the
-index a notice names them by, and the lift adds it once. A color of
-`alignmentDomain` lifts this way only while no lookup step gives the column; a
-session saved afterwards holds the steps and reads as written. The color menu's
-**Sites from the alignment as side chains** adds and removes the mark, and
-another color from the menu keeps it and the lookup it reads.
+index a notice names them by, and the lift adds it once, whatever order its keys
+are written in. A color of `alignmentDomain` lifts this way only while no lookup
+step gives the column; a session saved afterwards holds the steps and reads as
+written. A session whose own step, one not of the `msa` source, gives a column
+named `alignmentSite` keeps that column and gets no stick mark over it. The
+color menu's **Sites from the alignment as side chains** adds and removes the
+mark, and another color from the menu keeps it and the lookup it reads.
 
 | 3.0                                                                                                   | 4.0                                                                                                                                                                                                                                         | On input                             |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
