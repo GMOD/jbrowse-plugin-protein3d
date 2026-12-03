@@ -42,15 +42,17 @@ function shown(value: unknown) {
     : JSON.stringify(value)
 }
 
-/** A mark written as the host's mark definition, `{ type }` or `{ type,
- * atoms: 'all' }`, as the type its bare string is shorthand for. One with
- * another member stays, for the check to read or refuse by name. */
+/** A mark written as the host's mark definition, `{ type }`, or `{ type,
+ * atoms: 'all' }` on a sphere or stick, as the type its bare string is
+ * shorthand for. One with another member stays, for the check to read or
+ * refuse by name. */
 function withMarkType(entry: Record<string, unknown>) {
   const { mark } = entry
   const { type, atoms, ...rest } = isRecord(mark) ? mark : {}
   return isRecord(mark) &&
     typeof type === 'string' &&
-    (atoms === undefined || atoms === 'all') &&
+    (atoms === undefined ||
+      (atoms === 'all' && ATOM_MARK_TYPES.includes(type))) &&
     Object.keys(rest).length === 0
     ? { ...entry, mark: type }
     : entry
@@ -64,13 +66,13 @@ function markTypeName(mark: unknown) {
 function atomsProblems(where: string, type: unknown, atoms: unknown) {
   return atoms === undefined
     ? []
-    : !MARK_ATOMS.some(a => a === atoms)
+    : typeof type === 'string' && !ATOM_MARK_TYPES.includes(type)
       ? [
-          `${where}.mark.atoms is one of ${MARK_ATOMS.join(', ')}, not ${shown(atoms)}`,
+          `${where}.mark.atoms is refused on a ${type} mark: atoms picks what a sphere or stick mark draws of each residue`,
         ]
-      : typeof type === 'string' && !ATOM_MARK_TYPES.includes(type)
+      : !MARK_ATOMS.some(a => a === atoms)
         ? [
-            `${where}.mark.atoms is refused on a ${type} mark: atoms picks what a sphere or stick mark draws of each residue`,
+            `${where}.mark.atoms is one of ${MARK_ATOMS.join(', ')}, not ${shown(atoms)}`,
           ]
         : []
 }

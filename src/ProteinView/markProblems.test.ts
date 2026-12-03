@@ -538,6 +538,27 @@ test("a sphere or stick mark draws each residue's atoms or its side chain, by it
   ])
 })
 
+test('a cartoon or text mark refuses atoms whatever its value, all included', () => {
+  expect(
+    markProblems(
+      [
+        { site: 'A:1', mark: { type: 'cartoon', atoms: 'all' } },
+        { site: 'A:2', mark: { type: 'cartoon', atoms: 'backbone' } },
+        {
+          site: 'A:3',
+          mark: { type: 'text', atoms: 'all' },
+          encoding: { text: { value: 'x' } },
+        },
+      ],
+      [{}],
+    ),
+  ).toEqual([
+    'marks[0].mark.atoms is refused on a cartoon mark: atoms picks what a sphere or stick mark draws of each residue',
+    'marks[1].mark.atoms is refused on a cartoon mark: atoms picks what a sphere or stick mark draws of each residue',
+    'marks[2].mark.atoms is refused on a text mark: atoms picks what a sphere or stick mark draws of each residue',
+  ])
+})
+
 test('a saved session drops a none mark with no label, which drew nothing', () => {
   expect(
     checkedStoredFigure(
