@@ -551,7 +551,10 @@ step gives the column; a session saved afterwards holds the steps and reads as
 written. A session whose own step, one not of the `msa` source, gives a column
 named `alignmentSite` keeps that column and gets no stick mark over it. The
 color menu's **Sites from the alignment as side chains** adds and removes the
-mark, and another color from the menu keeps it and the lookup it reads.
+mark, and another color from the menu keeps it and the lookup it reads. The menu
+keeps every step whose column a structure's filter or a mark reads, so a
+session's own `alignmentSite` survives any color picked there, and while that
+column is in the view the checkbox is disabled, saying why.
 
 Changes a reader may notice:
 
