@@ -1,3 +1,10 @@
+## [3.1.2](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.1.1...v3.1.2) (2026-12-03)
+
+### Bug Fixes
+
+- The genome-track dialog keeps a track column a filter or mark reads, and names its own past one of the same name, so a mark no longer switches silently to the new track's values ([f67685f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f67685fd2044a20af585cee0ffeb79403fe1d846))
+- The sites checkbox stays checked and takes the mark away when a session holds it over its own alignmentSite column, where it showed unchecked and disabled ([b8703fb](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b8703fbd7d8306f5b00f5957673ec3d69c4f8b22))
+
 ## [3.1.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.1.0...v3.1.1) (2026-12-03)
 
 ### Bug Fixes
