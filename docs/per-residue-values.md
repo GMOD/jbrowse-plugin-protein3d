@@ -286,16 +286,23 @@ takes.
   that name a mark reads, so a mark's colors for one do not reach them.
 - `alignmentDomain` and `alignmentSite` name the two lookups above, filtered on
   `kind` `domain` and `site`, and keep their titles under any name.
-- With no MSA view on the genome view, none showing domains, no feature passing
-  the filter, or none landing on the structure, the column is empty as a matter
-  of course: a domain-only alignment has no sites. The view's color over it
-  leaves the structure grey and the header row says which; a mark filtering or
-  colored by it draws nothing and raises no notice. The notice stays when the
-  empty column is not the reason: when the rest of the mark's filter passes
-  nothing on a structure, or another structure the mark draws on passes nothing
-  with its column full. A structure's own `filter` on it fails closed and says
-  why, as on any column, and a structure with no transcript to place the
-  features on says so wherever the column is read.
+- An empty column is quiet when it is empty as a matter of course: a mark
+  filtering or colored by it draws nothing there and raises no notice. It is
+  quiet with no MSA view on the genome view or none showing domains, when a step
+  filtered on `kind` `domain` or `site` alone, as the two above are, finds none
+  of that kind (a domain-only alignment has no sites), and when the features
+  passing land on no residue of the structure.
+- It is loud, a notice naming the mark and the reason, when its step's filter
+  tests a field no feature carries, naming the field and listing those the
+  features carry (`accession`, `name`, `kind` and each of `fields`), when any
+  other filter of the session's own passes no feature, and with no transcript to
+  place the features on.
+- A quiet column keeps a mark silent only where it is the reason: the notice
+  stays when the rest of the mark's filter passes nothing on a structure, or
+  another structure the mark draws on passes nothing with its column full.
+- The view's color over an empty column leaves the structure grey and the header
+  row says why, quiet or not. A structure's own `filter` on it fails closed and
+  says why, as on any column.
 
 ### The `lookup` step: values in the session
 
