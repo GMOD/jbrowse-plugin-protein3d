@@ -170,6 +170,8 @@ interface ColumnStatus {
   severity?: StatusSeverity
   /** why a placed field cannot be read, for a line that names it otherwise */
   reason?: string
+  /** empty as a matter of course, which a mark draws nothing for unremarked */
+  quiet?: boolean
 }
 
 function filterColumnStatus(
@@ -1934,7 +1936,9 @@ const Structure = types
      * What a filter mark reads on this structure: the residue table over its
      * fields, its color field's and this structure's filter's, once each is
      * known, or why a field its filter tests cannot be read, which draws the
-     * mark nothing here
+     * mark nothing here. A field empty as a matter of course, such as an
+     * alignment's sites where it shows none, is no failure: the mark is
+     * `quiet` and draws what passes.
      */
     markTable(mark: FilterMark): MarkTable {
       const tested = tablePredicates(mark.filter).map(p => p.field)
@@ -1949,19 +1953,25 @@ const Structure = types
         name,
         self.tableFieldStatus(name),
       ])
+      const quiet = statuses.some(
+        ([name, status]) => tested.includes(name) && status.quiet,
+      )
       const failure = statuses.find(
-        ([name, status]) => tested.includes(name) && status.message,
+        ([name, status]) =>
+          tested.includes(name) && status.message && !status.quiet,
       )?.[1].message
-      const colorFailure =
+      const colorStatus =
         color === undefined || tested.includes(color)
           ? undefined
-          : statuses.find(([name]) => name === color)?.[1].reason
+          : statuses.find(([name]) => name === color)?.[1]
+      const colorFailure = colorStatus?.quiet ? undefined : colorStatus?.reason
       return failure !== undefined
         ? { pending: false, failure }
         : statuses.some(([, status]) => status.pending)
           ? { pending: true }
           : {
               pending: false,
+              ...(quiet ? { quiet } : {}),
               ...(colorFailure === undefined ? {} : { colorFailure }),
               table: {
                 entityId: self.mappedEntity?.entityId ?? '',

@@ -417,6 +417,31 @@ test('a filter mark that passes no residue says so', async () => {
   })
 })
 
+test('a filter mark over a column its source leaves empty as a matter of course draws nothing and says nothing', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { structures } = await loadCaOnly(plugin, twoChains)
+    const { notices } = await syncResidueMarks({
+      plugin,
+      structures: [
+        {
+          molstarStructures: structures,
+          tables: [{ ...CONFIDENT, quiet: true }],
+        },
+      ],
+      marks: [
+        {
+          mark: 'stick',
+          filter: [{ field: 'alignmentSite', valid: true }],
+          encoding: { color: { field: 'alignmentSite' } },
+        },
+      ],
+      labels: false,
+    })
+    expect(markedResidues(plugin)).toEqual({})
+    expect(notices).toEqual([])
+  })
+})
+
 test('a filter mark colored by a field paints each residue through the view color’s channel and keys it', async () => {
   await withTemporaryMolstarPlugin(async plugin => {
     registerColorThemes(plugin)

@@ -228,6 +228,9 @@ export interface MarkTable {
   /** why the column the mark's color reads cannot be read, which draws the
    * mark in the no-value grey */
   colorFailure?: string
+  /** whether a column it reads is empty as a matter of course, so drawing
+   * nothing is no news */
+  quiet?: boolean
 }
 
 /** A view structure as its marks read it: its Mol* structures, one per model
@@ -407,6 +410,7 @@ export function syncResidueMarks({
       if (isFilterMark(mark)) {
         const marked: Marked[] = []
         let ready = false
+        let quiet = false
         for (const [
           j,
           { molstarStructures, filter, tables },
@@ -419,6 +423,7 @@ export function syncResidueMarks({
             )
           } else if (loaded && read?.table) {
             ready = true
+            quiet ||= read.quiet === true
             if (read.colorFailure !== undefined) {
               notices.push(
                 `marks[${index}] colors by ${String(colorFieldOf(mark))}, which draws grey on ${onWhich(j, structures.length)}: ${read.colorFailure}`,
@@ -444,7 +449,7 @@ export function syncResidueMarks({
             }
           }
         }
-        if (ready && marked.length === 0) {
+        if (ready && !quiet && marked.length === 0) {
           notices.push(
             `marks[${index}]'s filter passes no residue ${structures.length > 1 ? 'the structures draw' : 'the structure draws'}`,
           )

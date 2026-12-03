@@ -651,7 +651,9 @@ through its alignment to the transcript, the path a genome hover takes:
   under the key's no-value row.
 - Toggling a domain or hiding the overlay in the MSA view redraws both columns.
 - With no MSA view on the genome view, or none showing domains, the structure
-  stays grey and its header row says which; the mark says so in a notice.
+  stays grey and its header row says which. An alignment with no site on the
+  structure, such as a Pfam or InterPro domain alone, draws no sticks and adds
+  no notice.
 - msaview 5.5.0 sends no `kind`, so with it every entry draws on the cartoon.
 - The color menu's **Sites from the alignment as side chains** adds and removes
   the mark; another color keeps it.

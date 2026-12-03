@@ -382,6 +382,25 @@ test('says why a column stays empty, and waits for the alignment', () => {
   ).toEqual({ pending: false, message: 'no chain' })
 })
 
+test('a column the alignment leaves empty is quiet; one with no transcript or no alignment to the structure is not', () => {
+  const siteless = (filter: readonly { field: string; equal: string }[]) =>
+    status({}, { ...alignmentSite.step, from: { source: 'msa', filter } })
+  expect(status({ connectedViewId: undefined }).quiet).toBe(true)
+  expect(status({ connectedViewId: 'other' }).quiet).toBe(true)
+  expect(status({ views: views.slice(0, 1) }).quiet).toBe(true)
+  expect(siteless([{ field: 'kind', equal: 'motif' }]).quiet).toBe(true)
+  expect(status({ naming: literalNaming }).quiet).toBe(true)
+  expect(
+    status({ transcriptToStructure: toStructure({ 99: 0 }) }),
+  ).toMatchObject({ pending: false, quiet: true })
+  expect(status({ mapping: undefined }).quiet).toBeUndefined()
+  expect(
+    status({ transcriptToStructure: undefined, alignmentFailure: 'no chain' })
+      .quiet,
+  ).toBeUndefined()
+  expect(status().quiet).toBeUndefined()
+})
+
 test('reads the first connected alignment that shows domains, and no view after it', () => {
   const reads: string[] = []
   const view = (id: string, connectedDomains: unknown) => ({

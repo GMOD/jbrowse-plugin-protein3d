@@ -8,6 +8,7 @@ import { ALIGNMENT_SITES_MARK } from './color/liftColor'
 import Structure from './structureModel'
 
 import type { ConnectedDomain } from './alignmentDomains'
+import type { StructureFilter } from './residueFilter'
 import type { FilterMark } from './residueMarks'
 import type { PlacedValues } from './variantEffects'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
@@ -100,7 +101,7 @@ const color = {
   labels: ['Hb beta-like', 'heme binding site'],
 }
 
-function setup() {
+function setup(filter?: StructureFilter) {
   const connectedDomains: unknown = { features: [outer, site], color }
   const msa = observable({
     id: 'msa',
@@ -118,6 +119,7 @@ function setup() {
         url: 'x.cif',
         connectedViewId: 'lgv',
         feature,
+        filter,
         // the crystal lacks the initiator methionine
         pairwiseAlignment: {
           consensus: ' ||||||',
@@ -223,4 +225,39 @@ test('another color reads no domains and says nothing about them', () => {
   expect(structure.variantEffectStatuses.alignmentDomain).toBeUndefined()
   expect(structure.placedValues).toBeUndefined()
   expect(structure.statusMessage).toBeUndefined()
+})
+
+test("a domain-only alignment draws no sites and says nothing about them, while a structure's own filter on the sites still fails closed with its reason", () => {
+  const { structure, msa } = setup()
+  runInAction(() => {
+    msa.connectedDomains = { features: [outer], color }
+  })
+  expect(structure.markTable(ALIGNMENT_SITES_MARK)).toMatchObject({
+    pending: false,
+    quiet: true,
+  })
+  expect(structure.markTable(ALIGNMENT_SITES_MARK).failure).toBeUndefined()
+  const colored = structure.markTable({
+    filter: [{ field: 'residue', gte: 1 }],
+    encoding: { color: { field: 'alignmentSite' } },
+  })
+  expect(colored.table).toBeDefined()
+  expect(colored.colorFailure).toBeUndefined()
+  expect(structure.statusMessage).toBeUndefined()
+
+  runInAction(() => {
+    msa.connectedDomains = undefined
+  })
+  expect(structure.markTable(ALIGNMENT_SITES_MARK).failure).toBeUndefined()
+  expect(structure.statusMessage).toBe(
+    'The connected alignment shows no domains',
+  )
+
+  const filtered = setup([{ field: 'alignmentSite', valid: true }])
+  runInAction(() => {
+    filtered.msa.connectedDomains = { features: [outer], color }
+  })
+  expect(filtered.structure.statusMessage).toBe(
+    'The filter on alignmentSite draws nothing: The connected alignment shows no feature where kind = site',
+  )
 })

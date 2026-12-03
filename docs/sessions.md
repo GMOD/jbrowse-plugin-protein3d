@@ -304,8 +304,10 @@ structure as a figure without a serialized transcript:
   - Its columns are fetched as a structure filter's are, and it draws once they
     arrive. A column that cannot load draws nothing for that mark and says so in
     a notice above the view, naming the mark and the structure, and so does a
-    filter no residue passes. A `setColor` that drops a column a mark reads is
-    refused, as for a structure's filter.
+    filter no residue passes. An `msa` column the alignment leaves empty, such
+    as its sites where it shows none, is no failure: the mark draws nothing and
+    says nothing. A `setColor` that drops a column a mark reads is refused, as
+    for a structure's filter.
   - A filter mark's `encoding.color` takes `{ value, name }`, or the view
     color's own channel, `{ field, scale, legend }`, resolved as the view color
     is:
@@ -553,7 +555,6 @@ mark, and another color from the menu keeps it and the lookup it reads.
 | One key, "Domains (cartoon)" and "Sites (side chains)"                                                | The view's key, "Domains from the alignment", and the mark's, "Sites from the alignment", the same entries in each; the domain key gains a no-value row for the residues outside every domain, and lists the domains on the structure alone | Nothing to lift: the key changes     |
 | Mol\*'s own ball-and-stick, such as a ligand's bonded residues, in the site's color at a site residue | In the domain's color, as every representation of the structure takes the view's color; the site's sticks over the side chain keep the site's color                                                                                         | Nothing to lift: the picture changes |
 | `alignmentDomain` refused in a filter and on a mark's color                                           | A lookup column a structure's filter and a mark read like any other                                                                                                                                                                         | Read on every input                  |
-| No sticks, and no word, where the alignment has no site on the structure or none is connected         | The mark draws nothing and says why in a notice above the view, beside the header row's line for the color                                                                                                                                  | Nothing to lift                      |
 
 Against msaview 5.22.0 and earlier, which send the features and one color object
 over `accession`, the lift draws the same picture. From msaview 5.23.0 a column

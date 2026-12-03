@@ -321,7 +321,9 @@ export function smallestByTranscriptPos(
  * alignment connected to the structure's genome view that shows any domain,
  * so it follows the alignment as its features change. Waits, with no
  * message, for the structure's alignment to the transcript unless
- * `alignmentFailure` says it will not come.
+ * `alignmentFailure` says it will not come. An alignment that is not there,
+ * shows nothing, or shows nothing the step passes on this structure leaves
+ * the column `quiet`: empty as a matter of course, not a failure.
  */
 export function msaColumnStatus({
   views,
@@ -370,17 +372,23 @@ export function msaColumnStatus({
             : placed.length === 0
               ? "None of the alignment's domains fall on this transcript"
               : undefined
+  const values =
+    message === undefined && entity && transcriptToStructure
+      ? placeValues(
+          smallestByTranscriptPos(placed, aggregate.field),
+          pos => transcriptToStructure(transcriptPos(pos)),
+          entity,
+        )
+      : undefined
+  const noTranscript = domains !== undefined && !mapping
   return message !== undefined
-    ? { pending: false, message }
-    : entity && transcriptToStructure
-      ? {
-          pending: false,
-          placed: placeValues(
-            smallestByTranscriptPos(placed, aggregate.field),
-            pos => transcriptToStructure(transcriptPos(pos)),
-            entity,
-          ),
-        }
+    ? noTranscript
+      ? { pending: false, message }
+      : { pending: false, message, quiet: true }
+    : values
+      ? values.byLabelSeqId.size > 0
+        ? { pending: false, placed: values }
+        : { pending: false, placed: values, quiet: true }
       : { pending: alignmentFailure === undefined, message: alignmentFailure }
 }
 

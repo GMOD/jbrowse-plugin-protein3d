@@ -28,6 +28,11 @@ export interface VariantEffectStatus {
   message?: string
   /** whether that is a failure rather than a fact about the structure */
   severity?: StatusSeverity
+  /**
+   * whether the values are empty as a matter of course, such as an alignment
+   * showing no site, so a mark reading them draws nothing without a notice
+   */
+  quiet?: boolean
 }
 
 export type StatusSeverity = 'error' | 'info'
