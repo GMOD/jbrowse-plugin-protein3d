@@ -574,12 +574,14 @@ lands on the painted cartoon.
 on its query row, such as NCBI CDD hits, and draws the alignment's sites as
 sticks on their side chains. It names a lookup of the connected alignment, as
 `alphaMissense` names AlphaMissense's, and the view writes the lookups and the
-mark out. A launch of HBB's AlphaFold model beside an MSA view of its CDD hits,
+mark out. A launch of 2HBS, sickle-cell hemoglobin with its hemes bound, mapped
+to HBB beside an MSA view of its CDD hits,
 
 ```json
 {
   "type": "ProteinView",
   "gene": "HBB",
+  "pdbId": "2HBS",
   "encoding": { "color": { "field": "alignmentDomain" } }
 }
 ```
@@ -622,8 +624,8 @@ opens with:
 In grammar-of-graphics terms:
 
 - **Data**: msaview's `connectedDomains`, one feature per accession with its
-  genome regions, a `kind`, `domain` or `site`, and the fields the alignment's
-  marks read. The MSA view pairs with the structure by sharing its
+  genome regions, a `kind`, `domain` or `site`, and in `fields` the fields the
+  alignment's marks read. The MSA view pairs with the structure by sharing its
   `connectedViewId`; the `msa` source of
   [per-residue values](per-residue-values.md#the-lookup-step-a-named-source)
   reads it.
@@ -635,9 +637,10 @@ In grammar-of-graphics terms:
 - **Color channel**: both columns read the alignment's one color object over
   `accession`, each accession in the color the alignment fills it with.
 - **Marks**: every representation of the structure takes the view's color, the
-  domain, Mol\*'s ball-and-stick of a ligand's bonded residues included. The
-  mark's `atoms: "sidechain"` draws each site residue's side chain with the CA
-  it meets the cartoon at, in the site's color.
+  domain, Mol\*'s ball-and-stick of a ligand's bonded residues included, so the
+  heme-bonded His92 draws there in the Hb-beta-like domain's color. The mark's
+  `atoms: "sidechain"` draws each site residue's side chain with the CA it meets
+  the cartoon at, in the site's color, His92's in the heme site's.
 - **Draw order**: each residue takes the smallest feature over it, as the
   alignment draws the smallest on top, so a residue two sites share shows the
   smaller site.

@@ -499,11 +499,12 @@ grey.
 
 ## Upgrading from 3.0
 
-3.0's `alignmentDomain` was a field of the view's own that drew two layers: the
-cartoon by the domain a residue sits in, and sticks on the side chains of the
-alignment's sites, in one key of two groups. 4.0 spells both in the grammar
-every other color and mark uses. A 3.0 session, a launch, `setColor` and the
-color menu's **Domains from the alignment** all lift
+3.1 is a minor release: every 3.0 session and launch opens, and every spelling
+3.0 accepted still reads. 3.0's `alignmentDomain` was a field of the view's own
+that drew two layers: the cartoon by the domain a residue sits in, and sticks on
+the side chains of the alignment's sites, in one key of two groups. 3.1 spells
+both in the grammar every other color and mark uses. A 3.0 session, a launch,
+`setColor` and the color menu's **Domains from the alignment** all lift
 `{ "encoding": { "color": { "field": "alignmentDomain" } } }` to:
 
 ```json
@@ -548,13 +549,32 @@ named `alignmentSite` keeps that column and gets no stick mark over it. The
 color menu's **Sites from the alignment as side chains** adds and removes the
 mark, and another color from the menu keeps it and the lookup it reads.
 
-| 3.0                                                                                                   | 4.0                                                                                                                                                                                                                                         | On input                             |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| The cartoon colored by the smallest domain over each residue                                          | The same colors, through the `alignmentDomain` column                                                                                                                                                                                       | Lifted on every input and `setColor` |
-| Sticks on each site residue's side chain and CA, the smallest site's color on top                     | The same residues, atoms and colors, through the stick mark; its bonds draw at the stick mark's proportions, a little thicker beside the atoms                                                                                              | Lifted on every input and `setColor` |
-| One key, "Domains (cartoon)" and "Sites (side chains)"                                                | The view's key, "Domains from the alignment", and the mark's, "Sites from the alignment", the same entries in each; the domain key gains a no-value row for the residues outside every domain, and lists the domains on the structure alone | Nothing to lift: the key changes     |
-| Mol\*'s own ball-and-stick, such as a ligand's bonded residues, in the site's color at a site residue | In the domain's color, as every representation of the structure takes the view's color; the site's sticks over the side chain keep the site's color                                                                                         | Nothing to lift: the picture changes |
-| `alignmentDomain` refused in a filter and on a mark's color                                           | A lookup column a structure's filter and a mark read like any other                                                                                                                                                                         | Read on every input                  |
+Changes a reader may notice:
+
+- The cartoon keeps 3.0's colors, the smallest domain over each residue, now
+  through the `alignmentDomain` column.
+- The sticks on each site residue's side chain and CA keep 3.0's residues, atoms
+  and colors, now through the stick mark. Its bonds draw at the stick mark's
+  proportions, a bond radius of 0.7 of the atoms' where 3.0's were 0.6, so a
+  little thicker.
+- Mol\*'s own ligand-environment ball-and-stick takes the domain's color at a
+  site residue, where 3.0 drew the site's: every representation of the structure
+  now takes the view's color. HBB's heme-bonded His92 is no longer in the heme
+  site's color; its side-chain sticks from the mark still are.
+- One key of two groups, "Domains (cartoon)" and "Sites (side chains)", becomes
+  two keys, the view's "Domains from the alignment" and the mark's "Sites from
+  the alignment". The domain key gains a "(no value)" row for the residues
+  outside every domain, and each key lists only the features that land on the
+  structure.
+- `alignmentDomain` and `alignmentSite` are lookup columns a structure's filter
+  and a mark read like any other, where 3.0 refused `alignmentDomain` there.
+- For scripts: `view.domainLegend` and `structure.alignmentDomainStatus` are
+  gone; `structure.variantEffectStatuses` now includes each `msa` column, under
+  its name, with its placed values and why it is empty; and the placed values of
+  `alignmentDomain`, in `structure.placedValues` and that status, are accession
+  strings where 3.0 placed indices into the color object's `domain`.
+- A session saved by 3.1 does not open in 3.0, which refuses the stick mark's
+  `atoms` member.
 
 Against msaview 5.22.0 and earlier, which send the features and one color object
 over `accession`, the lift draws the same picture. From msaview 5.23.0 a column
