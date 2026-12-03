@@ -1,3 +1,30 @@
+## [3.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.0.0...v3.1.0) (2026-12-03)
+
+### Bug Fixes
+
+- The color menu names the alignment's domains as its color, a lookup of the msa source ([1c351c5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1c351c55af58b1ac7a2c0fd85bc1466172259810))
+- An msa feature's mark fields read from msaview's fields member, and name and kind keep the contract's own values ([bf00c8e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/bf00c8ea2904accc43d27febfda062eea21eaf97))
+- The structure reads the first connected alignment that shows domains and no view after it, as 3.0 did ([62727e2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/62727e267809985423a5e394edc6f1ce6966a440))
+- The alignment's sites checkbox compares marks structurally, so off, on and another color keep one mark and the toggle takes away every copy ([20d1fee](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/20d1fee0d99caa420973b4f49e160e2dc669c18a))
+- A column of the session's own named alignmentSite keeps its values and gets no sites mark from the lift ([cc68de8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/cc68de863658100daca84326a8f52b8599fd0a1b))
+- A cartoon or text mark refuses atoms by name, all included ([5ab16a9](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5ab16a956ed2e7d8fa1218263a0196d2962af9a1))
+- An msa column the alignment leaves empty is quiet, so a domain-only alignment's sites mark draws nothing without a notice while a structure's own filter on it still fails closed ([32fa94f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/32fa94fc48ed140fbd8658c587b853cca1ece162))
+
+### Documentation
+
+- The README figures color through encoding.color and the figure session filters its chain, as 3.0 stores them ([ba6a22c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ba6a22cccecfd6c5baee0f7bb3ac622d3e95fab1))
+- The BRAF demo link writes the MSA scheme as residues.encoding.fill.scale.scheme, as react-msaview 12.0 spells it ([0f656e6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0f656e623b4ae0d96d21c05190aeef860f0a66ec))
+- AlignmentDomain as a lookup of the msa source and a side-chain stick mark, the upgrade from 3.0, and the grammar notes' open items after it ([609498f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/609498f5104d86706e3c63760ddc471312da31e2))
+- AlignmentDomain's move ships as 3.1, its upgrade lists the changes a reader may notice, and the HBB launch is 2HBS with its hemes ([9f48b45](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/9f48b45306c9b963d2d95dc6918ec4fb188ef20b))
+
+### Features
+
+- AlignmentDomain is a lookup of the connected alignment and its sites a stick mark on side chains ([8feac7f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8feac7f55319b7c89640ce1334c8080b3ac87f0c))
+
+### Tests
+
+- The alignment picture pins main's cartoon colors under a cartoon preset and the ball-and-stick's change at site residues, each representation's type asserted ([a4de38d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a4de38dc88f3afe5b1b252a256c4b82fa2cc96a6))
+
 ## [3.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v2.2.0...v3.0.0) (2026-12-02)
 
 ### Bug Fixes
