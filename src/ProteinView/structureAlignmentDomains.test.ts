@@ -295,9 +295,9 @@ test("a step of the session's own that passes no feature fails a mark reading it
       color,
     }
   })
-  parent.setColor(zinc([{ field: 'tpye', equal: 'Zinc finger' }]))
+  parent.setColor(zinc([{ field: 'shape', equal: 'Zinc finger' }]))
   expect(structure.markTable(mark).failure).toBe(
-    "The filter on zinc draws nothing: The connected alignment's features carry no field tpye; they carry accession, name, kind, type",
+    "The filter on zinc draws nothing: The connected alignment's features carry no field shape; they carry accession, name, kind, type",
   )
   expect(structure.variantEffectStatuses.zinc?.severity).toBe('error')
   expect(structure.markTable(ALIGNMENT_SITES_MARK)).toMatchObject({

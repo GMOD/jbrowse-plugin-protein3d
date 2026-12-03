@@ -663,10 +663,10 @@ test("no feature passing the filter is quiet only for a lifted layer's kind; a f
     message: 'The connected alignment shows no feature where kind = site',
     quiet: true,
   })
-  expect(own([{ field: 'tpye', equal: 'Zinc finger' }])).toEqual({
+  expect(own([{ field: 'shape', equal: 'Zinc finger' }])).toEqual({
     pending: false,
     message:
-      "The connected alignment's features carry no field tpye; they carry accession, name, kind",
+      "The connected alignment's features carry no field shape; they carry accession, name, kind",
     severity: 'error',
   })
   expect(own([{ field: 'kind', equal: 'motif' }])).toEqual({
@@ -685,7 +685,7 @@ test("no feature passing the filter is quiet only for a lifted layer's kind; a f
       { connectedViewId: 'other' },
       {
         ...alignmentSite.step,
-        from: { source: 'msa', filter: [{ field: 'tpye', equal: 'x' }] },
+        from: { source: 'msa', filter: [{ field: 'shape', equal: 'x' }] },
       },
     ).quiet,
   ).toBe(true)
