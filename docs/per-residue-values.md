@@ -230,11 +230,11 @@ A lookup column's legend is titled by what a residue shows, such as
 records take `filter` and `ops` as a track's features do, and a `count` or
 `distinct` column reads 0 where no record passes.
 
-| `source`        | One record per                                                                  | Fields                                                                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clinvar`       | missense substitution ClinVar classifies, placed on the transcript's own codons | `category`, the gravest classification (`pathogenic`, `likely pathogenic`, `conflicting`, `uncertain`, `likely benign`, `benign`, `other`); `substitution`, such as `R248Q` |
-| `alphaMissense` | substitution in AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`         | `score`, 0 to 1; `am_class`, as the file spells it (`LPath`, `Amb`, `LBen`); `substitution`, such as `V600E`                                                                |
-| `msa`           | feature the connected MSA view draws on its query row, one per accession        | `accession`; `name`, as the alignment's key names it; `kind`, `domain` or `site`; and each field the alignment's marks read, such as `type`, as a name                      |
+| `source`        | One record per                                                                  | Fields                                                                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clinvar`       | missense substitution ClinVar classifies, placed on the transcript's own codons | `category`, the gravest classification (`pathogenic`, `likely pathogenic`, `conflicting`, `uncertain`, `likely benign`, `benign`, `other`); `substitution`, such as `R248Q`                  |
+| `alphaMissense` | substitution in AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`         | `score`, 0 to 1; `am_class`, as the file spells it (`LPath`, `Amb`, `LBen`); `substitution`, such as `V600E`                                                                                 |
+| `msa`           | feature the connected MSA view draws on its query row, one per accession        | `accession`; `name`, as the alignment's key names it; `kind`, `domain` or `site`; and each other field the alignment's marks read, such as `type`, as a name, from msaview 5.23.0's `fields` |
 
 - A field the source does not yield is refused, and the message lists the ones
   it does. So is a value of `category` or `am_class` the source never writes.
@@ -282,6 +282,8 @@ takes.
   accession with, and one of another field in the colors the first of the
   alignment's marks coloring by it deals, titled by that mark's key. msaview
   5.22.0 and earlier send no marks, so there only `accession` arrives colored.
+  `name` and `kind` read the alignment's own members, never a GFF attribute of
+  that name a mark reads, so a mark's colors for one do not reach them.
 - `alignmentDomain` and `alignmentSite` name the two lookups above, filtered on
   `kind` `domain` and `site`, and keep their titles under any name.
 - With no MSA view on the genome view, none showing domains, or no feature

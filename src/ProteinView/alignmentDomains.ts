@@ -37,7 +37,8 @@ export interface ConnectedDomain {
   kind: DomainKind
   /** 0-based half-open, one per exon piece, in the transcript's spelling */
   regions: readonly GenomeRegion[]
-  /** the value of each other field an alignment mark reads, such as `type` */
+  /** the value of each field an alignment mark reads, such as `type`, from
+   * msaview's `fields` member */
   fields: Readonly<Record<string, string>>
 }
 
@@ -75,8 +76,6 @@ function strings(value: unknown) {
     : undefined
 }
 
-const OWN_MEMBERS = new Set(['name', 'accession', 'kind', 'regions', 'color'])
-
 function featureOf(value: unknown): ConnectedDomain | undefined {
   if (
     !isRecord(value) ||
@@ -91,9 +90,8 @@ function featureOf(value: unknown): ConnectedDomain | undefined {
     accession: value.accession,
     kind: value.kind === 'site' ? 'site' : 'domain',
     fields: Object.fromEntries(
-      Object.entries(value).filter(
-        (entry): entry is [string, string] =>
-          !OWN_MEMBERS.has(entry[0]) && typeof entry[1] === 'string',
+      Object.entries(isRecord(value.fields) ? value.fields : {}).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
       ),
     ),
     regions: value.regions.filter(
@@ -230,7 +228,9 @@ export function connectedAlignmentDomains(
 
 /**
  * The scale the alignment deals a field of its features: the accession's
- * one color object, else the first mark coloring by the field
+ * one color object, else the first mark coloring by a field of `fields`. A
+ * mark coloring by a `kind` or `name` of its own colors values the
+ * contract's members do not hold, so those two have none.
  */
 export function alignmentScaleOf(domains: ConnectedDomains | undefined) {
   return (field: string): AlignmentScale | undefined => {
@@ -239,11 +239,14 @@ export function alignmentScaleOf(domains: ConnectedDomains | undefined) {
       ? domain && range && names
         ? { scale: { domain, range, names } }
         : undefined
-      : domains?.markScales?.find(m => m.field === field)
+      : field === 'name' || field === 'kind'
+        ? undefined
+        : domains?.markScales?.find(m => m.field === field)
   }
 }
 
-/** A feature's value for a field an alignment lookup reads */
+/** A feature's value for a field an alignment lookup reads: the contract's
+ * own member, else the one `fields` carries */
 export function featureValue(feature: ConnectedDomain, field: string) {
   return field === 'accession'
     ? feature.accession

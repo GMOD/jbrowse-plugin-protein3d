@@ -7,6 +7,7 @@ import {
   alignmentScaleOf,
   connectedAlignmentDomains,
   domainRows,
+  featureValue,
   msaColumnStatus,
   placeOnTranscript,
   readConnectedDomains,
@@ -234,12 +235,52 @@ describe('readConnectedDomains', () => {
     ).toEqual(['#F8766D', '#7CAE00'])
   })
 
-  test("reads the fields msaview 5.23.0's features carry for the alignment's marks, as names", () => {
+  test("reads the fields msaview 5.23.0's features carry for the alignment's marks, as names, from their own member", () => {
     const [feature] = readConnectedDomains({
       ...domains,
-      features: [{ ...domains.features[2], type: 'Site', score: 3 }],
+      features: [
+        {
+          ...domains.features[2],
+          note: 'flat',
+          fields: { type: 'Site', kind: 'catalytic', score: 3 },
+        },
+      ],
     })!.features
-    expect(feature!.fields).toEqual({ type: 'Site' })
+    expect(feature!.fields).toEqual({ type: 'Site', kind: 'catalytic' })
+    expect(feature!.kind).toBe('site')
+  })
+
+  test("a field named like the contract's own reads the contract's member, never a mark's scale for the feature's own field", () => {
+    const read = connectedAlignmentDomains(
+      [
+        {
+          type: 'MsaView',
+          connectedViewId: 'lgv',
+          connectedDomains: {
+            ...domains,
+            features: domains.features.map(f => ({
+              ...f,
+              fields: { kind: 'catalytic' },
+            })),
+          },
+          connectedMarks: [
+            {
+              encoding: {
+                color: {
+                  field: 'kind',
+                  scale: { domain: ['catalytic'], range: ['#d00'] },
+                },
+              },
+            },
+          ],
+        },
+      ],
+      'lgv',
+    ).domains
+    expect(read?.features.map(f => featureValue(f, 'kind'))).toEqual(
+      domains.features.map(f => f.kind),
+    )
+    expect(alignmentScaleOf(read)('kind')).toBeUndefined()
   })
 
   test('no features, or no color object, is nothing', () => {
@@ -349,7 +390,10 @@ test("a field of the alignment's marks reads through their colors, the accession
         connectedViewId: 'lgv',
         connectedDomains: {
           ...domains,
-          features: domains.features.map(f => ({ ...f, type: f.kind })),
+          features: domains.features.map(f => ({
+            ...f,
+            fields: { type: f.kind },
+          })),
         },
         connectedMarks: [
           {
@@ -389,7 +433,10 @@ test("a field of the alignment's marks reads through their colors, the accession
             connectedViewId: 'lgv',
             connectedDomains: {
               ...domains,
-              features: domains.features.map(f => ({ ...f, type: f.kind })),
+              features: domains.features.map(f => ({
+                ...f,
+                fields: { type: f.kind },
+              })),
             },
           },
         ],
