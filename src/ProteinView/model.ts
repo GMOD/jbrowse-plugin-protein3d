@@ -15,9 +15,10 @@ import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
 import {
   ALIGNMENT_SITES_MARK,
   fieldsRead,
+  isAlignmentSitesMark,
   liftColor,
   storedColorSetting,
-  withMarks,
+  withLiftedMarks,
 } from './color/liftColor'
 import { colorKeyOf, viewPresets } from './color/resolve'
 import {
@@ -400,7 +401,7 @@ function stateModelFactory() {
           valuedColumnsOf(lifted.transform),
         )
         const marks = Array.isArray(snapshot.marks)
-          ? withMarks(snapshot.marks, lifted.marks)
+          ? withLiftedMarks(snapshot.marks, lifted.marks)
           : (lifted.marks ?? snapshot.marks)
         return withStoredSettings(
           {
@@ -581,7 +582,7 @@ function stateModelFactory() {
       setColor(color: unknown) {
         const lifted = liftColor(color, fieldsRead(self))
         const { encoding, transform } = checkedColorSetting(lifted)
-        const marks = withMarks(self.marks, lifted.marks)
+        const marks = withLiftedMarks(self.marks, lifted.marks)
         const columns = lookupColumns(transform).map(column => column.name)
         const valued = valuedColumnsOf(transform)
         const problems = [
@@ -790,9 +791,7 @@ function stateModelFactory() {
        * the alignment's domains
        */
       get alignmentSitesToggle() {
-        const checked = (self.marks ?? []).some(
-          mark => JSON.stringify(mark) === JSON.stringify(ALIGNMENT_SITES_MARK),
-        )
+        const checked = (self.marks ?? []).some(isAlignmentSitesMark)
         return checked || self.encoding.color?.field === 'alignmentDomain'
           ? { checked }
           : undefined
@@ -869,11 +868,10 @@ function stateModelFactory() {
        */
       toggleAlignmentSites() {
         const marks = self.marks ?? []
-        const held = JSON.stringify(ALIGNMENT_SITES_MARK)
         try {
           self.applyFigure({
             marks: self.alignmentSitesToggle?.checked
-              ? marks.filter(mark => JSON.stringify(mark) !== held)
+              ? marks.filter(mark => !isAlignmentSitesMark(mark))
               : [...marks, ALIGNMENT_SITES_MARK],
           })
         } catch (e) {

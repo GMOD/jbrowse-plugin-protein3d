@@ -3,7 +3,7 @@ import { coerceAlignmentAlgorithm } from 'p2s_mapper'
 import { describeMissingStructure } from '../LaunchProteinView/resolveGeneLaunch'
 import { maybeLaunchSideBySide } from '../LaunchProteinView/utils/sideBySide'
 import { addProteinView } from '../ProteinView/addProteinView'
-import { liftColor, withMarks } from '../ProteinView/color/liftColor'
+import { liftColor, withLiftedMarks } from '../ProteinView/color/liftColor'
 import { checkedColorSetting } from '../ProteinView/color/setting'
 import { proteinViewSnapshot } from '../ProteinView/proteinViewSpec'
 import { resolveDatasetStructures } from './datasetLaunch'
@@ -39,7 +39,7 @@ export function launchViewSettings({
 }: LaunchViewSettings) {
   const lifted = liftColor({ color, colorScheme, encoding, transform })
   const marks = Array.isArray(settings.marks)
-    ? withMarks(settings.marks, lifted.marks)
+    ? withLiftedMarks(settings.marks, lifted.marks)
     : (lifted.marks ?? settings.marks)
   return {
     ...settings,

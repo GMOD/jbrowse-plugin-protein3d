@@ -5,6 +5,8 @@ import { SOURCE_COLORS } from '../ProteinView/color/sources'
 import { launchViewSettings, withGeneModel } from './launchProteinView'
 import { normalizeLaunch } from './normalizeLaunch'
 
+import type { FilterMarkInput } from '../ProteinView/residueMarks'
+
 test('every view setting a launch names reaches the view', () => {
   const snapshot = launchViewSettings({
     displayName: 'p53',
@@ -74,6 +76,20 @@ test("a launch's alignmentDomain color draws the alignment's sites after the mar
   expect(
     launchViewSettings({ colorScheme: 'alignment-domains' }).marks,
   ).toEqual([ALIGNMENT_SITES_MARK])
+})
+
+test('a launch writing the sites mark in another key order beside an alignmentDomain color holds it once', () => {
+  const written: FilterMarkInput = {
+    encoding: { color: { field: 'alignmentSite' } },
+    filter: [{ valid: true, field: 'alignmentSite' }],
+    mark: { atoms: 'sidechain', type: 'stick' },
+  }
+  expect(
+    launchViewSettings({
+      encoding: { color: { field: 'alignmentDomain' } },
+      marks: [written],
+    }).marks,
+  ).toEqual([written])
 })
 
 test('the channel spelling reaches the view as written', () => {

@@ -282,12 +282,37 @@ export function liftColor(input: unknown, read: readonly unknown[] = []) {
   }
 }
 
-/** `marks` with each of `added` it does not already hold, at the end, so
- * the marks written keep the index a problem names them by. */
-export function withMarks<T>(marks: T[] | undefined, added: readonly T[] = []) {
-  const held = new Set((marks ?? []).map(mark => JSON.stringify(mark)))
-  const missing = added.filter(mark => !held.has(JSON.stringify(mark)))
-  return missing.length > 0 ? [...(marks ?? []), ...missing] : marks
+function definedKeys(record: Record<string, unknown>) {
+  return Object.keys(record).filter(key => record[key] !== undefined)
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  return Array.isArray(a) || Array.isArray(b)
+    ? Array.isArray(a) &&
+        Array.isArray(b) &&
+        a.length === b.length &&
+        a.every((item, i) => sameValue(item, b[i]))
+    : isRecord(a) && isRecord(b)
+      ? definedKeys(a).length === definedKeys(b).length &&
+        definedKeys(a).every(key => sameValue(a[key], b[key]))
+      : a === b
+}
+
+/** Whether a mark, as stored or as written in any key order, is the one
+ * that draws the alignment's sites as side chains. */
+export function isAlignmentSitesMark(mark: unknown) {
+  return sameValue(mark, ALIGNMENT_SITES_MARK)
+}
+
+/** `marks` with the lifted mark at the end unless it holds the sites mark
+ * already, so the marks written keep the index a problem names them by. */
+export function withLiftedMarks<T>(
+  marks: T[] | undefined,
+  lifted: readonly FilterMark[] = [],
+) {
+  return lifted.length > 0 && !(marks ?? []).some(isAlignmentSitesMark)
+    ? [...(marks ?? []), ...lifted]
+    : marks
 }
 
 /**
