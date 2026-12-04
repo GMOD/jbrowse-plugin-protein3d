@@ -6,10 +6,6 @@ or a shared link opens on the same picture every time.
 
 - [Saved views](#saved-views): the snapshot shape, shorthands, chain choice
 - [Figures](#figures): camera, surface, marks and distances
-- [Upgrading from 3.0](#upgrading-from-30): what a 3.0 session's
-  `alignmentDomain` color lifts to
-- [Upgrading from 2.x](#upgrading-from-2x): what a 2.x session's spelling lifts
-  to
 
 ## Saved views
 
@@ -85,8 +81,8 @@ or a `pdbId` (an RCSB mmCIF):
   it.
 - An explicit `url` or `data` always wins over both shorthands, and a
   `uniprotId` beside it names the protein for the UniProt tracks instead
-  ([UniProt feature tracks](uniprot-feature-tracks.md) covers when that is
-  safe).
+  ([UniProt feature tracks](how-it-works.md#uniprot-feature-tracks) covers when
+  that is safe).
 - The shorthand only sets the structure; it does **not** build the genome to
   protein connection. For that use a session spec's `transcriptId`.
 
@@ -110,8 +106,8 @@ or a `pdbId` (an RCSB mmCIF):
   by the rule above otherwise. A session saved before 0.11.1 can hit this,
   because its alignment was computed from a sequence that spelled modified
   residues out.
-- [Genome to structure alignment](genome-to-structure-alignment.md) has the
-  measurements behind the rule.
+- [Genome to structure alignment](how-it-works.md#genome-to-structure-why-the-plugin-aligns-on-the-fly)
+  has the measurements behind the rule.
 
 ### Stored preferences
 
@@ -160,7 +156,8 @@ Its tracks:
   Launch the 1D view again to get a closed track back.
 - A snapshot names no accession or numbering for the UniProt tracks; the plugin
   derives both when the structure loads, from the AlphaFold filename or from
-  SIFTS. [UniProt feature tracks](uniprot-feature-tracks.md) explains how.
+  SIFTS. [UniProt feature tracks](how-it-works.md#uniprot-feature-tracks)
+  explains how.
 
 ## Figures
 
@@ -500,132 +497,3 @@ structure has there: `Glu46` on wild type, `Lys46` on the mutant.
 Under `encoding: { color: { field: 'mappedChain' } }` a bound ligand draws
 orange; crystallization additives (glycerol, sulfate, PEG and the like) stay
 grey.
-
-## Upgrading from 3.0
-
-3.1 is a minor release: every 3.0 session and launch opens, and every spelling
-3.0 accepted still reads. 3.0's `alignmentDomain` was a field of the view's own
-that drew two layers: the cartoon by the domain a residue sits in, and sticks on
-the side chains of the alignment's sites, in one key of two groups. 3.1 spells
-both in the grammar every other color and mark uses. A 3.0 session, a launch,
-`setColor` and the color menu's **Domains from the alignment** all lift
-`{ "encoding": { "color": { "field": "alignmentDomain" } } }` to:
-
-```json
-{
-  "encoding": { "color": { "field": "alignmentDomain" } },
-  "transform": [
-    {
-      "type": "lookup",
-      "from": {
-        "source": "msa",
-        "filter": [{ "field": "kind", "equal": "domain" }]
-      },
-      "ops": [
-        { "op": "smallest", "field": "accession", "as": "alignmentDomain" }
-      ]
-    },
-    {
-      "type": "lookup",
-      "from": {
-        "source": "msa",
-        "filter": [{ "field": "kind", "equal": "site" }]
-      },
-      "ops": [{ "op": "smallest", "field": "accession", "as": "alignmentSite" }]
-    }
-  ],
-  "marks": [
-    {
-      "mark": { "type": "stick", "atoms": "sidechain" },
-      "filter": [{ "field": "alignmentSite", "valid": true }],
-      "encoding": { "color": { "field": "alignmentSite" } }
-    }
-  ]
-}
-```
-
-The mark joins the end of the session's `marks`, so the marks written keep the
-index a notice names them by, and the lift adds it once, whatever order its keys
-are written in. A color of `alignmentDomain` lifts this way only while no lookup
-step gives the column; a session saved afterwards holds the steps and reads as
-written. A session whose own step, one not of the `msa` source, gives a column
-named `alignmentSite` keeps that column and gets no stick mark over it. The
-color menu's **Sites from the alignment as side chains** adds and removes the
-mark, and another color from the menu keeps it and the lookup it reads. The menu
-keeps every step whose column a structure's filter or a mark reads, so a
-session's own `alignmentSite` that one reads survives any color picked there.
-While that column is in the view and the sites mark is not, the checkbox is
-disabled, saying why; a sites mark the session holds over it can still be taken
-away.
-
-Changes a reader may notice:
-
-- The cartoon keeps 3.0's colors, the smallest domain over each residue, now
-  through the `alignmentDomain` column.
-- The sticks on each site residue's side chain and CA keep 3.0's residues, atoms
-  and colors, now through the stick mark. Its bonds draw at the stick mark's
-  proportions, a bond radius of 0.7 of the atoms' where 3.0's were 0.6, so a
-  little thicker.
-- Mol\*'s own ligand-environment ball-and-stick takes the domain's color at a
-  site residue, where 3.0 drew the site's: every representation of the structure
-  now takes the view's color. HBB's heme-bonded His92 is no longer in the heme
-  site's color; its side-chain sticks from the mark still are.
-- One key of two groups, "Domains (cartoon)" and "Sites (side chains)", becomes
-  two keys, the view's "Domains from the alignment" and the mark's "Sites from
-  the alignment". The domain key gains a "(no value)" row for the residues
-  outside every domain, and each key lists only the features that land on the
-  structure.
-- `alignmentDomain` and `alignmentSite` are lookup columns a structure's filter
-  and a mark read like any other, where 3.0 refused `alignmentDomain` there.
-- For scripts: `view.domainLegend` and `structure.alignmentDomainStatus` are
-  gone; `structure.variantEffectStatuses` now includes each `msa` column, under
-  its name, with its placed values and why it is empty; and the placed values of
-  `alignmentDomain`, in `structure.placedValues` and that status, are accession
-  strings where 3.0 placed indices into the color object's `domain`.
-- A session saved by 3.1 does not open in 3.0, which refuses the stick mark's
-  `atoms` member.
-
-Against msaview 5.22.0 and earlier, which send the features and one color object
-over `accession`, the lift draws the same picture. From msaview 5.23.0 a column
-of another field the alignment's marks color by, such as `type`, paints in the
-alignment's colors for it; see
-[per-residue values](per-residue-values.md#the-lookup-step-a-named-source).
-
-## Upgrading from 2.x
-
-Every 2.x session opens, and draws as before except where a row below says the
-picture changes; a 2.x launch link opens as before except where a row says a
-launch refuses it. The view lifts each retired spelling when it reads a saved
-session, a launch, `addStructure` or `applyFigure`, and a session saved
-afterwards holds the 3.0 spelling, which 2.x does not read. "Every input" means
-all four that take the member.
-
-| 2.x                                                                                              | 3.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | On input                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A structure's `chains: ["A"]`                                                                    | `filter: [{ "field": "chain", "oneOf": ["A"] }, ...]`, the predicate in front of the structure's own filter                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Lifted on every input; `chains: []` lifts to nothing and draws every chain, as it did; `chains` that is not a list of chain ids is refused by name, and a launch link drops it with a warning naming it                                                                         |
-| A structure's `hidden: true`                                                                     | `show: false`, as `surface.show` is; a saved session writes `show` only when it is `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Lifted on every input; `show` wins where both are written                                                                                                                                                                                                                       |
-| `structure.setHidden(true)`, and `hidden` in `view.report` and `structure.report`                | `structure.setShow(false)`, and `show` in both reports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Renamed: a script calling `setHidden` or reading `hidden` must change                                                                                                                                                                                                           |
-| `{ "site": "A:*", "mark": "none", "label": "VHL" }`                                              | `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }` in its place, keeping its color, key entry and `structure`; a size on it, which 2.x read on no `none` mark, is dropped                                                                                                                                                                                                                                                                                                                                                                       | Lifted on every input                                                                                                                                                                                                                                                           |
-| A `sphere`, `stick` or `cartoon` mark with a `label`                                             | The mark without it, and a text mark at the same site and structure, in its color, at the end of `marks`, so every mark keeps the index a problem names it by; the key entry stays on the geometry mark                                                                                                                                                                                                                                                                                                                                                                      | Lifted on every input; a label on a mark with a `filter`, beside a `text` mark, or one that is not text, is refused by name                                                                                                                                                     |
-| `mark: "none"` with no label, which drew nothing                                                 | Nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | A saved session drops it and says so in the banner, as it does a mark or distance whose `structure` is past the last, so the notices that name the rest by their stored index read against what was written; a launch drops it with a warning, `applyFigure` refuses it by name |
-| `mark: "spheres"`, `"sticks"` (1.24's `style` included)                                          | `mark: "sphere"`, `"stick"`, as the host's and Vega-Lite's are                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Lifted from a saved session and a launch; `applyFigure` refuses a plural by name with the singular                                                                                                                                                                              |
-| A mark's `legend: "active site"`                                                                 | `encoding.color: { "value": "#d62728", "name": "active site" }`, the default orange where the mark named no color; marks sharing a name share one key entry                                                                                                                                                                                                                                                                                                                                                                                                                  | Lifted on every input; a `legend` beside a field color, which its own `legend` keys, is refused; marks sharing a `legend` in two colors draw as 2.x drew them, keyed in the first's color, while a launch or `applyFigure` refuses a `name` written on two colors               |
-| A field color's `legend.missingLabel`                                                            | `legend.invalid`, the key's name for the residues `scale.invalid` colors: the scale gives their color and the legend their name                                                                                                                                                                                                                                                                                                                                                                                                                                              | Lifted wherever a color is read, the view's and a filter mark's, on every input and `setColor`; one written beside `invalid` is refused by name                                                                                                                                 |
-| `silhouettes: true`, `occlusion: false`                                                          | `{ "show": true }`, `{ "show": false }`, parts as `surface` is; `view.silhouettes` reads the part                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | The booleans stay shorthand on every input; the view stores the part                                                                                                                                                                                                            |
-| No shorthand: `size`, `strokeWidth` and `surface.encoding.opacity` took `{ "value": 0.5 }` alone | A bare number, `"size": 0.5`, is shorthand for `{ "value": 0.5 }`, the host's shorthand; the view stores the object                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Read on every input; a bare color string stays refused, since the host reads a bare string as a field                                                                                                                                                                           |
-| `mark` took the type's name alone                                                                | The host's mark definition, `mark: { "type": "sphere" }`, also reads; the view stores the bare type                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Read on every input; a definition with a member other than `type`, or no `type`, is refused by name                                                                                                                                                                             |
-| A residue `moleculeType` could not tell drew in the unkeyed no-value grey                        | It reads `unknown` and paints in the key's `Unknown` color                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
-| A `size` or `strokeWidth` above 3 drew without comment                                           | It draws the same, and the banner and `view.report`'s notices add a line saying it is a multiple of the default thickness, not px as a host display's is                                                                                                                                                                                                                                                                                                                                                                                                                     | Nothing to lift                                                                                                                                                                                                                                                                 |
-| A cartoon mark of a chain the structure's `chain` predicate draws whole                          | Unchanged in a saved session, which draws it as 2.x did                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | A launch or `applyFigure` refuses it, as 2.x refused it beside `chains`                                                                                                                                                                                                         |
-| An ordinal `scale.scheme`, which 2.x ignored                                                     | It paints: a categorical scheme (`tableau10`, `set2`, `okabeito` and the rest) gives the values its colors, and a ramp is sampled once per domain value, the field's own domain where none is written, so `{ "field": "structure", "scale": { "scheme": "reds" } }` paints the structures along the ramp; a value outside the domain takes the row palette from its first color, where 2.x went on past the colors it had dealt the domain (`{ "field": "chain", "scale": { "domain": ["A", "B"], "scheme": "reds" } }` paints C the first row-palette color, not the third) | Nothing to lift: the picture changes; a ramp with no domain at all keeps the row palette, with the host's notice                                                                                                                                                                |
-| A `range` shorter than its domain beside a ramp `scheme`                                         | The rest from the scheme, as the host fills them; 2.x filled them from the default ramp, or on an ordinal scale from the row palette, or painted them `unknown` under "Other" where one was written                                                                                                                                                                                                                                                                                                                                                                          | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
-| A threshold with a ramp `scheme` and no cuts                                                     | Every residue the default ramp's first sample, as the host paints it, where 2.x painted the scheme's first: `{ "field": "bFactor", "scale": { "type": "threshold", "scheme": "reds" } }`                                                                                                                                                                                                                                                                                                                                                                                     | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
-| A `scheme` with no `range` on a field with colors of its own                                     | The scheme's colors, where 2.x painted the field's own, on `plddt`, `clinvarPathogenicCount`, `hydrophobicity`, `alphaMissense`, `residueName`, `secondaryStructure`, `moleculeType`, `mappedChain` and `alignmentDomain`: a ramp sampled over the field's values or intervals, or along a linear field; a categorical scheme over an ordinal field's values, or the default ramp on a threshold or linear field, with the host's notice                                                                                                                                     | Nothing to lift: the picture changes                                                                                                                                                                                                                                            |
-| A predicate's `equal` beside `oneOf`, both to pass                                               | Unchanged where read: the view draws what both admit, which is nothing where the `oneOf` leaves the `equal` value out; the host warns of the pair                                                                                                                                                                                                                                                                                                                                                                                                                            | A saved session opens with a banner notice naming the predicate; a launch, `setColor`, `addStructure` or `applyFigure` refuses it by name                                                                                                                                       |
-
-What 3.0 adds reads alongside the 2.x spelling: the residue table a structure's
-`filter`, a filter mark and the color share (`residue`, `position`, the
-residue's own properties, `exon` and the lookup columns), text marks and marks
-with a `filter`. A filter or a mark reads a per-atom field such as `bFactor` at
-the residue's trace atom, the CA a cartoon colors the residue by, so a filter
-and the color agree.

@@ -34,7 +34,7 @@ runbooks: `agent-docs/reference/`.
   half-open. Every stored or computed residue coordinate is a 0-based position.
 - **`auth_seq_id` is display-only** (ruler, hover line), read through
   `residueNumber()`; Mol\* is addressed by `label_seq_id` through
-  `Entity.seqIds`. `docs/residue-numbering.md` maps the four numberings.
+  `Entity.seqIds`. `docs/how-it-works.md` maps the four numberings.
 - **Compare a genome hover's refName through `assemblyNaming`**
   (`src/ProteinView/util.ts`), built from the connected view's assembly, and
   gate on its `assemblyName`: `session.hovered` carries the assembly's canonical

@@ -3,7 +3,8 @@
 Each link opens JBrowse on hg38 with a gene and a structure side by side, linked
 residue to codon. Hover the gene to light the residue, or a residue to light the
 codon. Every case below was mapped or shown wrongly by some earlier version of
-the plugin; [genome to structure alignment](genome-to-structure-alignment.md)
+the plugin;
+[genome to structure alignment](how-it-works.md#genome-to-structure-why-the-plugin-aligns-on-the-fly)
 records how the mapping cases were measured.
 
 Every link uses JBrowse `main` and loads the plugin published at
@@ -208,8 +209,8 @@ The p53 hotspot every cancer paper calls R248 is author residue 248 in 1TUP,
 whose chain starts at UniProt residue 94, so it is the chain's 155th residue.
 This link's spec asks for `initialResidues: { start: 248, end: 248 }`, and the
 view opens with R248 selected in Mol\* and its codon marked on the genome.
-[Residue numbering](residue-numbering.md) follows that number from the paper to
-the codon.
+[Residue numbering](how-it-works.md#residue-numbering-from-a-papers-r248-to-a-codon)
+follows that number from the paper to the codon.
 
 [TP53 R248 on 1TUP](https://jbrowse.org/code/jb2/main/?config=%2Fucsc%2Fhg38%2Fconfig.json&session=spec-%7B%22views%22%3A%5B%7B%22type%22%3A%22ProteinView%22%2C%22pdbId%22%3A%221TUP%22%2C%22initialResidues%22%3A%7B%22start%22%3A248%2C%22end%22%3A248%7D%2C%22transcriptId%22%3A%22NM_000546.6%22%2C%22connectedView%22%3A%7B%22assembly%22%3A%22hg38%22%2C%22loc%22%3A%22chr17%3A7%2C668%2C421-7%2C687%2C550%22%2C%22tracks%22%3A%5B%22hg38-ncbiRefSeqCurated%22%5D%7D%7D%5D%7D)
 

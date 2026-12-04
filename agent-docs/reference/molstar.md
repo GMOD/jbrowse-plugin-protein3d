@@ -46,8 +46,8 @@ Mol\* builds a polymer entity's sequence two ways:
 The second case reaches users through the "File or URL" tab (trimmed or
 modeling-tool output) and through `caCoordsToPdb`, which emits no SEQRES and
 survives only because it numbers from 1. Source of truth:
-`mol-model-formats/structure/basic/sequence` in Mol\*.
-`docs/residue-numbering.md` is the user-facing map.
+`mol-model-formats/structure/basic/sequence` in Mol\*. `docs/how-it-works.md` is
+the user-facing map.
 
 ## `sequence.code`, not `sequence.label`
 
@@ -69,7 +69,7 @@ alignment scattered 33 ICL3 residues onto lysozyme; 351 such residues across 70
 entries went to 0 with no correct residue lost. Which protein is the
 transcript's is decided by identity over the residues each covers, not by how
 many it covers: a count unmapped an 11-residue p53 peptide fused to CDK2 and
-kept 224 chance pairs. `docs/genome-to-structure-alignment.md` has the rest.
+kept 224 chance pairs. `docs/how-it-works.md` has the rest.
 
 ## One load is one Mol\* structure per model
 

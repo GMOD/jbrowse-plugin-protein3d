@@ -9,8 +9,7 @@ description:
   colour's key entry on the view's colour.
 ---
 
-What 3.0 settled is in `docs/sessions.md`, "Upgrading from 2.x", and the
-alignment domains' move into the grammar in "Upgrading from 3.0"; what was
+What 3.0 and 3.1 settled is the grammar `docs/sessions.md` describes; what was
 declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
 `syncResidueMarks`, `markLegend`).
 

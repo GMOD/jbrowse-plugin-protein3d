@@ -1,7 +1,7 @@
 # Genome to structure, with the measurements
 
-The user-facing account is `docs/genome-to-structure-alignment.md`; this page
-holds what an agent changing the mapping needs beyond it.
+The user-facing account is `docs/how-it-works.md`; this page holds what an agent
+changing the mapping needs beyond it.
 
 ## Data sources
 
@@ -22,11 +22,11 @@ and rides inline in the track's config.
 ## Chain choice
 
 `chooseMappedEntity` ranks chains by identity over the shorter of transcript and
-chain; the measurements are in `docs/genome-to-structure-alignment.md`, and the
-entries behind them (1H26, 4ZZJ, 2RH1, a ribosome) are test fixtures to keep.
-Nucleic-acid chains are excluded by Mol\*'s entity subtype rather than left to
-score low, because A, C, G, T and U are amino-acid letters too; they stay in the
-**Mapped chain** picker, labelled in nt.
+chain; the measurements are in `docs/how-it-works.md`, and the entries behind
+them (1H26, 4ZZJ, 2RH1, a ribosome) are test fixtures to keep. Nucleic-acid
+chains are excluded by Mol\*'s entity subtype rather than left to score low,
+because A, C, G, T and U are amino-acid letters too; they stay in the **Mapped
+chain** picker, labelled in nt.
 
 ## The two sides of a hover name the chromosome differently
 

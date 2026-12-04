@@ -1,21 +1,45 @@
-# Testing
+# Developing jbrowse-plugin-protein3d
+
+For launching views from URLs or code, see
+[docs/launching.md](docs/launching.md) and [docs/sessions.md](docs/sessions.md).
+This page covers building, testing and releasing the plugin itself.
+
+## Running locally
+
+```bash
+pnpm install
+pnpm start
+```
+
+`pnpm start` rebuilds on change and serves the repo on `http://localhost:9000`;
+`config.json` loads the plugin from there, so point a JBrowse instance at
+`http://localhost:9000/config.json`.
+
+The genome↔structure mapping — the aligner, chain choice, SIFTS, the AlphaFold
+and RCSB lookups — lives in the
+[`p2s_mapper`](https://github.com/GMOD/p2s_mapper) package, which the plugin
+bundles. A change to those rules is made and tested there. [harness/](harness/)
+runs that code on real structures without JBrowse.
+
+## Testing
 
 Every host outage so far passed tsc and eslint, so the suites that matter most
 boot the built bundle in a real browser and fail on anything the page logs at
 warn or error.
 
-| Command            | What it checks                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| `pnpm test`        | Unit tests plus the e2e suite on a nightly JBrowse                                   |
-| `pnpm test:docs`   | The session-spec examples in [launching](launching.md)                               |
-| `pnpm check-demos` | Every link in [demos](demos.md) against its expected mapping                         |
-| `pnpm host-compat` | The plugin on hosted JBrowse releases, see [host compatibility](#host-compatibility) |
+| Command                | What it checks                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `pnpm test`            | Unit tests plus the e2e suite on a nightly JBrowse                                   |
+| `pnpm test:docs`       | The session-spec examples in [launching](docs/launching.md)                          |
+| `pnpm check-demos`     | Every link in [demos](docs/demos.md) against its expected mapping                    |
+| `pnpm host-compat`     | The plugin on hosted JBrowse releases, see [host compatibility](#host-compatibility) |
+| `pnpm autogen --check` | `schema/` and `docs/models/` match the model's types and doc comments                |
 
 `pnpm test:docs` starts `pnpm start` itself if nothing is listening on :9000,
 and the `Daily` workflow runs it, so a dead AlphaFold URL or a broken launch
 path shows up as a failed nightly rather than as a bug report.
 
-## The E2E suite
+### The E2E suite
 
 `test/plugin.test.ts` drives a real `jbrowse create` instance with the built ESM
 bundle (`pnpm vitest run test/plugin.test.ts`; `SKIP_BUILD=1` reuses `dist/`).
@@ -42,7 +66,7 @@ menu. `pnpm test` refreshes the nightly zip in `.test-jbrowse-nightly` once the
 copy is a week old, so a local copy can trail CI's by up to seven days. When a
 nightly leg fails, check its date before your diff.
 
-## Screenshots
+### Screenshots
 
 The E2E suites write reference PNGs under `test-screenshots/`. A failing run
 writes its captures to `test-screenshots/failed/<version>/` (gitignored) instead
@@ -54,13 +78,13 @@ more than ~1% of pixels differ. Tune the threshold with `SCREENSHOT_DIFF_RATIO`
 (`0` always rewrites, `0.05` tolerates larger wobble). `pngquant` is optional;
 without it the raw PNG is used.
 
-## What none of these see
+### What none of these see
 
 What a protein-browser or hub session does on jbrowse.org is outside every suite
 here. [Live checks](#live-checks) has the recipe for serving `dist/` to a hosted
 release and reading the model back.
 
-## Host compatibility
+### Host compatibility
 
 From 0.16 the plugin ships as a code-split ES module and needs JBrowse 5. Hub
 configs at permanent urls (`jbrowse.org/ucsc/hg38/config.json`) name it twice:
@@ -118,7 +142,7 @@ For what a session does on jbrowse.org, which neither probe sees,
 [live checks](#live-checks) has the recipe for serving `dist/` to a hosted
 release and reading the model back.
 
-## Live checks
+### Live checks
 
 The unit tests hand the model fake entities, `host-compat` proves the bundle
 evaluates and the context menu survives, and the e2e drives one nightly zip.
@@ -127,7 +151,7 @@ protein-browser and hub config runs. The checks that settled the 2026-09 review
 were throwaway puppeteer scripts, and the recipe is short enough to rebuild each
 time.
 
-### Serve the local build to a hosted release
+#### Serve the local build to a hosted release
 
 Copy `serveCandidateBundle` from `scripts/check-demos.mjs`: a CDP `Fetch.enable`
 on `*jbrowse-plugin-protein3d*` answers the plugin's own requests from `dist/`
@@ -147,7 +171,7 @@ ready only once the cartoon shows it; before that it flipped as soon as the
 structures were mapped, and a capture 20–40 s later still showed Mol\*'s chain
 colors under the right legend.
 
-### Session urls the protein browser would build
+#### Session urls the protein browser would build
 
 Import jb2hubs' `fetchGeneStructure`, `buildSessionUrl` and `pickAlphaFoldModel`
 under `node --experimental-strip-types`, with
@@ -155,7 +179,7 @@ under `node --experimental-strip-types`, with
 user-agent). That reproduces the page's session rather than a hand-written
 approximation of it.
 
-### A real hover
+#### A real hover
 
 Drive it through the same subject the pointer does:
 `plugin.behaviors.interaction.hover.next({ current: { loci } })`, with `loci`
@@ -163,7 +187,7 @@ built from `view.structures[i].molstarStructure.units[0]` and an atom index from
 `residueAtomSegments.offsets`, then read `hoverPosition` and
 `hoverGenomeHighlights` back.
 
-### A camera check reads late
+#### A camera check reads late
 
 Under swiftshader Mol\*'s 250 ms focus animation takes about five seconds, so a
 `canvas3d.camera.state.radius` read a few seconds after `protein-view-ready` is
@@ -171,7 +195,7 @@ mid-flight and looks like "not framed". Poll until the radius stops moving, or
 patch `plugin.managers.camera.focusLoci` in-page and assert on the call.
 Measured 2026-09-13: 97 → 85 → 62 → 39 → 16 → 10 over five one-second polls.
 
-### From a worktree
+#### From a worktree
 
 `npx jbrowse` does not resolve in a worktree; use
 `npx -y @jbrowse/cli create .test-jbrowse-nightly --nightly`, or copy the
@@ -179,7 +203,7 @@ primary checkout's `.test-jbrowse-nightly`. A regenerated dialog capture
 (`test-screenshots/*/05-dialog-ready.png`, `09-structure-list-checked.png`) can
 catch the dialog mid-fade; don't commit that version.
 
-### The launch dialog
+#### The launch dialog
 
 The dialog is a page of its own to check: right-click a gene on a hosted session
 (a `LinearGenomeView` spec on `protein3d_config.json`'s GENCODE track), choose
@@ -199,3 +223,14 @@ Opening the dialog on a gene AlphaFold DB has no complex for logs one console
 error, the 404 from `/api/complex/<accession>` that answers "none" (TP53 and
 OR4F5 both, 2026-11-05). It is the browser's own resource-load line, which no
 code can quiet; NRAS has complexes, so the e2e does not see it.
+
+## Publishing
+
+```bash
+pnpm version patch
+```
+
+`preversion` waits for green CI, lints, builds and boots the bundle on the
+oldest supported, newest and `main` hosted JBrowse builds; `postversion` pushes
+the tag, and CI publishes to npm and writes the GitHub release from
+`CHANGELOG.md`.
