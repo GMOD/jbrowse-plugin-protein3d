@@ -1,3 +1,15 @@
+## [3.2.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.1.2...v3.2.0) (2026-12-04)
+
+### Chores
+
+- Schema/ and docs/models come from @jbrowse/autogen's generators under one `pnpm autogen`, in place of the repo's copies, and the config manifest from its config-manifest entry ([7524cd5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7524cd55e33009a33dda07e7964aaf742fde9fd8))
+- @jbrowse/autogen 1.2.1, whose generators stop on an import of the repo's source that does not resolve, where its types used to print as any ([d12a571](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d12a5716d42aba169ef88c97356a9bbfa6e52399))
+
+### Features
+
+- Schema/ holds a JSON Schema and a one-line-per-member reference for the ProteinView snapshot, its input forms and its session-spec launch, and docs/models the state-model reference, all generated from the types and doc comments ([0bba944](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0bba94460a2772f494f2dc024d9163615c3da08b))
+- Each ProteinView property has a doc comment, and the schema reads mobx-state-tree's shorthand defaults, so showControls reads false and showAlignment true ([146ab0f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/146ab0f7c7d43524a83fb88e75119e4e3a8a3c3c))
+
 ## [3.1.2](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.1.1...v3.1.2) (2026-12-03)
 
 ### Bug Fixes
