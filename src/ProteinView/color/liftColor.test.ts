@@ -207,6 +207,16 @@ describe('liftColor, a color given alone', () => {
 })
 
 describe('storedColorSetting', () => {
+  it('- keeps the sites mark a 3.0 alignmentDomain color drew, though it refuses the color', () => {
+    expect(
+      storedColorSetting({
+        encoding: {
+          color: { field: 'alignmentDomain', scale: { type: 'nonsense' } },
+        },
+      }).marks,
+    ).toEqual([ALIGNMENT_SITES_MARK])
+  })
+
   const af = {
     type: 'lookup',
     from: { trackId: 'cv' },

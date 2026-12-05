@@ -483,7 +483,9 @@ view.applyFigure({
     and `applyFigure` refuse the pair, and a saved session draws it with a
     banner notice. Predicates on one field that together pass no value, such as
     `chains: ["A"]` beside `{ field: "chain", oneOf: ["B"] }` or `residue` `lt`
-    10 beside `gt` 20, are refused on every input.
+    10 beside `gt` 20, are refused the same way and drawn as written, with a
+    banner notice, in a saved session. A 3.x `range` beside a `gte` or `lte`
+    reads as the stricter bound of each pair.
   - The residues it leaves out are not drawn at all: a session highlight on one
     draws nothing rather than spheres in empty space. They stay loaded, mapped
     and selectable, so the alignment panel, the genome mapping and `marks` read

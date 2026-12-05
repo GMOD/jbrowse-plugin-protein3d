@@ -174,11 +174,21 @@ export function connectedAlignmentDomains(
   return { alignments: alignments.length, domains }
 }
 
-/** The scale the alignment deals a field of its features, if it colors by
- * it. */
+/**
+ * The scale the alignment deals a field of its features, if it colors by it.
+ * `name` and `kind` have none: the view reads them from the contract's own
+ * members, and a mark coloring by its own `name` or `kind` colors the
+ * annotation's raw values.
+ */
 export function alignmentScaleOf(domains: ConnectedDomains | undefined) {
   return (field: string): AlignmentScale | undefined => {
-    const color = domains?.colors[field]
+    const color =
+      domains &&
+      field !== 'name' &&
+      field !== 'kind' &&
+      Object.hasOwn(domains.colors, field)
+        ? domains.colors[field]
+        : undefined
     return color
       ? {
           scale: color.scale,

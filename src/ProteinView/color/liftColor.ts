@@ -363,8 +363,8 @@ export function withLiftedMarks<T>(
  * The color setting a saved session opens with, lifted once: none where
  * refused, so a session saved with an unpaintable color opens. Its lookup
  * steps stay when they read on their own, since a structure's filter may
- * test their columns. `marks` are what the kept color drew beside it in an
- * older spelling, for the caller to add, `dropped` the banner's line for
+ * test their columns. `marks` are what the color drew beside it in an older
+ * spelling, kept whether or not the color is, for the caller to add, `dropped` the banner's line for
  * what was left out, and `written` the columns the session wrote, which its
  * filters and marks are read against so that a dropped lookup leaves them
  * drawing nothing rather than refusing the session.
@@ -398,6 +398,7 @@ export function storedColorSetting(
     : settingRefusals({ transform: lifted.transform }).length === 0
       ? {
           ...checkedColorSetting({ transform: lifted.transform }),
+          ...(lifted.marks ? { marks: lifted.marks } : {}),
           written,
           dropped: [
             `encoding.color was dropped on load: ${refusals.join('; ')}`,
@@ -405,6 +406,7 @@ export function storedColorSetting(
         }
       : {
           ...DEFAULT_COLOR_SETTING,
+          ...(lifted.marks ? { marks: lifted.marks } : {}),
           written,
           dropped: [
             `encoding.color and transform were dropped on load: ${refusals.join('; ')}`,

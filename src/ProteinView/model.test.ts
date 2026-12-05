@@ -1057,6 +1057,31 @@ test('a saved color that is refused opens with no color, and the filter on a loo
   expect(view.structures[0]!.filter).toEqual([{ field: 'af', gte: 0.01 }])
 })
 
+test('a saved 3.x session whose chains contradict its filter opens, drawing nothing there under a banner line', () => {
+  const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [
+      {
+        url: 'a.cif',
+        chains: ['A'],
+        filter: [{ field: 'chain', oneOf: ['B'] }],
+      },
+    ],
+  })
+  expect(view.shownNotices).toContain(
+    'structures[0].filter selects nothing: no chain passes every predicate on it',
+  )
+  expect(() => {
+    view.addStructure({
+      url: 'b.cif',
+      chains: ['A'],
+      filter: [{ field: 'chain', oneOf: ['B'] }],
+    })
+  }).toThrow(
+    'structures[1].filter selects nothing: no chain passes every predicate on it',
+  )
+})
+
 test('a saved session whose lookups do not read still opens, its filter named for the column it tests', () => {
   const view = ProteinView.create({
     type: 'ProteinView',

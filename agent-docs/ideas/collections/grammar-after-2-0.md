@@ -74,12 +74,14 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
 - Constant color key: the host's display color takes `{ value, name }`, a
   constant's key entry, which the view's own `encoding.color` refuses as no
   member of a channel; a mark's constant takes it.
-- Contradictions across predicates: a field whose predicates together pass no
-  value is refused on every input, a saved session included, as
-  `missingAndTestedProblems` always was; `equal` beside `oneOf` inside one
-  predicate stays a banner line on a saved session. Making the cross-predicate
-  case a banner line too would let a 3.x session with `chains` against its
-  filter open, drawing nothing.
+- Contradictions across predicates: a residue-table field whose predicates
+  together pass no value is a line beside `equal` beside `oneOf`
+  (`filterPairLines`): a launch, `addStructure` and `applyFigure` refuse it, and
+  a saved session opens and draws nothing there under a banner line. A lookup's
+  `from.filter` is not checked, since a feature field can hold a list, which
+  passes `equal` A beside `equal` B. Refusing it on load too would be one rule
+  for every input, at the cost of 3.x sessions with `chains` against their
+  filter not opening at all.
 - Unread lookups under a new color: the color menu and the genome-track dialog
   keep every `values` lookup and the columns a filter or mark reads
   (`keptBesideColor`), and drop the rest, so a lookup only an earlier color read

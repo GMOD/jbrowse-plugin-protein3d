@@ -9,7 +9,6 @@ import {
   equalAndOneOfLines,
   isFieldPredicate,
   liftedPredicates,
-  passesNoValueProblems,
   predicateListProblems,
 } from './fieldPredicates'
 
@@ -132,19 +131,93 @@ function isRecordValue(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x)
 }
 
-/** `equalAndOneOfLines` for each structure's or mark's `filter`, `first`
- * the index of the first. */
+function candidates(predicates: readonly FilterPredicate[]) {
+  return predicates
+    .flatMap(({ equal, oneOf }) => [
+      ...(equal === undefined ? [] : [equal]),
+      ...(oneOf ?? []),
+    ])
+    .flatMap(v => [v, String(v), Number(v)])
+    .filter(v => typeof v === 'string' || Number.isFinite(v))
+}
+
+// whether some value passes every predicate, as the residue table's matcher
+// tests one value; undefined where none names a value to try
+function passesSome(predicates: readonly FilterPredicate[]) {
+  const tried = candidates(predicates)
+  return tried.length === 0
+    ? undefined
+    : tried.some(v => predicates.every(p => passesPredicate(v, p)))
+}
+
+function boundsOf(predicates: readonly FilterPredicate[]) {
+  return {
+    low: Math.max(
+      ...predicates.flatMap(p => [p.gt ?? -Infinity, p.gte ?? -Infinity]),
+    ),
+    high: Math.min(
+      ...predicates.flatMap(p => [p.lt ?? Infinity, p.lte ?? Infinity]),
+    ),
+  }
+}
+
+/**
+ * A field of the residue table, one value per residue, whose predicates
+ * together pass no value though each alone passes some, as `chain` oneOf A
+ * beside `chain` oneOf B does, or `residue` lt 10 beside `residue` gt 20.
+ */
+export function passesNoValueLines(filter: unknown, where: string) {
+  const predicates = (Array.isArray(filter) ? filter : []).filter(
+    isFieldPredicate,
+  )
+  return [...new Set(predicates.map(p => p.field))].flatMap(field => {
+    const on = predicates.filter(p => p.field === field)
+    const { low, high } = boundsOf(on)
+    return on.some(p => passesSome([p]) === false)
+      ? []
+      : low > high
+        ? [
+            `${where} selects nothing: its predicates on ${field} pass from ${low} to ${high}`,
+          ]
+        : passesSome(on) === false
+          ? [
+              `${where} selects nothing: no ${field} passes every predicate on it`,
+            ]
+          : []
+  })
+}
+
+// a structure's `chains` stand in front of its filter, as liftChains puts them
+function withChains(entry: Record<string, unknown>) {
+  const { chains, filter } = entry
+  return Array.isArray(chains) && chains.length > 0
+    ? [
+        { field: 'chain', oneOf: chains },
+        ...(Array.isArray(filter) ? filter : []),
+      ]
+    : filter
+}
+
+/**
+ * The lines for each structure's or mark's `filter` that draws nothing as
+ * written: `equal` beside `oneOf` (equalAndOneOfLines), and predicates on
+ * one field that together pass no value, a structure's `chains` among them.
+ * Fresh input refuses them and a saved session draws them with a banner
+ * line. `first` is the index of the first.
+ */
 export function filterPairLines(
   entries: unknown,
   key: 'structures' | 'marks',
   first = 0,
 ) {
-  return (Array.isArray(entries) ? entries : []).flatMap((entry, i) =>
-    equalAndOneOfLines(
-      isRecordValue(entry) ? entry.filter : undefined,
-      `${key}[${first + i}].filter`,
-    ),
-  )
+  return (Array.isArray(entries) ? entries : []).flatMap((entry, i) => {
+    const where = `${key}[${first + i}].filter`
+    const record = isRecordValue(entry) ? entry : {}
+    return [
+      ...equalAndOneOfLines(record.filter, where),
+      ...passesNoValueLines(withChains(record), where),
+    ]
+  })
 }
 
 function canonical(value: unknown): string {
@@ -189,9 +262,10 @@ export function transformPairLines(transform: unknown, known: unknown = []) {
 }
 
 /**
- * The banner's lines for `equal` beside `oneOf`, which a launch, `setColor`,
- * `addStructure` and `applyFigure` refuse and a saved session draws as the
- * AND of the two.
+ * The banner's lines for a filter that draws nothing as written
+ * (filterPairLines) and `equal` beside `oneOf` in a lookup's filter, which a
+ * launch, `setColor`, `addStructure` and `applyFigure` refuse and a saved
+ * session draws as written.
  */
 export function pairNotices({
   structures,
@@ -278,16 +352,7 @@ export function checkedStructureFilters(
         columns,
         valued,
       )
-      return [
-        ...chains,
-        ...written,
-        ...(chains.length === 0 && written.length === 0
-          ? passesNoValueProblems(
-              liftChains(structure).filter,
-              `${where}.filter`,
-            )
-          : []),
-      ].filter((line, j, lines) => lines.indexOf(line) === j)
+      return [...chains, ...written]
     }),
   ]
   if (problems.length > 0) {

@@ -45,22 +45,40 @@ function rangeEnds(range: unknown) {
 }
 
 function rangeProblem(where: string, tests: Record<string, unknown>) {
-  const beside = ['gte', 'lte'].filter(key => tests[key] !== undefined)
-  return beside.length > 0
-    ? `${where}.range is refused beside ${beside.join(' and ')}: write gte and lte alone`
-    : `${where}.range is two numbers [low, high], low first, which reads as gte low and lte high; not ${JSON.stringify(tests.range)}`
+  return `${where}.range is two numbers [low, high], low first, which reads as gte low and lte high; not ${JSON.stringify(tests.range)}`
+}
+
+// the stricter of a range's end and a bound written beside it, an
+// exclusive one where it is at least as strict
+function stricter(
+  end: number,
+  inclusive: unknown,
+  exclusive: unknown,
+  tighter: (a: number, b: number) => number,
+  key: 'gte' | 'lte',
+) {
+  const bound = isNumber(inclusive) ? tighter(end, inclusive) : end
+  return isNumber(exclusive) && tighter(exclusive, bound) === exclusive
+    ? {}
+    : { [key]: bound }
 }
 
 /**
  * A 3.x predicate's `range: [low, high]` as the host spells it, `gte` low and
- * `lte` high. One beside a `gte` or `lte`, or that is no pair of numbers low
- * first, stays for the check to refuse by name.
+ * `lte` high, each the stricter beside a bound written with it, as 3.x
+ * tested both. One that is no pair of numbers low first, or beside a bound
+ * that is no number, stays for the check to refuse by name.
  */
 export function liftedPredicate(predicate: unknown) {
-  const { range, ...rest } = isRecord(predicate) ? predicate : {}
+  const { range, gte, lte, ...rest } = isRecord(predicate) ? predicate : {}
   const ends = rangeEnds(range)
-  return ends && rest.gte === undefined && rest.lte === undefined
-    ? { ...rest, gte: ends.low, lte: ends.high }
+  return ends &&
+    [gte, lte, rest.gt, rest.lt].every(b => b === undefined || isNumber(b))
+    ? {
+        ...rest,
+        ...stricter(ends.low, gte, rest.gt, Math.max, 'gte'),
+        ...stricter(ends.high, lte, rest.lt, Math.min, 'lte'),
+      }
     : predicate
 }
 
@@ -283,10 +301,7 @@ export function predicateListProblems(
   )
   return problems.length > 0
     ? problems
-    : [
-        ...missingAndTestedProblems(predicates, where),
-        ...passesNoValueProblems(predicates, where),
-      ]
+    : missingAndTestedProblems(predicates, where)
 }
 
 function testedFields(predicates: unknown[], missing: boolean) {
@@ -312,70 +327,4 @@ function missingAndTestedProblems(predicates: unknown[], where: string) {
       field =>
         `${where} selects nothing: one predicate wants ${String(field)} missing and another tests its value`,
     )
-}
-
-// a predicate's own equal beside a oneOf is equalAndOneOfLines' to name
-function listedOf({ equal, oneOf }: Record<string, unknown>) {
-  return equal !== undefined
-    ? [equal]
-    : Array.isArray(oneOf)
-      ? oneOf
-      : undefined
-}
-
-function admitted(predicates: Record<string, unknown>[]) {
-  const { low, high } = predicates.map(bounds).reduce(
-    (a, b) => ({
-      low: Math.max(a.low, b.low),
-      high: Math.min(a.high, b.high),
-    }),
-    { low: -Infinity, high: Infinity },
-  )
-  const excluded = new Set(
-    predicates
-      .flatMap(p => (Array.isArray(p.noneOf) ? p.noneOf : []))
-      .map(String),
-  )
-  const bounded = low > -Infinity || high < Infinity
-  const listed = predicates
-    .map(listedOf)
-    .filter(list => list !== undefined)
-    .reduce<unknown[] | undefined>(
-      (kept, list) =>
-        kept ? kept.filter(v => list.some(w => String(w) === String(v))) : list,
-      undefined,
-    )
-  return {
-    low,
-    high,
-    values: listed?.filter(
-      v =>
-        !excluded.has(String(v)) &&
-        (!bounded || (Number(v) >= low && Number(v) <= high)),
-    ),
-  }
-}
-
-/**
- * A field whose predicates together pass no value, though each alone passes
- * some: every predicate must pass, so the list selects nothing, as
- * `chain` oneOf A beside `chain` oneOf B does, or `residue` lt 10 beside
- * `residue` gt 20.
- */
-export function passesNoValueProblems(predicates: unknown, where: string) {
-  const records = (Array.isArray(predicates) ? predicates : []).filter(isRecord)
-  return [...new Set(records.map(p => p.field))].flatMap(field => {
-    const { low, high, values } = admitted(
-      records.filter(p => p.field === field),
-    )
-    return low > high
-      ? [
-          `${where} selects nothing: its predicates on ${String(field)} pass from ${low} to ${high}`,
-        ]
-      : values?.length === 0
-        ? [
-            `${where} selects nothing: no ${String(field)} passes every predicate on it`,
-          ]
-        : []
-  })
 }

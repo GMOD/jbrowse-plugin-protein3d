@@ -12,6 +12,7 @@ import {
   drawsChain,
   filterProblems,
   narrowsWithinChains,
+  passesNoValueLines,
 } from './residueFilter'
 import { DEFAULT_MARK_COLOR, MARK_ATOMS } from './residueMarks'
 import { parseSite } from './residueSpec'
@@ -361,7 +362,10 @@ function placementProblems(
   return [
     ...filterPlacementProblems(where, mark, { columns, valued }),
     ...(freshlyWritten
-      ? equalAndOneOfLines(mark.filter, `${where}.filter`)
+      ? [
+          ...equalAndOneOfLines(mark.filter, `${where}.filter`),
+          ...passesNoValueLines(mark.filter, `${where}.filter`),
+        ]
       : []),
   ]
 }

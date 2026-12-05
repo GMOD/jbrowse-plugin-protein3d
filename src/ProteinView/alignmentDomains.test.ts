@@ -471,6 +471,14 @@ test("a field of the alignment's marks reads through the colors it dealt, the ac
   })
   expect(scaleOf('accession')).toEqual({ scale: accession })
   expect(scaleOf('name')).toBeUndefined()
+  // the contract's own members read as themselves, whatever a mark colors
+  expect(
+    alignmentScaleOf({
+      ...domains,
+      colors: { ...domains.colors, kind: { field: 'kind', scale: accession } },
+    })('kind'),
+  ).toBeUndefined()
+  expect(alignmentScaleOf(domains)('toString')).toBeUndefined()
   expect(alignmentScaleOf(domains)('type')).toBeUndefined()
   expect(
     status(
