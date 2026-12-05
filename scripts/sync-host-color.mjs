@@ -10,7 +10,8 @@
 // A module that imports nothing is copied whole; from one that does, only the
 // named top-level declarations are taken, with the imports they need written
 // here, and without the leading comment of those `uncommented` names, which
-// speaks of declarations the copy leaves out. --check exits 1 when the copy
+// speaks of declarations the copy leaves out; a `preamble`, such as a
+// licence the first declaration's comment carried, heads the copy. --check exits 1 when the copy
 // differs from what the checkout gives, ignoring the commit stamp.
 
 import { execFileSync } from 'child_process'
@@ -72,6 +73,44 @@ const MODULES = [
   {
     file: 'convert.ts',
     from: 'packages/core/src/util/color-bits/convert.ts',
+    preamble: [
+      '// Copyright 2022 The Chromium Authors. All rights reserved.',
+      '// Use of this source code is governed by a BSD-style license that can be',
+      '// found in the LICENSE file.',
+      '//',
+      '// Source: https://github.com/ChromeDevTools/devtools-frontend/blob/c51201e6ee70370f7f1ac8a1a49dca7d4561aeaa/front_end/core/common/ColorConverter.ts',
+      '// License: https://github.com/ChromeDevTools/devtools-frontend/blob/c51201e6ee70370f7f1ac8a1a49dca7d4561aeaa/LICENSE',
+      '',
+      '/**',
+      ' * Implementation of this module and all the tests are heavily influenced by',
+      ' * https://source.chromium.org/chromium/chromium/src/+/main:ui/gfx/color_conversions.cc',
+      ' */',
+    ],
+    names: [
+      'multiply',
+      'TransferFunction',
+      'NAMED_TRANSFER_FN',
+      'NAMED_GAMUTS',
+      'degToRad',
+      'radToDeg',
+      'applyTransferFns',
+      'OKLAB_TO_LMS_MATRIX',
+      'LMS_TO_OKLAB_MATRIX',
+      'XYZ_TO_LMS_MATRIX',
+      'LMS_TO_XYZ_MATRIX',
+      'XYZD65_TO_XYZD50_MATRIX',
+      'XYZD50_TO_XYZD65_MATRIX',
+      'oklabToXyzd65',
+      'xyzd65ToOklab',
+      'lchToLab',
+      'labToLch',
+      'xyzd50ToD65',
+      'xyzd65ToD50',
+      'srgbToXyzd50',
+      'xyzd50ToSrgb',
+      'oklchToXyzd50',
+      'xyzd50ToOklch',
+    ],
   },
   {
     file: 'relight.ts',
@@ -183,7 +222,7 @@ function extract(source, names, exports = [], uncommented = []) {
 function vendored(
   host,
   commit,
-  { from, names, imports = [], exports, uncommented },
+  { from, names, imports = [], preamble = [], exports, uncommented },
 ) {
   const source = fs.readFileSync(path.join(host, from), 'utf8')
   const body = names ? extract(source, names, exports, uncommented) : source
@@ -191,6 +230,7 @@ function vendored(
     throw new Error(`${from} imports other host code; name what to take`)
   }
   const content = [
+    ...(preamble.length > 0 ? [...preamble, ''] : []),
     ...(imports.length > 0 ? [...imports, ''] : []),
     body.trimEnd(),
     '',
