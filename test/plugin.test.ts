@@ -737,7 +737,7 @@ describe('Protein3d Plugin E2E', () => {
         const s = window.JBrowseSession!.views!.find(
           v => v.type === 'ProteinView',
         )!.structures![0]!
-        const values = s.placedVariantEffects?.byLabelSeqId
+        const values = s.placedValues?.byLabelSeqId
         return {
           pending: s.variantEffectsPending,
           count: values?.size ?? 0,
@@ -847,13 +847,13 @@ describe('Protein3d Plugin E2E', () => {
         const s = window.JBrowseSession!.views!.find(
           v => v.type === 'ProteinView',
         )!.structures![0]!
-        const values = [...(s.placedVariantEffects?.byLabelSeqId ?? [])]
+        const values = [...(s.placedValues?.byLabelSeqId ?? [])]
         return {
           pending: s.variantEffectsPending,
           count: values.length,
           zero: values.filter(([, v]) => v === 0).length,
           max: Math.max(...values.map(([, v]) => v)),
-          v600: s.placedVariantEffects?.byLabelSeqId.get(600),
+          v600: s.placedValues?.byLabelSeqId.get(600),
           status: s.statusMessage,
         }
       })
@@ -934,7 +934,7 @@ describe('Protein3d Plugin E2E', () => {
       const s = window.JBrowseSession!.views!.find(
         v => v.type === 'ProteinView',
       )!.structures![0]!
-      const exons = s.exonStatus?.placed?.byLabelSeqId
+      const exons = s.exonPlacement.placed?.byLabelSeqId
       return {
         count: exons?.size ?? 0,
         m1: exons?.get(1),

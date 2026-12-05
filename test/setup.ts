@@ -47,8 +47,8 @@ interface ProteinViewStructure {
   molstarStructures?: unknown[]
   entities?: { entityId: string; seq: string }[]
   mappedEntity?: { entityId: string; chains: string[] }
-  placedVariantEffects?: { byLabelSeqId: Map<number, number> }
-  exonStatus?: { placed?: { byLabelSeqId: Map<number, number> } }
+  placedValues?: { byLabelSeqId: Map<number, number> }
+  exonPlacement: { placed?: { byLabelSeqId: Map<number, number> } }
   variantEffectsPending?: boolean
   statusMessage?: string
   report?: {
