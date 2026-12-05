@@ -1189,6 +1189,14 @@ export async function clinVarTrackFeatures(
 
 export async function waitForStructureRendered(page: Page): Promise<number> {
   await page.waitForSelector(MOLSTAR_CANVAS, { timeout: 30_000 })
+  // the axes gizmo inks the canvas before any model loads
+  await page.waitForFunction(
+    () =>
+      window.JBrowseSession?.views
+        ?.find(v => v.type === 'ProteinView')
+        ?.structures?.some(s => (s.entities?.length ?? 0) > 0),
+    { timeout: 90_000, polling: 500 },
+  )
   const deadline = Date.now() + 90_000
   let ink = 0
   while (Date.now() < deadline) {
