@@ -562,9 +562,9 @@ When an MSA view connected to the structure's genome view shows domains, a
 section titled **From the alignment** sits above the UniProt tracks, whatever
 the view colors by:
 
-- One row per accession of msaview's `connectedDomains`, in the order of its
-  color object's `domain`, named by its `labels` and filled from its `range`, as
-  the alignment draws it
+- One row per accession of msaview's `connectedDomains`, in the order of
+  `colors.accession`'s `domain`, named by its `names` and filled from its
+  `range`, as the alignment draws it
 - A row draws one bar per run of residues in consecutive columns, which gives a
   site many short bars and a domain one bar per gap-free stretch of the
   alignment

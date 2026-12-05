@@ -253,10 +253,12 @@ structure as a figure without a serialized transcript:
   display's spelling. A `cartoon` mark of a chain the structure's `chain`
   predicates leave out draws a partner protein, such as a virus's envelope
   protein, in its own color: its polymer only, where a chain site drawn as
-  `sphere` or `stick` takes the chain's glycans and waters too. A bare `G` is
-  the component, every guanine. A `text` mark writes `encoding.text.value`
-  beside the site, in its color on a white ground, such as a gene's name on its
-  chain,
+  `sphere` or `stick` takes the chain's glycans and waters too. A cartoon mark
+  takes a chain site alone: at a residue, a component or a filter's residues it
+  would draw over the structure's own cartoon, so fresh input refuses it and a
+  saved session drops it with a banner line. A bare `G` is the component, every
+  guanine. A `text` mark writes `encoding.text.value` beside the site, in its
+  color on a white ground, such as a gene's name on its chain,
   `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
   the mark display's spelling of text. It needs its text, a non-blank string,
   and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
@@ -277,7 +279,8 @@ structure as a figure without a serialized transcript:
   distance names a structure the view lacks is refused too, while a saved
   session drops that mark or distance: before 1.26.1 removing a structure left
   the indices after it unchanged. A site the loaded structure does not have
-  draws nothing and shows a notice above the view.
+  draws nothing and shows a notice above the view, naming the mark by its index,
+  `marks[1] at A:999 is not in the structure`.
   - A `sphere` or `stick` mark's definition takes `atoms`: `all`, the default,
     draws every atom of each residue, and `sidechain` its side chain, with the
     CA it meets the backbone at and proline's N, Mol\*'s "Sidechain with Trace",
@@ -456,27 +459,31 @@ view.applyFigure({
     on an experimental structure (see
     [per-residue values](per-residue-values.md#filter-a-structure-by-the-residue-table)).
 
-  - Operators: `equal`, `lt`, `lte`, `gt`, `gte`, `range` (`[low, high]`, both
-    ends included), `oneOf`, and `valid`: `false` draws the residues the field
-    describes but gives no value, `true` those it gives one. A field of names
-    (`chain`, `residueName`, `secondaryStructure`, `moleculeType`,
-    `mappedChain`) takes `equal` and `oneOf` alone. `valid` is refused where it
-    would not ask what it seems to: on `residue`, `chain`, `residueName`,
-    `secondaryStructure`, `moleculeType` and `mappedChain`, which are never
-    missing where they say anything, on a values column with a `default`, which
-    fills every residue, and on a `count` or `distinct`, which reads 0 where
-    nothing falls, so only a residue outside the alignment lacks a value (test
-    `equal: 0` instead). It reads on `plddt`, `bFactor`, `hydrophobicity` (an
-    unknown residue has none), `exon` and `position` (a residue off the
-    alignment has none) and the other columns. A values lookup naming residues,
-    with `{ "field": "hide", "valid": false }`, draws the mapped chain without
-    them, such as the residues an exon skip removes.
+  - Operators, the host's field predicate: `equal`, `lt`, `lte`, `gt`, `gte`,
+    `oneOf`, `noneOf` (every value it does not list, a missing one included),
+    and `valid`: `false` draws the residues the field describes but gives no
+    value, `true` those it gives one. A 3.x `range: [low, high]` reads as `gte`
+    low and `lte` high on every input. A field of names (`chain`, `residueName`,
+    `secondaryStructure`, `moleculeType`, `mappedChain`) takes `equal`, `oneOf`
+    and `noneOf` alone. `valid` is refused where it would not ask what it seems
+    to: on `residue`, `chain`, `residueName`, `secondaryStructure`,
+    `moleculeType` and `mappedChain`, which are never missing where they say
+    anything, on a values column with a `default`, which fills every residue,
+    and on a `count` or `distinct`, which reads 0 where nothing falls, so only a
+    residue outside the alignment lacks a value (test `equal: 0` instead). It
+    reads on `plddt`, `bFactor`, `hydrophobicity` (an unknown residue has none),
+    `exon` and `position` (a residue off the alignment has none) and the other
+    columns. A values lookup naming residues, with
+    `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
+    such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes: `chains: ["B"]` with
     `{ field: "residue", lte: 184 }` draws residues 1-184 of B and nothing else.
     Within one predicate every operator must pass too, so `equal` beside `oneOf`
     either adds nothing or passes no value: a launch, `setColor`, `addStructure`
     and `applyFigure` refuse the pair, and a saved session draws it with a
-    banner notice.
+    banner notice. Predicates on one field that together pass no value, such as
+    `chains: ["A"]` beside `{ field: "chain", oneOf: ["B"] }` or `residue` `lt`
+    10 beside `gt` 20, are refused on every input.
   - The residues it leaves out are not drawn at all: a session highlight on one
     draws nothing rather than spheres in empty space. They stay loaded, mapped
     and selectable, so the alignment panel, the genome mapping and `marks` read

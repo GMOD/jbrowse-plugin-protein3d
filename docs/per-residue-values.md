@@ -198,7 +198,8 @@ track...** in the header's palette menu writes the same two members.
   predicates, over feature fields named as `field` names them:
   `{ "field": "FILTER", "equal": "PASS" }`,
   `{ "field": "INFO.AF", "gte": 0.01 }`. A predicate takes `equal`, `oneOf`,
-  `lt`, `lte`, `gt`, `gte`, `range` or `valid`. A list field passes `equal` and
+  `noneOf`, `lt`, `lte`, `gt`, `gte` or `valid`, the host's operators; a 3.x
+  `range: [low, high]` reads as `gte` and `lte`. A list field passes `equal` and
   `oneOf` when any entry does; the bounds test the number a `field` would read,
   a list's highest. A feature without the field passes nothing but
   `"valid": false`, which keeps exactly those; `"valid": true` keeps the rest.

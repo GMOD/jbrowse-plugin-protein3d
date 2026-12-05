@@ -32,14 +32,13 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   takes `smallest` alone (`MSA_OPS`, `src/ProteinView/color/setting.ts`): a
   `count` of the features over a residue, or `distinct` accessions, would need
   the transcript's every residue as the records' positions, as ClinVar's
-  `positions` are. It reads msaview 5.23.0's `connectedMarks` for the first mark
-  coloring by each field and only as a pinned categorical scale
-  (`readMarkScales`), so a mark's `filter`, a ramp and a constant are not read;
-  feature fields arrive as names, so a ramp would want numbers first.
+  `positions` are. It reads the colors msaview's `connectedDomains.colors` pins
+  per field as an ordinal scale, so a mark's `filter`, a ramp and a constant are
+  not read; feature fields arrive as names, so a ramp would want numbers first.
 - The colour menu's "Domains from the alignment" writes `alignmentDomain`,
   colored by accession; coloring by the field the alignment colors its features
   by, such as `type`, is a lookup of that field the menu does not offer. An
-  entry per field of `connectedMarks` would fit the menu's budget.
+  entry per field of `connectedDomains.colors` would fit the menu's budget.
 - One key for a colour and a mark over one column: the view's key and a
   field-colored mark's key list apart (`markColorKeys` in
   `src/ProteinView/model.ts`, the header's `ColorKey`s), so a mark reading the
@@ -68,10 +67,20 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   twins (`categoricalColorScale`, `packages/core/src/ui/colors.ts`), so an
   unlisted value can take another color here than on a genome track.
 - Scheme over a preset: a written `scheme` with no `range` drops the field
-  preset's `range` here (`presetsUnderScheme`,
+  preset's `range` and `unknown` here (`presetsUnderScheme`,
   `src/ProteinView/color/presets.ts`), while the host's `withPreset` fills the
   preset `range` under it, so the host paints the preset and its
   `categorical-scheme` notice says the default ramp; worth raising upstream.
 - Constant color key: the host's display color takes `{ value, name }`, a
   constant's key entry, which the view's own `encoding.color` refuses as no
   member of a channel; a mark's constant takes it.
+- Contradictions across predicates: a field whose predicates together pass no
+  value is refused on every input, a saved session included, as
+  `missingAndTestedProblems` always was; `equal` beside `oneOf` inside one
+  predicate stays a banner line on a saved session. Making the cross-predicate
+  case a banner line too would let a 3.x session with `chains` against its
+  filter open, drawing nothing.
+- Unread lookups under a new color: the color menu and the genome-track dialog
+  keep every `values` lookup and the columns a filter or mark reads
+  (`keptBesideColor`), and drop the rest, so a lookup only an earlier color read
+  goes with it.

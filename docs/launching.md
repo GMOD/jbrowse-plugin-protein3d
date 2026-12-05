@@ -829,9 +829,11 @@ opens with:
 
 In grammar-of-graphics terms:
 
-- **Data**: msaview's `connectedDomains`, one feature per accession with its
-  genome regions, a `kind`, `domain` or `site`, and in `fields` the fields the
-  alignment's marks read. The MSA view pairs with the structure by sharing its
+- **Data**: msaview's `connectedDomains`, `{ features, colors }`: one feature
+  per accession with its genome regions, a `kind`, `domain` or `site`, and in
+  `fields` the fields the alignment's marks read; and by field the ordinal scale
+  the alignment deals it, `accession` always, each other key a field one of its
+  marks colors by. The MSA view pairs with the structure by sharing its
   `connectedViewId`; the `msa` source of
   [per-residue values](per-residue-values.md#the-lookup-step-a-named-source)
   reads it.
@@ -840,8 +842,9 @@ In grammar-of-graphics terms:
   sits in. The view's color paints the structure by the first; the stick mark
   draws on the residues the second gives a value, over the cartoon. A site such
   as HBB's heme pocket then shows as side chains reaching into the heme.
-- **Color channel**: both columns read the alignment's one color object over
-  `accession`, each accession in the color the alignment fills it with.
+- **Color channel**: both columns read `colors.accession`, each accession in the
+  color the alignment fills it with; a column over another field reads that
+  field's entry of `colors`.
 - **Marks**: every representation of the structure takes the view's color, the
   domain, Mol\*'s ball-and-stick of a ligand's bonded residues included, so the
   heme-bonded His92 draws there in the Hb-beta-like domain's color. The mark's
@@ -863,7 +866,6 @@ through its alignment to the transcript, the path a genome hover takes:
   stays grey and its header row says which. An alignment with no site on the
   structure, such as a Pfam or InterPro domain alone, draws no sticks and adds
   no notice.
-- msaview 5.5.0 sends no `kind`, so with it every entry draws on the cartoon.
 - The color menu's **Sites from the alignment as side chains** adds and removes
   the mark; another color keeps it.
 - Each column reads beside any other color, and a filter or a mark can test it:
