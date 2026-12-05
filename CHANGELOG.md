@@ -1,3 +1,27 @@
+## [4.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.2.0...v4.0.0) (2026-12-05)
+
+### Bug Fixes
+
+- A saved session whose predicates on one field pass nothing together opens under a banner line, as equal beside oneOf does, and only a launch, addStructure and applyFigure refuse it; the check reads residue-table fields alone, as the matcher compares, so a lookup's list-valued feature field and a number beside its text pass; a 3.x range beside a bound lifts to the stricter of each; a refused 3.0 alignmentDomain color keeps the sites mark it drew; and the alignment deals name and kind no scale, read by own key ([ada8182](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ada8182be08375a9d5218dfa01dbee5a5f7ceb0a))
+
+### Chores
+
+- The vendored convert.ts holds only the four conversions relight reads and what they call, with the Chromium licence as its preamble, so sync-host-color names what it takes from every module that imports nothing ([f068791](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f0687916e3ad6da7f8b8fe0016514b55643273e0))
+
+### Documentation
+
+- Docs/ holds five hand-written pages beside the generated docs/models: how-it-works.md joins the alignment, residue numbering, UniProt track and one-encoding pages, launching.md takes in your-own-structures.md, and the testing page moves into DEVELOPING.md, which DEVELOPERS.md becomes; the Upgrading sections and the notes on 1.x and 2.x spellings go, so the pages describe the current grammar; the ideas the secret-sauce page ranked move to agent-docs/ideas; the launch Arguments table gains fileName and id; and test/docs.test.ts fails when that table and the launch schema disagree, the Color by table and the color menu disagree, DEVELOPING.md names a pnpm script package.json lacks, or docs/ holds a sixth page ([53ad5e4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/53ad5e430a438fbbfcb8f2392b155c0473380e67))
+- Predicates take noneOf and lift range, predicates on one field that pass nothing together are refused, a cartoon mark takes a chain site, an unmatched site names its mark, the alignment's colors come by field, and the grammar notes record the cross-predicate refusal and the kept lookups ([5162204](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/51622049a34a9da3d4d36257e901e4f2d2980c76))
+
+### Features
+
+- **BREAKING** A filter predicate is the host's, with noneOf and a 3.x range lifting to gte and lte, and predicates on one field that together pass nothing are refused, chains against a filter included; a cartoon mark takes a chain site alone, a saved session dropping one at a residue or on a filter's residues; marks lift every older spelling on every input and a launch stores the checked figure, so the stored helpers go; an unmatched site names its mark by index; a mark's failure notice is the reason alone; the view's fields are one table; the color lifts once on load, its dropped part a banner line and its filters read against the columns the session wrote; a new color keeps every values lookup and each column a filter or mark reads, in the menu and the genome-track dialog alike; the view's color channel refuses value beside field and a constant's name; a scheme over a preset drops its unknown too; hydrophobicity has ends; an msa lookup's unknown op says only that; a ramp paint is type ramp with its scale ([53895b1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/53895b19e696f538702284b2b01c9793dca144bb))
+- **BREAKING** The connected alignment is read as msaview's { features, colors } alone, colors.accession the domains' colors and each other key a field an alignment mark colors by, so the readers of connectedMarks, connectedDomains.color and msaview 5.5 to 5.13's shapes go ([1efb74b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1efb74b2225bcacf0396668600cac7025028afae))
+
+### Tests
+
+- The e2e reads a structure's colored values from placedValues and its exons from exonPlacement, the getters left after the field dispatch became one ([0260363](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0260363ef324471fdb9c4be4ed93cfe826ef16af))
+
 ## [3.2.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.1.2...v3.2.0) (2026-12-04)
 
 ### Chores
