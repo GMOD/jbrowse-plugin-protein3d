@@ -97,7 +97,7 @@ channel over a protein field (see PROTEIN_FIELDS) or a lookup column; no color
 is Mol*'s default
 
 ```ts
-encoding: types.optional(types.frozen<{ color?: ColorSlots }>(), {})
+encoding: types.optional(types.frozen<{ color?: ColorChannel }>(), {})
 ```
 
 #### property: height
@@ -350,7 +350,7 @@ alignmentSitesToggle: { checked: boolean; disabled?: undefined; } | { checked: b
 The one structure whose alignment panel is open.
 
 ```ts
-alignmentStructure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>
+alignmentStructure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>
 ```
 
 #### getter: behaviorToggles
@@ -431,6 +431,14 @@ either can open its panel from its header row.
 noPanelReason: "No structure in this view has a chain to show" | "The sequence panel draws protein chains, and the chain shown is DNA or RNA" | undefined
 ```
 
+#### getter: readBesideColor
+
+The fields the view's structure filters and marks read
+
+```ts
+readBesideColor: unknown[]
+```
+
 #### getter: report
 
 What the view resolved, as plain data: whether it is still loading, what failed,
@@ -465,13 +473,13 @@ The banner's lines: the notices added, then the figure notices not dismissed.
 shownNotices: unknown[]
 ```
 
-#### getter: stepsReadBesideColor
+#### getter: stepsKeptBesideColor
 
-The steps giving a column a structure's filter or a mark reads, which the color
-menu keeps under whatever color it picks
+The steps the color menu keeps under whatever color it picks; see
+keptBesideColor
 
 ```ts
-stepsReadBesideColor: LookupStep[]
+stepsKeptBesideColor: LookupStep[]
 ```
 
 #### getter: superposedCount
@@ -526,7 +534,7 @@ alignment panel hidden every row does, since no row is the open one and the
 picker is the way out of a wrongly mapped chain.
 
 ```ts
-offersChainPicker: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => boolean
+offersChainPicker: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => boolean
 ```
 
 ### ProteinView - Actions
@@ -599,7 +607,7 @@ dismissNotice: (notice: unknown) => void
 #### action: openAlignmentOf
 
 ```ts
-openAlignmentOf: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => void
+openAlignmentOf: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => void
 ```
 
 #### action: removeStructure
@@ -610,7 +618,7 @@ every derived highlight follows the structures array, so nothing is left
 pointing at a removed model.
 
 ```ts
-removeStructure: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => void
+removeStructure: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => void
 ```
 
 #### action: resizeTracks

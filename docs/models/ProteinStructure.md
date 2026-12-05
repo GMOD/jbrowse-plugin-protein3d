@@ -570,6 +570,15 @@ per run of coding bases across every selected range.
 clickGenomeHighlights: Region[]
 ```
 
+#### getter: colorPlacement
+
+Where the field the view colors by stands on this structure, when it is one
+placed through the alignment; see fieldPlacement
+
+```ts
+colorPlacement: ColumnStatus | undefined
+```
+
 #### getter: columnWidth
 
 Pixels per alignment column: the x scale every row of the panel draws with and
@@ -631,13 +640,12 @@ that.
 exactMatch: boolean
 ```
 
-#### getter: exonStatus
+#### getter: exonPlacement
 
-The exon numbers placed on the mapped entity and the color object they paint
-through, undefined while the view colors by something else
+The exon numbers placed on the mapped entity, whatever the view colors by
 
 ```ts
-exonStatus: ExonStatus | undefined
+exonPlacement: ExonStatus
 ```
 
 #### getter: filterFieldStatuses
@@ -873,20 +881,10 @@ pdbId: string | undefined
 #### getter: placedValues
 
 What the view's placed-value field colors this structure's mapped entity by, by
-label_seq_id. One getter switching on the field for all four statuses came out
-14 lines longer, with a projection per status still read by name.
-
-```ts
-placedValues: PlacedValues<string | number> | undefined
-```
-
-#### getter: placedVariantEffects
-
-The variant-effect field's values on the mapped entity's residues, by
 label_seq_id
 
 ```ts
-placedVariantEffects: PlacedValues<string | number> | undefined
+placedValues: PlacedValues<string | number> | undefined
 ```
 
 #### getter: plddtMissing
@@ -906,15 +904,6 @@ The pLDDT row's color; see rowScale
 
 ```ts
 plddtScale: { paint: (value: unknown) => string | undefined; key: ColorKey; } | undefined
-```
-
-#### getter: positionStatus
-
-The transcript positions the view's color reads, undefined while it colors by
-something else
-
-```ts
-positionStatus: ResidueValuesStatus | undefined
 ```
 
 #### getter: readColumns
@@ -960,15 +949,6 @@ structure, undefined while it reads none or one is on its way
 
 ```ts
 residueTable: ResidueTable | undefined
-```
-
-#### getter: residueValuesStatus
-
-The numbers the view's color object gives per residue, placed on the mapped
-entity; undefined while the view colors by something else
-
-```ts
-residueValuesStatus: ResidueValuesStatus | undefined
 ```
 
 #### getter: seededSelection
@@ -1071,15 +1051,6 @@ structure's `loading` does not
 variantEffectsPending: boolean
 ```
 
-#### getter: variantEffectStatus
-
-The standing of the request the view's color reads, and its values placed on the
-mapped entity
-
-```ts
-variantEffectStatus: VariantEffectStatus
-```
-
 #### getter: variantEffectStatuses
 
 Each request the view reads, the loader's and each `msa` lookup column's, read
@@ -1090,6 +1061,17 @@ variantEffectStatuses: Record<string, VariantEffectStatus>
 ```
 
 ### ProteinStructure - Methods
+
+#### method: fieldPlacement
+
+Where a field placed on the mapped entity through the alignment stands, whatever
+reads it: an exon, a transcript position or a lookup column, each waiting for
+its values and then holding them or saying why it has none. Undefined for any
+other field.
+
+```ts
+fieldPlacement: (name: string) => ColumnStatus | undefined
+```
 
 #### method: interactionPosition
 
@@ -1171,14 +1153,22 @@ structureRangesToGenomeHighlight: (ranges: readonly ResidueRange[]) => Region[]
 #### method: tableFieldStatus
 
 Where a field of the residue table stands for a filter that reads it per
-residue, with the values a placed field puts on the mapped entity. A lookup
-column or an exon waits for its values, and a session's values for the alignment
-until it is ruled out; each then fails closed. pLDDT waits for the load and
-fails closed on an experimental structure, and mappedChain waits for the mapped
-chain. A field of the residue itself waits only for the structure.
+residue, with the values a placed field puts on the mapped entity
+(fieldPlacement), each failing closed with its `reason` once its values are
+ruled out. pLDDT waits for the load and fails closed on an experimental
+structure, and mappedChain waits for the mapped chain. A field of the residue
+itself waits only for the structure.
 
 ```ts
 tableFieldStatus: (name: string) => ColumnStatus
+```
+
+#### method: tableOf
+
+The residue table over fields whose statuses are known
+
+```ts
+tableOf: (statuses: readonly (readonly [string, ColumnStatus])[]) => { entityId: string; confidence: boolean; structureId: string; placed: { [k: string]: PlacedValues<…> | undefined; }; }
 ```
 
 #### method: withResidueExon

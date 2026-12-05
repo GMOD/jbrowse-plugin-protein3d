@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 
 import { expect, test } from 'vitest'
 
-import { PROTEIN_FIELDS } from '../src/ProteinView/color/presets'
+import { MENU_FIELDS } from '../src/ProteinView/color/presets'
 import { SOURCE_COLORS } from '../src/ProteinView/color/sources'
 
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -64,7 +64,7 @@ test('the Color by table in docs/launching.md has a row for every field of the c
     ),
   ).toEqual(
     sorted(
-      [...Object.keys(PROTEIN_FIELDS), ...Object.keys(SOURCE_COLORS)].filter(
+      [...MENU_FIELDS, ...Object.keys(SOURCE_COLORS)].filter(
         field => field !== 'alignmentSite',
       ),
     ),

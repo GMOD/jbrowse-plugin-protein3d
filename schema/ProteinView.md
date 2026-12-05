@@ -84,24 +84,14 @@ comment. A type name refers to a section under Types.
 
 ### ColorChannel
 
-The host's channel, with the key's name for the residues `scale.invalid` colors:
-the scale gives their color and the legend their name.
+The view's color channel: the host's `{ field, scale, legend }` or a constant
+`{ value }`, never both, and no constant's `name`, which the view's key does not
+read. `legend.invalid` names the residues `scale.invalid` colors.
 
-- `legend`: `{title, descending, invalid}`
-- `value`: `string`
-- `name`: `string`
 - `field`: `string`
+- `value`: `string`
 - `scale`: `ColorScaleSlots`
-
-### ColorLegendSlots
-
-A channel's `legend` as written. `legend.values` and `legend.invalid` join a
-color object only where its key reads them, so they stay on the mark display's
-color (`markColorConfigSchema.ts`); protein3d declares its own.
-
-- `title`: `string`
-- `descending`: `boolean` — A threshold key's direction: its highest interval
-  first.
+- `legend`: `{title, descending, invalid}`
 
 ### ColorScaleSlots
 
@@ -122,18 +112,6 @@ A channel's `scale` as written, Vega-Lite's scale object.
   `ordinal.unknown`.
 - `invalid`: `string` — The output for a missing value, Vega-Lite's `invalid`,
   on every scale a field paints through.
-
-### ColorSlots
-
-A color channel as written, Vega-Lite's channel object: the constant `value`, or
-the `field` it maps through `scale`, with the key it draws: a constant's one
-entry, named `name`, or a scale's `legend`.
-
-- `value`: `string`
-- `name`: `string`
-- `field`: `string`
-- `scale`: `ColorScaleSlots`
-- `legend`: `ColorLegendSlots`
 
 ### DistanceMeasurement
 
@@ -156,8 +134,9 @@ passes, each predicate naming a feature field as `scoreField` does.
 
 ### FieldPredicate_string
 
-One Vega-Lite field predicate: the `field` it reads and the tests its value must
-pass, every one given.
+One Vega-Lite field predicate, the host's: the `field` it reads and the tests
+its value must pass, every one given. `noneOf` admits every value it does not
+list, a missing one included.
 
 - `field` (required): `string`
 - `equal`: `string | number`
@@ -165,8 +144,8 @@ pass, every one given.
 - `lte`: `number`
 - `gt`: `number`
 - `gte`: `number`
-- `range`: `number[]` — `[low, high]`, both ends included
 - `oneOf`: `(string | number)[]`
+- `noneOf`: `(string | number)[]`
 - `valid`: `boolean` — `false` passes exactly the values that are missing,
   `true` the rest
 
@@ -207,8 +186,8 @@ of the residue table or a lookup column of the view's `transform`.
 - `lte`: `number`
 - `gt`: `number`
 - `gte`: `number`
-- `range`: `number[]` — `[low, high]`, both ends included
 - `oneOf`: `(string | number)[]`
+- `noneOf`: `(string | number)[]`
 - `valid`: `boolean` — `false` passes exactly the values that are missing,
   `true` the rest
 

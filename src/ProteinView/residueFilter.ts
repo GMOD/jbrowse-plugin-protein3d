@@ -1,50 +1,23 @@
 import {
-  MOLECULE_TYPE_DOMAIN,
-  MOLSTAR_SECONDARY_STRUCTURE_COLORS,
+  PROTEIN_FIELDS,
+  fieldLevels,
+  isProteinField,
+  viewField,
 } from './color/presets'
-import { equalAndOneOfLines, predicateListProblems } from './fieldPredicates'
+import { passesPredicate } from './featureFields'
+import {
+  equalAndOneOfLines,
+  isFieldPredicate,
+  liftedPredicates,
+  passesNoValueProblems,
+  predicateListProblems,
+} from './fieldPredicates'
 
+import type { ProteinField } from './color/presets'
 import type { FieldPredicate, PredicateGrammar } from './fieldPredicates'
 import type { ProteinStructureSpec } from './proteinViewSpec'
 import type { MolScriptBuilder } from 'molstar/lib/mol-script/language/builder'
 import type { Expression } from 'molstar/lib/mol-script/language/expression'
-
-/**
- * The view's own fields of the residue table, which a structure's `filter`,
- * a mark's `filter` and the color read alike: what each holds, and why
- * `valid` tests nothing on one that is never missing. `residue` is the author
- * residue number (`auth_seq_id`) a paper cites and `marks` address, `chain`
- * the author chain id (`auth_asym_id`), and `position` the 1-based position on
- * the transcript's protein a `values` lookup keys on, missing off the
- * alignment. A lookup column of the view's `transform` is a field of the same
- * table.
- */
-const TABLE_FIELDS = {
-  residue: { kind: 'number', valued: 'residue is never missing' },
-  chain: { kind: 'string', valued: 'chain is never missing' },
-  plddt: { kind: 'number' },
-  bFactor: { kind: 'number' },
-  hydrophobicity: { kind: 'number' },
-  residueName: { kind: 'string', valued: 'residueName is never missing' },
-  secondaryStructure: {
-    kind: 'string',
-    valued:
-      'secondaryStructure names every residue of a polymer and says nothing of a ligand',
-  },
-  moleculeType: {
-    kind: 'string',
-    valued:
-      'moleculeType is never missing; a type Mol* cannot tell reads unknown',
-  },
-  mappedChain: { kind: 'string', valued: 'mappedChain is never missing' },
-  exon: { kind: 'number' },
-  position: { kind: 'number' },
-} as const satisfies Record<
-  string,
-  { kind: 'number' | 'string'; valued?: string }
->
-
-type TableField = keyof typeof TABLE_FIELDS
 
 /** The fields a MolScript test reads straight off the atoms, at the level
  * Mol* tests them, so a structure narrows to them as it loads. */
@@ -54,11 +27,6 @@ const HELD_FIELDS = {
 } as const
 
 type HeldField = keyof typeof HELD_FIELDS
-
-const COLOR_ONLY: Record<string, string> = {
-  structure:
-    "structure is a color field: a structure's filter reads its own residues, and a mark names its structure with structure",
-}
 
 /**
  * One predicate over a structure's residues. Its field is one of the view's
@@ -70,8 +38,9 @@ export type FilterPredicate = FieldPredicate
  * passes. */
 export type StructureFilter = FilterPredicate[]
 
-function isTableField(field: unknown): field is TableField {
-  return typeof field === 'string' && Object.hasOwn(TABLE_FIELDS, field)
+/** A field of the view a filter reads, every one but the color's own. */
+function isTableField(field: unknown): field is ProteinField {
+  return isProteinField(field) && viewField(field).unfiltered === undefined
 }
 
 function isHeldField(field: unknown): field is HeldField {
@@ -82,34 +51,25 @@ function isHeldField(field: unknown): field is HeldField {
  * alignment, as a lookup column's, an exon's and a position's are, so it
  * reads nothing until they arrive. */
 export function isPlacedField(field: string) {
-  return field === 'exon' || field === 'position' || !isTableField(field)
-}
-
-function alwaysValuedReason(field: string) {
-  const known = isTableField(field) ? TABLE_FIELDS[field] : undefined
-  return known && 'valued' in known ? known.valued : undefined
+  return isTableField(field) ? viewField(field).placed === true : true
 }
 
 function grammarOf(
   columns: readonly string[] | undefined,
   valued: Readonly<Record<string, string>>,
 ): PredicateGrammar {
-  const names = Object.keys(TABLE_FIELDS).join(', ')
+  const names = Object.keys(PROTEIN_FIELDS).filter(isTableField).join(', ')
   return {
     alwaysValued: field =>
-      alwaysValuedReason(field) ??
+      (isTableField(field) ? viewField(field).valued : undefined) ??
       (Object.hasOwn(valued, field) ? valued[field] : undefined),
     unreadField: field =>
-      typeof field === 'string' && Object.hasOwn(COLOR_ONLY, field)
-        ? COLOR_ONLY[field]
-        : undefined,
+      isProteinField(field) ? viewField(field).unfiltered : undefined,
     kindOf: field =>
       isTableField(field)
-        ? TABLE_FIELDS[field].kind
+        ? viewField(field).kind
         : typeof field === 'string' &&
-            (columns
-              ? columns.includes(field)
-              : !Object.hasOwn(COLOR_ONLY, field))
+            (columns ? columns.includes(field) : !isProteinField(field))
           ? 'string or number'
           : undefined,
     fields: columns?.length
@@ -119,11 +79,17 @@ function grammarOf(
   }
 }
 
-/** What is wrong with a `filter`, one line each; empty when nothing is. */
+/**
+ * What is wrong with a `filter`, one line each; empty when nothing is.
+ * `columns` are the view's lookup columns, undefined before the view lifts
+ * its color, as a launch's marks are checked: then a name that is no field of
+ * the view reads as a column, which the view checks against its transform
+ * once it has one.
+ */
 export function filterProblems(
   filter: unknown,
-  where = 'filter',
-  columns: readonly string[] = [],
+  where: string,
+  columns: readonly string[] | undefined,
   valued: Readonly<Record<string, string>> = {},
 ) {
   return [
@@ -132,33 +98,27 @@ export function filterProblems(
   ]
 }
 
-/** The values a field of names takes, where the reader names a closed set;
- * one outside it passes no residue, so a predicate naming it is refused as a
- * source's `category` is. */
-const FIELD_LEVELS: Readonly<Record<string, readonly string[]>> = {
-  secondaryStructure: Object.keys(MOLSTAR_SECONDARY_STRUCTURE_COLORS),
-  moleculeType: MOLECULE_TYPE_DOMAIN,
-  mappedChain: ['mapped', 'ligand', 'other'],
-}
-
 function levelProblems(filter: unknown, where: string) {
   const predicates: unknown[] = Array.isArray(filter) ? filter : []
   return predicates.flatMap((predicate, i) => {
-    const { field, equal, oneOf } = isRecordValue(predicate) ? predicate : {}
-    const levels =
-      typeof field === 'string' && Object.hasOwn(FIELD_LEVELS, field)
-        ? FIELD_LEVELS[field]
-        : undefined
+    const { field, equal, oneOf, noneOf } = isRecordValue(predicate)
+      ? predicate
+      : {}
+    const levels = typeof field === 'string' ? fieldLevels(field) : undefined
     const named: { key: string; value: unknown }[] = [
       ...(equal === undefined ? [] : [{ key: 'equal', value: equal }]),
       ...(Array.isArray(oneOf)
         ? oneOf.map(value => ({ key: 'oneOf', value }))
         : []),
+      ...(Array.isArray(noneOf)
+        ? noneOf.map(value => ({ key: 'noneOf', value }))
+        : []),
     ]
     return levels
       ? named
           .filter(
-            ({ value }) => typeof value === 'string' && !levels.includes(value),
+            ({ value }) =>
+              typeof value === 'string' && !levels.some(l => l === value),
           )
           .map(
             ({ key, value }) =>
@@ -170,19 +130,6 @@ function levelProblems(filter: unknown, where: string) {
 
 function isRecordValue(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x)
-}
-
-/**
- * The same, for a filter checked before the view's columns are known, as a
- * launch's marks are before the view lifts its color: a name that is no field
- * of the view reads as a column, which the view checks against its transform
- * once it has one.
- */
-export function filterProblemsOfAnyColumn(filter: unknown, where: string) {
-  return [
-    ...predicateListProblems(filter, where, grammarOf(undefined, {})),
-    ...levelProblems(filter, where),
-  ]
 }
 
 /** `equalAndOneOfLines` for each structure's or mark's `filter`, `first`
@@ -271,22 +218,35 @@ function chainsProblems(chains: unknown, where: string) {
       ]
 }
 
+/** A filter with each 3.x `range` lifted (liftedPredicate); one that is no
+ * list of predicates as it is, for the check to refuse. */
+function liftedFilter(filter: StructureFilter | undefined) {
+  const lifted = liftedPredicates(filter)
+  return Array.isArray(lifted) && lifted.every(isFieldPredicate)
+    ? lifted
+    : filter
+}
+
 /**
  * A structure written with `chains`, the launch shorthand for a predicate on
  * `chain`, as the view stores it: `chains: ['A']` is exactly
  * `{ field: 'chain', oneOf: ['A'] }`, in front of the rest of `filter`. An
- * empty list draws every chain, as it always did, and lifts to nothing.
+ * empty list draws every chain, as it always did, and lifts to nothing. A
+ * 3.x `range` in its filter lifts to `gte` and `lte`.
  */
 export function liftChains({
   chains,
   ...rest
 }: ProteinStructureSpec): ProteinStructureSpec {
+  const filter = liftedFilter(rest.filter)
   return Array.isArray(chains) && chains.length > 0
     ? {
         ...rest,
-        filter: [{ field: 'chain', oneOf: chains }, ...(rest.filter ?? [])],
+        filter: [{ field: 'chain', oneOf: chains }, ...(filter ?? [])],
       }
-    : rest
+    : filter === undefined
+      ? rest
+      : { ...rest, filter }
 }
 
 /**
@@ -302,18 +262,33 @@ export function checkedStructureFilters(
   first = 0,
   refused: readonly string[] = [],
 ) {
-  const given = structures ?? []
+  const given = (structures ?? []).map(structure =>
+    structure.filter === undefined
+      ? structure
+      : { ...structure, filter: liftedFilter(structure.filter) },
+  )
   const problems = [
     ...refused,
-    ...given.flatMap((structure, i) => [
-      ...chainsProblems(structure.chains, `structures[${first + i}]`),
-      ...filterProblems(
+    ...given.flatMap((structure, i) => {
+      const where = `structures[${first + i}]`
+      const chains = chainsProblems(structure.chains, where)
+      const written = filterProblems(
         structure.filter,
-        `structures[${first + i}].filter`,
+        `${where}.filter`,
         columns,
         valued,
-      ),
-    ]),
+      )
+      return [
+        ...chains,
+        ...written,
+        ...(chains.length === 0 && written.length === 0
+          ? passesNoValueProblems(
+              liftChains(structure).filter,
+              `${where}.filter`,
+            )
+          : []),
+      ].filter((line, j, lines) => lines.indexOf(line) === j)
+    }),
   ]
   if (problems.length > 0) {
     throw new Error(problems.join('; '))
@@ -332,7 +307,7 @@ function heldPredicates(filter: readonly FilterPredicate[]): HeldPredicate[] {
 }
 
 function predicateTests(MS: Builder, predicate: HeldPredicate): Expression[] {
-  const { equal, lt, lte, gt, gte, range, oneOf } = predicate
+  const { equal, lt, lte, gt, gte, oneOf, noneOf } = predicate
   const value = MS.ammp(HELD_FIELDS[predicate.field].property)
   return [
     ...(equal === undefined ? [] : [MS.core.rel.eq([value, equal])]),
@@ -340,12 +315,12 @@ function predicateTests(MS: Builder, predicate: HeldPredicate): Expression[] {
     ...(lte === undefined ? [] : [MS.core.rel.lte([value, lte])]),
     ...(gt === undefined ? [] : [MS.core.rel.gr([value, gt])]),
     ...(gte === undefined ? [] : [MS.core.rel.gre([value, gte])]),
-    ...(range === undefined
-      ? []
-      : [MS.core.rel.inRange([value, range[0], range[1]])]),
     ...(oneOf === undefined
       ? []
       : [MS.core.set.has([MS.set(...oneOf), value])]),
+    ...(noneOf === undefined
+      ? []
+      : [MS.core.logic.not([MS.core.set.has([MS.set(...noneOf), value])])]),
   ]
 }
 
@@ -384,23 +359,12 @@ export function filterColumns(filter: readonly FilterPredicate[] | undefined) {
 }
 
 /**
- * The author chains a filter's `chain` predicates leave drawn, undefined when
- * it tests no chain: what superposition aligns by and what a cartoon mark of
- * a chain would cover.
+ * Whether a filter's `chain` predicates draw an author chain: what
+ * superposition aligns by and what a cartoon mark of a chain would cover.
  */
-export function drawnChains(filter: readonly FilterPredicate[] | undefined) {
-  return (filter ?? [])
-    .filter(p => p.field === 'chain')
-    .reduce<readonly string[] | undefined>((drawn, { equal, oneOf }) => {
-      const listed = [...new Set((oneOf ?? []).map(String))]
-      const passes =
-        equal === undefined
-          ? listed
-          : oneOf === undefined || listed.includes(String(equal))
-            ? [String(equal)]
-            : []
-      return drawn ? drawn.filter(c => passes.includes(c)) : passes
-    }, undefined)
+export function drawsChain(filter: readonly FilterPredicate[] | undefined) {
+  const tests = (filter ?? []).filter(p => p.field === 'chain')
+  return (chain: string) => tests.every(p => passesPredicate(chain, p))
 }
 
 /**

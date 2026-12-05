@@ -63,16 +63,12 @@ A distance as written, a bare number `strokeWidth` included.
 
 ### MarkDefInput
 
-`"sphere" | "stick" | "cartoon" | {type, atoms}`
+`"sphere" | "stick" | "cartoon" | {type, atoms} | {type}`
 
 ### MarkEncodingInput
 
 - `size`: `ThicknessInput`
 - `color`: `{value, name}`
-
-### MarkGeometry
-
-`"sphere" | "stick" | "cartoon"`
 
 ### MarkTypeInput_text
 

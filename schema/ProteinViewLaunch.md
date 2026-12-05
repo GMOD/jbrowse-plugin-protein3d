@@ -81,14 +81,14 @@ comment. A type name refers to a section under Types.
 
 ### ColorChannel
 
-The host's channel, with the key's name for the residues `scale.invalid` colors:
-the scale gives their color and the legend their name.
+The view's color channel: the host's `{ field, scale, legend }` or a constant
+`{ value }`, never both, and no constant's `name`, which the view's key does not
+read. `legend.invalid` names the residues `scale.invalid` colors.
 
-- `legend`: `{title, descending, invalid}`
-- `value`: `string`
-- `name`: `string`
 - `field`: `string`
+- `value`: `string`
 - `scale`: `ColorScaleSlots`
+- `legend`: `{title, descending, invalid}`
 
 ### ColorScaleSlots
 
@@ -151,8 +151,8 @@ of the residue table or a lookup column of the view's `transform`.
 - `lte`: `number`
 - `gt`: `number`
 - `gte`: `number`
-- `range`: `number[]` — `[low, high]`, both ends included
 - `oneOf`: `(string | number)[]`
+- `noneOf`: `(string | number)[]`
 - `valid`: `boolean` — `false` passes exactly the values that are missing,
   `true` the rest
 
@@ -163,16 +163,12 @@ of the residue table or a lookup column of the view's `transform`.
 
 ### MarkDefInput
 
-`"sphere" | "stick" | "cartoon" | {type, atoms}`
+`"sphere" | "stick" | "cartoon" | {type, atoms} | {type}`
 
 ### MarkEncodingInput
 
 - `size`: `ThicknessInput`
 - `color`: `{value, name}`
-
-### MarkGeometry
-
-`"sphere" | "stick" | "cartoon"`
 
 ### MarkTypeInput_text
 

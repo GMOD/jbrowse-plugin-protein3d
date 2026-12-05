@@ -219,7 +219,14 @@ describe('storedColorSetting', () => {
         encoding: { color: { field: 'af', scale: { type: 'nonsense' } } },
         transform: [af],
       }),
-    ).toEqual({ encoding: {}, transform: [af] })
+    ).toEqual({
+      encoding: {},
+      transform: [af],
+      written: { columns: ['af'], valued: {} },
+      dropped: [
+        'encoding.color was dropped on load: encoding.color.scale.type is one of ordinal, linear, log, symlog, threshold',
+      ],
+    })
   })
 
   it('- keeps none of lookups that do not read either', () => {
@@ -228,7 +235,14 @@ describe('storedColorSetting', () => {
         encoding: { color: { field: 'af' } },
         transform: [af, { ...af, ops: [{ op: 'min', as: 'af' }] }],
       }),
-    ).toEqual({ encoding: {}, transform: [] })
+    ).toEqual({
+      encoding: {},
+      transform: [],
+      written: { columns: ['af', 'af'], valued: {} },
+      dropped: [
+        'encoding.color and transform were dropped on load: transform[1] gives the column af, which transform[0] already gives; give one of them another name with `as` or `fields`',
+      ],
+    })
   })
 })
 
@@ -370,9 +384,10 @@ describe('liftColor, a field that named a source', () => {
       encoding: { color: { field: 'clinvarPathogenicCount' } },
       transform: [clinVarStep, amStep],
     })
-    expect(storedColorSetting({}, read)).toEqual({
+    expect(storedColorSetting({}, read)).toMatchObject({
       encoding: {},
       transform: [amStep, clinVarStep],
+      dropped: [],
     })
   })
 
@@ -381,9 +396,10 @@ describe('liftColor, a field that named a source', () => {
       storedColorSetting({
         encoding: { color: { field: 'clinvarPathogenicCount' } },
       }),
-    ).toEqual({
+    ).toMatchObject({
       encoding: { color: { field: 'clinvarPathogenicCount' } },
       transform: [clinVarStep],
+      dropped: [],
     })
   })
 })

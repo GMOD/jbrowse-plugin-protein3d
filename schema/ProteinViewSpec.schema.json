@@ -131,7 +131,7 @@
       "type": "object",
       "properties": {
         "color": {
-          "$ref": "#/$defs/ColorSlots"
+          "$ref": "#/$defs/ColorChannel"
         }
       },
       "additionalProperties": false,
@@ -269,9 +269,18 @@
   "additionalProperties": false,
   "$defs": {
     "ColorChannel": {
-      "description": "The host's channel, with the key's name for the residues `scale.invalid`\ncolors: the scale gives their color and the legend their name.",
+      "description": "The view's color channel: the host's `{ field, scale, legend }` or a\nconstant `{ value }`, never both, and no constant's `name`, which the\nview's key does not read. `legend.invalid` names the residues\n`scale.invalid` colors.",
       "type": "object",
       "properties": {
+        "field": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "scale": {
+          "$ref": "#/$defs/ColorScaleSlots"
+        },
         "legend": {
           "type": "object",
           "properties": {
@@ -287,32 +296,6 @@
             }
           },
           "additionalProperties": false
-        },
-        "value": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "field": {
-          "type": "string"
-        },
-        "scale": {
-          "$ref": "#/$defs/ColorScaleSlots"
-        }
-      },
-      "additionalProperties": false
-    },
-    "ColorLegendSlots": {
-      "description": "A channel's `legend` as written. `legend.values` and `legend.invalid`\njoin a color object only where its key reads them, so they stay on the mark\ndisplay's color (`markColorConfigSchema.ts`); protein3d declares its own.",
-      "type": "object",
-      "properties": {
-        "title": {
-          "type": "string"
-        },
-        "descending": {
-          "description": "A threshold key's direction: its highest interval first.",
-          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -366,28 +349,6 @@
       },
       "additionalProperties": false
     },
-    "ColorSlots": {
-      "description": "A color channel as written, Vega-Lite's channel object: the constant\n`value`, or the `field` it maps through `scale`, with the key it draws:\na constant's one entry, named `name`, or a scale's `legend`.",
-      "type": "object",
-      "properties": {
-        "value": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "field": {
-          "type": "string"
-        },
-        "scale": {
-          "$ref": "#/$defs/ColorScaleSlots"
-        },
-        "legend": {
-          "$ref": "#/$defs/ColorLegendSlots"
-        }
-      },
-      "additionalProperties": false
-    },
     "DistanceMeasurement": {
       "description": "A dashed distance between two sites of one structure. Each side is a residue\n(`A:248`), an atom of one (`A:248@NH2`) or a component id (`MOV`); a side\nwithout an atom contributes the atom nearest the other side.\n`encoding.strokeWidth.value` multiplies the line's default thickness.",
       "type": "object",
@@ -436,7 +397,7 @@
       }
     },
     "FieldPredicate_string": {
-      "description": "One Vega-Lite field predicate: the `field` it reads and the tests its value\nmust pass, every one given.",
+      "description": "One Vega-Lite field predicate, the host's: the `field` it reads and the\ntests its value must pass, every one given. `noneOf` admits every value it\ndoes not list, a missing one included.",
       "type": "object",
       "properties": {
         "field": {
@@ -464,14 +425,20 @@
         "gte": {
           "type": "number"
         },
-        "range": {
-          "description": "`[low, high]`, both ends included",
+        "oneOf": {
           "type": "array",
           "items": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
           }
         },
-        "oneOf": {
+        "noneOf": {
           "type": "array",
           "items": {
             "anyOf": [
@@ -631,14 +598,20 @@
         "gte": {
           "type": "number"
         },
-        "range": {
-          "description": "`[low, high]`, both ends included",
+        "oneOf": {
           "type": "array",
           "items": {
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
           }
         },
-        "oneOf": {
+        "noneOf": {
           "type": "array",
           "items": {
             "anyOf": [
@@ -764,10 +737,20 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/MarkGeometry"
+              "enum": ["sphere", "stick"]
             },
             "atoms": {
-              "enum": ["sidechain", "all"]
+              "enum": ["all", "sidechain"]
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "cartoon"
             }
           },
           "required": ["type"],
@@ -819,9 +802,6 @@
         }
       },
       "additionalProperties": false
-    },
-    "MarkGeometry": {
-      "enum": ["sphere", "stick", "cartoon"]
     },
     "MarkTypeInput_text": {
       "description": "A mark type as written: the type, or the host's mark definition\n`{ type }`, whose bare string is the shorthand.",
