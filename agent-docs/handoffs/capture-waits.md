@@ -1,9 +1,9 @@
 ---
 name: capture-waits
 description:
-  The e2e waits through @jbrowse/capture and the view publishes Mol*'s work as
-  loading, landed 2026-12-06 and unpushed in two repos. What has to ship, in
-  what order, and the gaps the work found and left.
+  The e2e waits through @jbrowse/capture (shipped in protein3d 4.1.0) and the
+  follow-up that waits for a jbrowse-components beta carrying capture's
+  `viewTypes`, with the gaps the work found and left.
 ---
 
 # Waiting on a protein view through @jbrowse/capture
@@ -14,32 +14,18 @@ per kind of change". The rules: `test/CLAUDE.md` and
 
 ## Where it stands
 
-- **This repo**: local `main` from `92f619e` on is not pushed (`origin/main` is
-  `7803671`). CI has not run on any of it.
-- **jbrowse-components**, local `main` `5aa9382798`, one commit past
-  `origin/main`, not pushed and not independently reviewed. It adds
-  `data-app-view-types` to `AppReadyMarker` and `viewTypes` to capture's session
-  gate (`products/jbrowse-capture/src/sessionGate.ts`).
-- **Verified on ada**: this repo's typecheck, lint and 1305 tests with all 24
-  e2e legs; jbrowse-components' 256 related suites and typecheck.
-
-## To ship
-
-- **Push this repo and watch CI.** The EBI antigen leg
-  (`opens a 1D protein view of an isoform`) fails whenever EBI answers 503; that
-  one is known. Any other red leg is this work.
-- **Release when CI is green.** The batch holds one `feat:` (`molstarBusy`) and
-  one `fix:` (`data-busy` on the UniProt loading line), so it is a minor. Read
-  `git log v4.0.0..HEAD` first, as the root `CLAUDE.md` says.
-- **Get the jbrowse-components commit reviewed, then push it.** Its pre-push
-  hook regenerates `website/docs/jbrowse-capture.md` from the README I edited,
-  and takes minutes. Other sessions commit to that `main`, so rebase before the
-  push.
+- **This repo** shipped the work as 4.1.0, on npm and in the plugin store.
+- **jbrowse-components** `5aa9382798` (`data-app-view-types` on
+  `AppReadyMarker`, `viewTypes` on capture's session gate,
+  `products/jbrowse-capture/src/sessionGate.ts`) is on `origin/main` but in no
+  release: `@jbrowse/capture` `5.0.0-beta.24` predates it.
 
 ## After a capture release carries `viewTypes`
 
 Both halves have to be out: a `@jbrowse/capture` release with the option, and a
-nightly host that publishes `data-app-view-types`.
+nightly host that publishes `data-app-view-types`. That means a
+jbrowse-components beta past `5.0.0-beta.24`, which carries every session's
+commits on its `main`, so it is cut with that repo's other work in mind.
 
 - Bump `@jbrowse/capture` in `package.json`. Keep `puppeteer` on the range
   capture depends on, or pnpm resolves two copies and the `Page` types split.
