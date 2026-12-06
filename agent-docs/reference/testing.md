@@ -64,8 +64,16 @@ display painted and no error on screen. A timeout names what was still loading.
   structure is in it: the axes gizmo alone passes the threshold. Used as the
   wait, it let the first leg read a structure of 0 residues on a slow AlphaFold
   download (2026-12-05).
-- The Mol\* task toast is not a pending state the view publishes, so
-  `waitForMolstarIdle` still precedes a capture.
+- After a change to a view already open (a recolor, a hidden structure, a camera
+  move), `waitForFrame` is the same settle without the session gate. Its
+  one-second hold is what covers a camera move and a visibility change, which
+  Mol\* runs outside any task. The view's `showLoading` adds `molstarBusy`: a
+  task Mol\* reports, which it does once one has run 250 ms, or renderables left
+  to commit, as its toast over the canvas narrates. Before that the harness read
+  the toast's text.
+- A reader of the marker with no hold (`protein-view-ready`, `report.loading`)
+  can therefore still land inside a camera transition or the first 250 ms of a
+  task.
 
 ## The e2e and its nightly
 

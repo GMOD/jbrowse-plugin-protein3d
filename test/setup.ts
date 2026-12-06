@@ -1228,13 +1228,3 @@ export async function waitForProteinView(page: Page, timeout = 150_000) {
     )
   }
 }
-
-// Mol* narrates a draw in a background-task toast over the canvas; a capture
-// taken while it shows records the toast instead of the structure.
-export async function waitForMolstarIdle(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => !document.querySelector('.msp-background-tasks')?.textContent,
-    { timeout: 30_000, polling: 250 },
-  )
-  await new Promise(resolve => setTimeout(resolve, 500))
-}

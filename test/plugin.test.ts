@@ -1,6 +1,6 @@
 import path from 'node:path'
 
-import { waitForJBrowseReady } from '@jbrowse/capture'
+import { waitForFrame, waitForJBrowseReady } from '@jbrowse/capture'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import {
@@ -40,7 +40,6 @@ import {
   structureCellsHidden,
   trackTestPageRequests,
   waitForLaunchEnabled,
-  waitForMolstarIdle,
   waitForStructureListPainted,
   waitForProteinView,
 } from './setup'
@@ -323,7 +322,6 @@ describe('Protein3d Plugin E2E', () => {
     await clickLaunch(page)
 
     await waitForProteinView(page)
-    await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('10-superposed-protein-view'))
 
     const state = await getProteinViewState(page)
@@ -476,7 +474,7 @@ describe('Protein3d Plugin E2E', () => {
     expect(resetTo).toBe(0)
     await expect.poll(superposed, { timeout: 120_000 }).toBe(3)
     expect(await structureCellsHidden(page, '1TUP')).toSatisfy(allHidden)
-    await waitForMolstarIdle(page)
+    await waitForFrame(page)
     await captureScreenshot(page, screenshot('11-structure-hidden'))
 
     await page.click('button[aria-label="Show 1TUP"]')
@@ -738,7 +736,7 @@ describe('Protein3d Plugin E2E', () => {
         (names: (string | undefined)[]) =>
           names.length > 0 && names.every(n => n === 'protein-color'),
       )
-    await waitForMolstarIdle(page)
+    await waitForFrame(page)
     await captureScreenshot(page, screenshot('13-alphamissense'))
 
     await page.evaluate(() => {
@@ -918,7 +916,7 @@ describe('Protein3d Plugin E2E', () => {
       'Exon:',
       ...Array.from({ length: 11 }, (_, i) => `Exon ${i + 1}`),
     ])
-    await waitForMolstarIdle(page)
+    await waitForFrame(page)
     await captureScreenshot(page, screenshot('15-exon'))
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
@@ -949,7 +947,7 @@ describe('Protein3d Plugin E2E', () => {
     await page.click('[data-testid="protein-mapped-chain"] [role="combobox"]')
     const options = await page.$$('[role="listbox"] [role="option"]')
     expect(options).toHaveLength(3)
-    await waitForMolstarIdle(page)
+    await waitForFrame(page)
     await captureScreenshot(page, screenshot('12-standalone-chain-picker'))
     await options[0]!.click()
     await expect
@@ -1044,7 +1042,7 @@ describe('Protein3d Plugin E2E', () => {
           sizeFactors.length === 1 &&
           sizeFactors[0] === 0.5,
       )
-    await waitForMolstarIdle(page)
+    await waitForFrame(page)
     await captureScreenshot(page, screenshot('15-figure-at-runtime'))
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
@@ -1195,7 +1193,6 @@ describe('Protein3d Plugin E2E', () => {
     await clickLaunch(page)
 
     await waitForProteinView(page)
-    await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('17-dataset-with-alphafold'))
     const state = await getProteinViewState(page)
     expect(state.structures.map(s => s.url)).toEqual([
@@ -1417,7 +1414,7 @@ describe('Protein3d Plugin E2E', () => {
       .poll(() => fieldHelperText(page, GO_TO_RESIDUE_INPUT))
       .toBe('Residue 1 is M1, not R1')
     expect(await page.$eval(GO_TO_RESIDUE_INPUT, inputValue)).toBe('R1')
-    await waitForMolstarIdle(page)
+    await waitForFrame(page)
     await captureScreenshot(page, screenshot('19-go-to-residue'))
 
     await page.keyboard.press('Escape')

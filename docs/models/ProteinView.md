@@ -282,6 +282,15 @@ resolved them
 markColorKeys: NO_MARK_KEYS
 ```
 
+#### volatile: molstarBusy
+
+Mol* is running a task it reports or has renderables left to commit, as its
+toast over the canvas says; the ready marker waits for it
+
+```ts
+molstarBusy: false
+```
+
 #### volatile: molstarPluginContext
 
 ```ts
@@ -661,6 +670,12 @@ setHeight: (n: number) => void
 
 ```ts
 setMarkColorKeys: (keys: readonly MarkColorKey[]) => void
+```
+
+#### action: setMolstarBusy
+
+```ts
+setMolstarBusy: (busy: boolean) => void
 ```
 
 #### action: setMolstarPluginContext
