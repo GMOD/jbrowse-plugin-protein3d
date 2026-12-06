@@ -289,11 +289,11 @@ describe('Protein3d Plugin E2E', () => {
     // opens, and whatever they say belongs to this leg.
     await requests.idle(2000, 120_000)
     expect(pageComplaintsSince()).toEqual([])
-    // The view stays open. Closing it, even idle, makes the host warn once per
-    // display that it "is no longer part of a state tree" (jbrowse nightly
-    // 5.0.0-beta.11, 2026-10-08): the track's config now dies with it, and
-    // something in the display still reads `configuration` afterwards. The
-    // gene track the later legs look for is the first on the page either way.
+    // The view stays open, and the next leg reloads the page. Closing it, even
+    // idle, makes the host warn once per display that it "is no longer part of
+    // a state tree" (jbrowse nightly 5.0.0-beta.11, 2026-10-08): the track's
+    // config now dies with it, and something in the display still reads
+    // `configuration` afterwards.
   }, 300_000)
 
   // The dialog's one list: RCSB's entries for the resolved UniProt entry beside
@@ -303,7 +303,9 @@ describe('Protein3d Plugin E2E', () => {
   // and 9BTM (NRAS with SHOC2) open in one view, 9BTM superposed onto the
   // model through its NRAS chain. A short fragment opens on its own.
   it('launches the AlphaFold model and an experimental complex together', async () => {
-    await closeProteinViews(page)
+    // a fresh page, so the 1D view's remote tracks are not this leg's to wait on
+    await openConfig(page, 'config.json')
+    await waitForJBrowseReady(page, { timeout: 120_000 })
     await openFeatureContextMenu(page)
     await clickLaunchMenuItem(page, 'Protein view...')
     await page.waitForSelector(LAUNCH_DIALOG, { timeout: 30_000 })

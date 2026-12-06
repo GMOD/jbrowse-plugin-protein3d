@@ -2,7 +2,7 @@ import { type ChildProcess, execSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { waitForJBrowseReady } from '@jbrowse/capture'
+import { waitForFrame } from '@jbrowse/capture'
 import { PNG } from 'pngjs'
 import { launch } from 'puppeteer'
 
@@ -571,7 +571,8 @@ async function explainTimeout(
   try {
     await wait
   } catch (cause) {
-    throw new Error(`${what}: ${JSON.stringify(await state())}`, { cause })
+    const found = await state().catch(() => 'the page could not be read')
+    throw new Error(`${what}: ${JSON.stringify(found)}`, { cause })
   }
 }
 
@@ -1191,27 +1192,39 @@ function proteinViewReports(page: Page) {
 // every structure (showLoading.ts), none of them failed, Mol* has drawn, and
 // the rest of the app has settled around it. The view's own marker comes
 // first: the app's still reads ready from before a launch until the view is
-// added.
-export async function waitForProteinView(page: Page, timeout = 180_000) {
+// added. A view that failed never draws the marker, so its error ends the wait
+// too. One budget covers both stages, so a leg's own limit cannot cut off the
+// message naming what was still loading.
+export async function waitForProteinView(page: Page, timeout = 150_000) {
+  const deadline = Date.now() + timeout
   await explainTimeout(
-    page.waitForSelector('[data-testid="protein-view-ready"]', { timeout }),
+    page.waitForFunction(
+      () =>
+        !!document.querySelector('[data-testid="protein-view-ready"]') ||
+        (window.JBrowseSession?.views ?? []).some(
+          v => v.type === 'ProteinView' && v.report?.error,
+        ),
+      { timeout },
+    ),
     `protein view still loading after ${timeout / 1000}s`,
     () => proteinViewReports(page),
   )
-  await waitForJBrowseReady(page, { timeout })
   const reports = await proteinViewReports(page)
   if (reports.some(r => r?.error ?? r?.structures.some(s => s?.error))) {
     throw new Error(`protein view failed: ${JSON.stringify(reports)}`)
   }
-  const deadline = Date.now() + 30_000
+  await waitForFrame(page, {
+    timeout: Math.max(deadline - Date.now(), 15_000),
+  })
+  const inkDeadline = Date.now() + 15_000
   let ink = await molstarInk(page)
-  while (ink <= 0.005 && Date.now() < deadline) {
+  while (ink <= 0.005 && Date.now() < inkDeadline) {
     await new Promise(r => setTimeout(r, 1000))
     ink = await molstarInk(page)
   }
   if (ink <= 0.005) {
     throw new Error(
-      `molstar canvas blank 30s after the view read ready (ink=${ink.toFixed(4)})`,
+      `molstar canvas blank 15s after the view read ready (ink=${ink.toFixed(4)})`,
     )
   }
 }

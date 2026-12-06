@@ -5,6 +5,9 @@ Why the gates are shaped this way: `agent-docs/reference/testing.md`.
 - Wait with `waitForProteinView` after anything that opens or reloads a protein
   view, and with `@jbrowse/capture`'s `waitForJBrowseReady` after a page load;
   canvas ink reads drawn on Mol\*'s axes gizmo before a model arrives.
+- Reload the page (`openConfig`) in a leg that follows one leaving another view
+  open: both waits read every display on the page, so a 1D view's failed EBI
+  track fails the next leg's protein view.
 - Right-click a feature with `openFeatureContextMenu`, which waits for the
   display's `featureIdUnderMouse`; a pixel offset misses the glyph row and reads
   as a broken menu.

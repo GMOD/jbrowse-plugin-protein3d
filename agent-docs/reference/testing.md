@@ -55,7 +55,11 @@ display painted and no error on screen. A timeout names what was still loading.
   app's marker still reads ready from before a launch until the view is added,
   so it cannot be the first thing a click waits on.
 - It then fails on a view or structure `error`, since a failed structure is
-  settled and the marker reads ready over it.
+  settled and the marker reads ready over it. A view whose Mol\* never started
+  draws no marker at all, so its `error` ends the first wait too.
+- The settle that follows reads the whole page, as a capture must. A leg after
+  the 1D legs therefore reloads: their view stays open with EBI-fed tracks, and
+  one of those failing would fail the next leg's protein view.
 - The canvas ink it reads last proves Mol\* has a drawing context, not that a
   structure is in it: the axes gizmo alone passes the threshold. Used as the
   wait, it let the first leg read a structure of 0 residues on a slow AlphaFold
