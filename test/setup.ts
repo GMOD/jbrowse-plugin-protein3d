@@ -2,6 +2,7 @@ import { type ChildProcess, execSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { waitForJBrowseReady } from '@jbrowse/capture'
 import { PNG } from 'pngjs'
 import { launch } from 'puppeteer'
 
@@ -126,6 +127,7 @@ interface SessionView {
   structures?: ProteinViewStructure[]
   report?: {
     loading: boolean
+    error?: string
     notices: string[]
     structures: ProteinViewStructure['report'][]
   }
@@ -561,21 +563,22 @@ export function flushScreenshots(redirectDir?: string): void {
   }
 }
 
-export async function waitForJBrowseLoad(page: Page): Promise<void> {
-  await page.waitForSelector('[data-testid="tracksContainer"]', {
-    timeout: 30_000,
-  })
-  await page.waitForSelector(TRACK_CONTAINER, { timeout: 60_000 })
+async function explainTimeout(
+  wait: Promise<unknown>,
+  what: string,
+  state: () => Promise<unknown>,
+) {
+  try {
+    await wait
+  } catch (cause) {
+    throw new Error(`${what}: ${JSON.stringify(await state())}`, { cause })
+  }
 }
 
 // `data-display-drawn` is "something has been drawn"; `ready` alone is reachable
 // before anything is drawn.
 export const PAINTED_FEATURES =
   '[data-display-drawn="true"][data-display-phase="ready"]'
-
-export async function waitForTrackLoad(page: Page): Promise<void> {
-  await page.waitForSelector(PAINTED_FEATURES, { timeout: 60_000 })
-}
 
 async function readMenuItems(page: Page, timeout = 2000): Promise<string[]> {
   const deadline = Date.now() + timeout
@@ -851,15 +854,6 @@ export async function expandStructureSection(page: Page, section: string) {
   )
 }
 
-// The structure draws before the alignment panel's UniProt rows arrive, so a
-// capture taken on the structure alone shows either state.
-export async function waitForUniProtFeatureRows(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => !document.body.innerText.includes('Loading UniProt features'),
-    { timeout: 60_000 },
-  )
-}
-
 export async function clickLaunch(page: Page): Promise<void> {
   const button = await page.$(LAUNCH_BUTTON)
   if (!button) {
@@ -952,6 +946,7 @@ export async function getProteinViewState(page: Page) {
     const mapping = structure?.genomeToTranscriptSeqMapping
     return {
       structureCount: view?.structures?.length ?? 0,
+      superposedCount: view?.superposedCount ?? 0,
       structureSeqLength: structure?.entities?.[0]?.seq.length ?? 0,
       transcriptLength: structure?.userProvidedTranscriptSequence?.length ?? 0,
       transcriptName: structure?.feature?.name ?? structure?.feature?.id ?? '',
@@ -1135,9 +1130,6 @@ async function molstarInk(page: Page): Promise<number> {
   return inked / (width * height)
 }
 
-// The molstar canvas mounts within a second of the launch click, ~5s before the
-// structure is drawn, so waiting on the element alone would screenshot an empty
-// viewer — hence the ink check below.
 /**
  * The features of a 1D view's ClinVar track with a given name, read off the
  * inline config the launch wrote them into.
@@ -1187,28 +1179,41 @@ export async function clinVarTrackFeatures(
   )
 }
 
-export async function waitForStructureRendered(page: Page): Promise<number> {
-  await page.waitForSelector(MOLSTAR_CANVAS, { timeout: 30_000 })
-  // the axes gizmo inks the canvas before any model loads
-  await page.waitForFunction(
-    () =>
-      window.JBrowseSession?.views
-        ?.find(v => v.type === 'ProteinView')
-        ?.structures?.some(s => (s.entities?.length ?? 0) > 0),
-    { timeout: 90_000, polling: 500 },
+function proteinViewReports(page: Page) {
+  return page.evaluate(() =>
+    (window.JBrowseSession?.views ?? [])
+      .filter(v => v.type === 'ProteinView')
+      .map(v => v.report),
   )
-  const deadline = Date.now() + 90_000
-  let ink = 0
-  while (Date.now() < deadline) {
-    ink = await molstarInk(page)
-    if (ink > 0.005) {
-      return ink
-    }
-    await new Promise(r => setTimeout(r, 1000))
+}
+
+// The protein view just asked for has loaded, aligned, colored and superposed
+// every structure (showLoading.ts), none of them failed, Mol* has drawn, and
+// the rest of the app has settled around it. The view's own marker comes
+// first: the app's still reads ready from before a launch until the view is
+// added.
+export async function waitForProteinView(page: Page, timeout = 180_000) {
+  await explainTimeout(
+    page.waitForSelector('[data-testid="protein-view-ready"]', { timeout }),
+    `protein view still loading after ${timeout / 1000}s`,
+    () => proteinViewReports(page),
+  )
+  await waitForJBrowseReady(page, { timeout })
+  const reports = await proteinViewReports(page)
+  if (reports.some(r => r?.error ?? r?.structures.some(s => s?.error))) {
+    throw new Error(`protein view failed: ${JSON.stringify(reports)}`)
   }
-  throw new Error(
-    `molstar canvas still blank after 90s (ink=${ink.toFixed(4)})`,
-  )
+  const deadline = Date.now() + 30_000
+  let ink = await molstarInk(page)
+  while (ink <= 0.005 && Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 1000))
+    ink = await molstarInk(page)
+  }
+  if (ink <= 0.005) {
+    throw new Error(
+      `molstar canvas blank 30s after the view read ready (ink=${ink.toFixed(4)})`,
+    )
+  }
 }
 
 // Mol* narrates a draw in a background-task toast over the canvas; a capture

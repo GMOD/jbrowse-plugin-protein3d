@@ -1,5 +1,6 @@
 import path from 'node:path'
 
+import { waitForJBrowseReady } from '@jbrowse/capture'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import {
@@ -38,13 +39,10 @@ import {
   stopServer,
   structureCellsHidden,
   trackTestPageRequests,
-  waitForJBrowseLoad,
   waitForLaunchEnabled,
   waitForMolstarIdle,
   waitForStructureListPainted,
-  waitForStructureRendered,
-  waitForTrackLoad,
-  waitForUniProtFeatureRows,
+  waitForProteinView,
 } from './setup'
 
 import type { SavedCamera } from './setup'
@@ -88,8 +86,7 @@ describe('Protein3d Plugin E2E', () => {
     browser = await launchBrowser()
     page = await createJBrowsePage(browser)
     try {
-      await waitForJBrowseLoad(page)
-      await waitForTrackLoad(page)
+      await waitForJBrowseReady(page, { timeout: 120_000 })
     } catch (error) {
       // A bundle that throws while loading error-pages the app, and every test
       // below is skipped — leave a picture of what the page looked like.
@@ -162,8 +159,11 @@ describe('Protein3d Plugin E2E', () => {
     await captureScreenshot(page, screenshot('05-dialog-ready'))
     await clickLaunch(page)
 
-    await waitForStructureRendered(page)
-    await waitForUniProtFeatureRows(page)
+    await waitForProteinView(page)
+    // the alignment panel's UniProt rows are part of what the wait covers
+    expect(await page.evaluate(() => document.body.innerText)).not.toContain(
+      'Loading UniProt features',
+    )
     await captureScreenshot(page, screenshot('06-protein-view'))
 
     const state = await getProteinViewState(page)
@@ -320,21 +320,7 @@ describe('Protein3d Plugin E2E', () => {
     await captureScreenshot(page, screenshot('09-structure-list-checked'))
     await clickLaunch(page)
 
-    await waitForStructureRendered(page)
-    // TM-align runs once both have loaded, and Mol* redraws after it
-    await page.waitForFunction(
-      () => {
-        const view = window.JBrowseSession?.views?.find(
-          v => v.type === 'ProteinView',
-        )
-        return (
-          view?.structures?.length === 2 &&
-          view.structures.every(s => s.pairwiseAlignment) &&
-          (view.superposedCount ?? 0) >= 2
-        )
-      },
-      { timeout: 120_000 },
-    )
+    await waitForProteinView(page)
     await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('10-superposed-protein-view'))
 
@@ -345,6 +331,7 @@ describe('Protein3d Plugin E2E', () => {
     // 9BTM's entity 1 is SHOC2; NRAS is entity 2
     expect(state.structures[1]?.mappedEntityId).toBe('2')
     expect(state.structures.every(s => s.hasAlignment)).toBe(true)
+    expect(state.superposedCount).toBe(2)
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
 
@@ -384,17 +371,7 @@ describe('Protein3d Plugin E2E', () => {
     // the spec's own genome view has a generated id, so the fixture's track
     // container is not what to wait for; the protein view's ready flag flips
     // once every structure has loaded and aligned
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
-    await page.waitForFunction(
-      () =>
-        window.JBrowseSession?.views
-          ?.find(v => v.type === 'ProteinView')
-          ?.structures?.every(s => s.pairwiseAlignment) ?? false,
-      { timeout: 120_000 },
-    )
+    await waitForProteinView(page)
     await captureScreenshot(page, screenshot('07-multi-structure'))
 
     const state = await getProteinViewState(page)
@@ -527,10 +504,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     await page.evaluate(() => {
       window.JBrowseSession!.addHighlight!({
         assemblyName: 'hg38',
@@ -579,10 +553,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     // R248Q on the genome, read on 1TUP's wild-type arginine
     await page.waitForSelector('[data-highlight-label="Arg248"]', {
       timeout: 60_000,
@@ -639,10 +610,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const ranges = () =>
       page.evaluate(() =>
         window
@@ -679,10 +647,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const themes = () =>
       page.evaluate(
         () =>
@@ -728,10 +693,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const placed = () =>
       page.evaluate(() => {
         const s = window.JBrowseSession!.views!.find(
@@ -813,9 +775,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
+    await waitForProteinView(page)
     await page.evaluate(() => {
       window.JBrowseSession!.addTrackConf!({
         type: 'VariantTrack',
@@ -906,10 +866,7 @@ describe('Protein3d Plugin E2E', () => {
         },
       ],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const themes = () =>
       page.evaluate(
         () =>
@@ -971,10 +928,7 @@ describe('Protein3d Plugin E2E', () => {
     await openSessionSpec(page, {
       views: [{ type: 'ProteinView', structures: [{ pdbId: '1TUP' }] }],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const mapped = () =>
       page.evaluate(() => {
         const s = window.JBrowseSession!.views!.find(
@@ -1010,10 +964,7 @@ describe('Protein3d Plugin E2E', () => {
     await openSessionSpec(page, {
       views: [{ type: 'ProteinView', structures: [{ pdbId: '1TUP' }] }],
     })
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const camera = () =>
       page.evaluate(() =>
         window.JBrowseSession!.views!.find(v => v.type === 'ProteinView')!
@@ -1203,8 +1154,7 @@ describe('Protein3d Plugin E2E', () => {
   // the AlphaFold default.
   it("offers a config dataset's structure for the gene, checked by default", async () => {
     await openConfig(page, DATASET_CONFIG)
-    await waitForJBrowseLoad(page)
-    await waitForTrackLoad(page)
+    await waitForJBrowseReady(page, { timeout: 120_000 })
     await openFeatureContextMenu(page)
     await clickLaunchMenuItem(page, 'Protein view...')
     await page.waitForSelector(LAUNCH_DIALOG, { timeout: 30_000 })
@@ -1220,7 +1170,7 @@ describe('Protein3d Plugin E2E', () => {
     await captureScreenshot(page, screenshot('16-dataset-row'))
     await clickLaunch(page)
 
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const state = await getProteinViewState(page)
     expect(state.structures.map(s => s.url)).toEqual([
       expect.stringMatching(/\/example_data\/folds\/NRAS\.pdb$/),
@@ -1242,20 +1192,7 @@ describe('Protein3d Plugin E2E', () => {
     await waitForLaunchEnabled(page)
     await clickLaunch(page)
 
-    await waitForStructureRendered(page)
-    await page.waitForFunction(
-      () => {
-        const view = window.JBrowseSession?.views?.find(
-          v => v.type === 'ProteinView',
-        )
-        return (
-          view?.structures?.length === 2 &&
-          view.structures.every(s => s.pairwiseAlignment) &&
-          (view.superposedCount ?? 0) >= 2
-        )
-      },
-      { timeout: 120_000 },
-    )
+    await waitForProteinView(page)
     await waitForMolstarIdle(page)
     await captureScreenshot(page, screenshot('17-dataset-with-alphafold'))
     const state = await getProteinViewState(page)
@@ -1264,6 +1201,7 @@ describe('Protein3d Plugin E2E', () => {
       expect.stringMatching(/AF-P01111-F1/),
     ])
     expect(state.structures.every(s => s.hasAlignment)).toBe(true)
+    expect(state.superposedCount).toBe(2)
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
 
@@ -1286,7 +1224,7 @@ describe('Protein3d Plugin E2E', () => {
       },
       DATASET_CONFIG,
     )
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const state = await getProteinViewState(page)
     expect(state.structures.map(s => s.url)).toEqual([
       expect.stringMatching(/\/example_data\/folds\/NRAS\.pdb$/),
@@ -1303,8 +1241,7 @@ describe('Protein3d Plugin E2E', () => {
   // is a real one).
   it('adds an entry by PDB ID beside the default, and launches both', async () => {
     await openConfig(page, 'config.json')
-    await waitForJBrowseLoad(page)
-    await waitForTrackLoad(page)
+    await waitForJBrowseReady(page, { timeout: 120_000 })
     await openFeatureContextMenu(page)
     await clickLaunchMenuItem(page, 'Protein view...')
     await page.waitForSelector(LAUNCH_DIALOG, { timeout: 30_000 })
@@ -1376,10 +1313,7 @@ describe('Protein3d Plugin E2E', () => {
     expect(await checkedStructureRows(page)).toEqual(['alphafold', 'pdb:1crn'])
 
     await clickLaunch(page)
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
     const state = await getProteinViewState(page)
     expect(state.structures.map(s => s.url)).toEqual([
       expect.stringMatching(/AF-P01111-F1/),
@@ -1413,10 +1347,7 @@ describe('Protein3d Plugin E2E', () => {
     expect(await checkedStructureRows(page)).toEqual(['alphafold'])
     await waitForLaunchEnabled(page)
     await clickLaunch(page)
-    await page.waitForSelector('[data-testid="protein-view-ready"]', {
-      timeout: 180_000,
-    })
-    await waitForStructureRendered(page)
+    await waitForProteinView(page)
 
     // away from NRAS, so landing on the codon is the dialog's doing
     await page.evaluate(() =>
@@ -1502,8 +1433,7 @@ describe('Protein3d Plugin E2E', () => {
   // so the dialog asks rather than reading the earlier legs' cached answer.
   it('lists the PDB entries once a failed RCSB listing is retried', async () => {
     await openConfig(page, 'config.json')
-    await waitForJBrowseLoad(page)
-    await waitForTrackLoad(page)
+    await waitForJBrowseReady(page, { timeout: 120_000 })
     const rcsb = await failRequests(
       page,
       'https://sequence-coordinates.rcsb.org/*',

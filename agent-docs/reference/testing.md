@@ -43,6 +43,26 @@ It asserts the menu carries the host's own rows as well as ours: a plugin that
 throws while contributing takes the whole menu down, and asserting only on our
 row calls that a missing feature.
 
+## One wait per kind of change
+
+The e2e waits the way a capture of any JBrowse page does, through
+`@jbrowse/capture`'s `waitForJBrowseReady`: the host's `[data-app-phase]` marker
+held ready for a second, which reads every view's `showLoading` (a protein
+view's is `showLoading.ts`), no `data-busy` loading line on the page, every
+display painted and no error on screen. A timeout names what was still loading.
+
+- `waitForProteinView` waits for the view's own `protein-view-ready` first. The
+  app's marker still reads ready from before a launch until the view is added,
+  so it cannot be the first thing a click waits on.
+- It then fails on a view or structure `error`, since a failed structure is
+  settled and the marker reads ready over it.
+- The canvas ink it reads last proves Mol\* has a drawing context, not that a
+  structure is in it: the axes gizmo alone passes the threshold. Used as the
+  wait, it let the first leg read a structure of 0 residues on a slow AlphaFold
+  download (2026-12-05).
+- The Mol\* task toast is not a pending state the view publishes, so
+  `waitForMolstarIdle` still precedes a capture.
+
 ## The e2e and its nightly
 
 - `openFeatureContextMenu` hovers across the track container until the display
