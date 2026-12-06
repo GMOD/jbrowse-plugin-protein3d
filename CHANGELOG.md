@@ -1,3 +1,24 @@
+## [4.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v4.0.0...v4.1.0) (2026-12-06)
+
+### Bug Fixes
+
+- The alignment panel's UniProt loading line carries data-busy, so @jbrowse/capture and the e2e wait for the feature rows instead of shooting the view while they load ([92f619e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/92f619e027595c7305a8f6fd2611ccb115d60b12))
+
+### Documentation
+
+- The test rules name capture's waitForFrame for a change to a view already open ([5def735](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5def73560edf421698754a02728307a67828d027))
+- A handoff for the capture waits, with what ships in which order and the gaps left ([62aaffd](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/62aaffd872385b32d946029d6bfb3fec119b8bca))
+
+### Features
+
+- The view reads loading while Mol* runs a task it reports or has renderables left to commit, as its toast over the canvas narrates, so jb.waitReady, the app's marker and @jbrowse/capture wait out a slow build or recolor, and the e2e's wait on the toast's text gives way to capture's waitForFrame, whose hold covers a camera move and a visibility change ([e0c9ee9](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e0c9ee9b63865e615f9b947989ebbb0a59f37f66))
+
+### Tests
+
+- WaitForStructureRendered waits for the structure's entities as well as ink, since the axes gizmo inks the canvas before a slow model arrives and the leg read an empty structure ([7803671](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/78036713f33c4e454b58a1074528aef03a752792))
+- The e2e waits through @jbrowse/capture's waitForJBrowseReady, and after a launch through one waitForProteinView on the view's ready marker that names what was still loading or which structure failed; the ink poll, the entities poll and the alignment, superposition and UniProt-row waits that followed it go, the last three asserted instead ([82dd2b5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/82dd2b5096346a7133525276613c61f6490ef269))
+- WaitForProteinView spends one budget across its stages and ends on a view's error as well as its marker, a wait that timed out on a page it can no longer read keeps its cause, and the complex leg reloads so the 1D view's EBI tracks are not its to wait on, with its two captures reshot ([33d3d66](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/33d3d66c43a208901f152e9bd030f3eb01ad27d7))
+
 ## [4.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v3.2.0...v4.0.0) (2026-12-05)
 
 ### Bug Fixes
