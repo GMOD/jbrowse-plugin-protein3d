@@ -51,12 +51,13 @@ held ready for a second, which reads every view's `showLoading` (a protein
 view's is `showLoading.ts`), no `data-busy` loading line on the page, every
 display painted and no error on screen. A timeout names what was still loading.
 
-- `waitForProteinView` waits for the view's own `protein-view-ready` first. The
-  app's marker still reads ready from before a launch until the view is added,
-  so it cannot be the first thing a click waits on.
-- It then fails on a view or structure `error`, since a failed structure is
-  settled and the marker reads ready over it. A view whose Mol\* never started
-  draws no marker at all, so its `error` ends the first wait too.
+- `waitForProteinView` passes `viewTypes: ['ProteinView']`. The app's marker
+  still reads ready from before a launch until the view is added, so a count of
+  views or the phase alone cannot be what a click waits on; the marker's
+  `data-app-view-types` can.
+- A view's `error` is drawn in the host's error box, which capture fails on and
+  names. A failed structure draws none and the marker reads ready over it, so
+  `waitForProteinView` reads the view's `report` after.
 - The settle that follows reads the whole page, as a capture must. A leg after
   the 1D legs therefore reloads: their view stays open with EBI-fed tracks, and
   one of those failing would fail the next leg's protein view.

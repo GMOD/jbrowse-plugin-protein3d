@@ -2,7 +2,7 @@ import { type ChildProcess, execSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { waitForFrame } from '@jbrowse/capture'
+import { waitForJBrowseReady } from '@jbrowse/capture'
 import { PNG } from 'pngjs'
 import { launch } from 'puppeteer'
 
@@ -1189,33 +1189,21 @@ function proteinViewReports(page: Page) {
 }
 
 // The protein view just asked for has loaded, aligned, colored and superposed
-// every structure (showLoading.ts), none of them failed, Mol* has drawn, and
-// the rest of the app has settled around it. The view's own marker comes
-// first: the app's still reads ready from before a launch until the view is
-// added. A view that failed never draws the marker, so its error ends the wait
-// too. One budget covers both stages, so a leg's own limit cannot cut off the
-// message naming what was still loading.
+// every structure (showLoading.ts), Mol* has drawn, and the rest of the app has
+// settled around it. Capture waits by view type because the app reads ready
+// from before a launch until the view is added, and it fails on a view's error,
+// which the view draws in the host's error box. A structure that failed draws
+// no box, so the view's report is read after.
 export async function waitForProteinView(page: Page, timeout = 150_000) {
-  const deadline = Date.now() + timeout
   await explainTimeout(
-    page.waitForFunction(
-      () =>
-        !!document.querySelector('[data-testid="protein-view-ready"]') ||
-        (window.JBrowseSession?.views ?? []).some(
-          v => v.type === 'ProteinView' && v.report?.error,
-        ),
-      { timeout },
-    ),
-    `protein view still loading after ${timeout / 1000}s`,
+    waitForJBrowseReady(page, { viewTypes: ['ProteinView'], timeout }),
+    `protein view not ready within ${timeout / 1000}s`,
     () => proteinViewReports(page),
   )
   const reports = await proteinViewReports(page)
   if (reports.some(r => r?.error ?? r?.structures.some(s => s?.error))) {
     throw new Error(`protein view failed: ${JSON.stringify(reports)}`)
   }
-  await waitForFrame(page, {
-    timeout: Math.max(deadline - Date.now(), 15_000),
-  })
   const inkDeadline = Date.now() + 15_000
   let ink = await molstarInk(page)
   while (ink <= 0.005 && Date.now() < inkDeadline) {
