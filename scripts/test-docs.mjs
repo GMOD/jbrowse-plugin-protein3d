@@ -280,10 +280,9 @@ try {
     check('short: structure connectedViewId wired to the LGV', state.wired)
     check(
       'short: transcript resolved from track (genome->protein mapping built)',
-      // 1179 (= 393 codons), not the 1182 of the connected case: ncbiRefSeq's
-      // GFF3 annotates CDS without the trailing stop codon, whereas the
-      // hand-built TP53_FEATURE above includes it.
-      state.g2pCount === 1179,
+      // 393 codons and the stop, as in the connected case: ncbiRefSeq's GFF3
+      // ends its CDS on the stop codon, like the hand-built TP53_FEATURE
+      state.g2pCount === 1182,
       `g2p=${state.g2pCount}`,
     )
     check(
