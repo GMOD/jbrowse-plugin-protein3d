@@ -59,7 +59,7 @@
   "devDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@jbrowse/autogen": "^1.2.1",
+    "@jbrowse/autogen": "^2.0.1",
     "@jbrowse/capture": "5.0.0-beta.25",
     "@jbrowse/core": "5.0.0-beta.19",
     "@jbrowse/display-kit": "5.0.0-beta.19",

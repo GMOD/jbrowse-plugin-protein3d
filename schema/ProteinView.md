@@ -202,20 +202,20 @@ A distance line's constants: its color, and `strokeWidth` scaling it.
 
 A list-valued `field` reads as its highest entry.
 
-- `op` (required): `"count" | "mean" | "max" | "min" | "distinct"`
+- `op` (required): `"count" | "distinct" | "max" | "mean" | "min"`
 - `field`: `string`
 - `as` (required): `string`
 
 ### LookupStep
 
-`TrackLookup | SourceLookup | MsaLookup | ValuesMapLookup | ValuesRowsLookup`
+`MsaLookup | SourceLookup | TrackLookup | ValuesMapLookup | ValuesRowsLookup`
 
 ### MarkDef
 
 A mark's geometry as stored: the type, or the host's mark definition where it
 says more than the type.
 
-`"sphere" | "stick" | "cartoon" | {type, atoms}`
+`"cartoon" | "sphere" | "stick" | {type, atoms}`
 
 ### MarkEncoding
 

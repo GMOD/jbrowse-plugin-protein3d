@@ -58,13 +58,28 @@
     "displayName": {
       "type": "string"
     },
-    "showControls": {
-      "type": "boolean"
-    },
     "height": {
       "type": "number"
     },
+    "showControls": {
+      "type": "boolean"
+    },
+    "showAlignment": {
+      "type": "boolean"
+    },
     "showHighlight": {
+      "type": "boolean"
+    },
+    "showProteinTracks": {
+      "type": "boolean"
+    },
+    "compactTracks": {
+      "type": "boolean"
+    },
+    "trackHeight": {
+      "type": "number"
+    },
+    "showAllFeatureTracks": {
       "type": "boolean"
     },
     "zoomToBaseLevel": {
@@ -110,21 +125,6 @@
           "$ref": "#/$defs/FigurePart"
         }
       ]
-    },
-    "showAlignment": {
-      "type": "boolean"
-    },
-    "showProteinTracks": {
-      "type": "boolean"
-    },
-    "compactTracks": {
-      "type": "boolean"
-    },
-    "trackHeight": {
-      "type": "number"
-    },
-    "showAllFeatureTracks": {
-      "type": "boolean"
     },
     "url": {
       "type": "string"
@@ -304,14 +304,14 @@
         "encoding": {
           "$ref": "#/$defs/LineEncodingInput"
         },
-        "structure": {
-          "type": "number"
-        },
         "a": {
           "type": "string"
         },
         "b": {
           "type": "string"
+        },
+        "structure": {
+          "type": "number"
         }
       },
       "required": ["a", "b"],
@@ -460,7 +460,7 @@
     "MarkDefInput": {
       "anyOf": [
         {
-          "enum": ["sphere", "stick", "cartoon"]
+          "enum": ["cartoon", "sphere", "stick"]
         },
         {
           "type": "object",
@@ -631,10 +631,10 @@
       "description": "A mark as a launch or applyFigure takes it, with the 3.0 shorthands the\nview stores in their full spelling.",
       "anyOf": [
         {
-          "$ref": "#/$defs/SiteMarkInput"
+          "$ref": "#/$defs/FilterMarkInput"
         },
         {
-          "$ref": "#/$defs/FilterMarkInput"
+          "$ref": "#/$defs/SiteMarkInput"
         },
         {
           "$ref": "#/$defs/TextMarkInput"
@@ -799,11 +799,11 @@
         "encoding": {
           "$ref": "#/$defs/MarkEncodingInput"
         },
-        "structure": {
-          "type": "number"
-        },
         "site": {
           "type": "string"
+        },
+        "structure": {
+          "type": "number"
         }
       },
       "required": ["site"],
@@ -858,11 +858,11 @@
         "encoding": {
           "$ref": "#/$defs/TextEncodingInput"
         },
-        "structure": {
-          "type": "number"
-        },
         "site": {
           "type": "string"
+        },
+        "structure": {
+          "type": "number"
         }
       },
       "required": ["mark", "encoding", "site"],

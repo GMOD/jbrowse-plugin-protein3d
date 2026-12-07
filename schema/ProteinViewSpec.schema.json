@@ -376,14 +376,14 @@
         "encoding": {
           "$ref": "#/$defs/LineEncodingInput"
         },
-        "structure": {
-          "type": "number"
-        },
         "a": {
           "type": "string"
         },
         "b": {
           "type": "string"
+        },
+        "structure": {
+          "type": "number"
         }
       },
       "required": ["a", "b"],
@@ -676,7 +676,7 @@
       "type": "object",
       "properties": {
         "op": {
-          "enum": ["count", "mean", "max", "min", "distinct"]
+          "enum": ["count", "distinct", "max", "mean", "min"]
         },
         "field": {
           "type": "string"
@@ -691,13 +691,13 @@
     "LookupStep": {
       "anyOf": [
         {
-          "$ref": "#/$defs/TrackLookup"
+          "$ref": "#/$defs/MsaLookup"
         },
         {
           "$ref": "#/$defs/SourceLookup"
         },
         {
-          "$ref": "#/$defs/MsaLookup"
+          "$ref": "#/$defs/TrackLookup"
         },
         {
           "$ref": "#/$defs/ValuesMapLookup"
@@ -711,7 +711,7 @@
       "description": "A mark's geometry as stored: the type, or the host's mark definition\nwhere it says more than the type.",
       "anyOf": [
         {
-          "enum": ["sphere", "stick", "cartoon"]
+          "enum": ["cartoon", "sphere", "stick"]
         },
         {
           "type": "object",
@@ -731,7 +731,7 @@
     "MarkDefInput": {
       "anyOf": [
         {
-          "enum": ["sphere", "stick", "cartoon"]
+          "enum": ["cartoon", "sphere", "stick"]
         },
         {
           "type": "object",
@@ -1010,10 +1010,10 @@
       "description": "A mark as a launch or applyFigure takes it, with the 3.0 shorthands the\nview stores in their full spelling.",
       "anyOf": [
         {
-          "$ref": "#/$defs/SiteMarkInput"
+          "$ref": "#/$defs/FilterMarkInput"
         },
         {
-          "$ref": "#/$defs/FilterMarkInput"
+          "$ref": "#/$defs/SiteMarkInput"
         },
         {
           "$ref": "#/$defs/TextMarkInput"
@@ -1208,11 +1208,11 @@
         "encoding": {
           "$ref": "#/$defs/MarkEncodingInput"
         },
-        "structure": {
-          "type": "number"
-        },
         "site": {
           "type": "string"
+        },
+        "structure": {
+          "type": "number"
         }
       },
       "required": ["site"],
@@ -1351,11 +1351,11 @@
         "encoding": {
           "$ref": "#/$defs/TextEncodingInput"
         },
-        "structure": {
-          "type": "number"
-        },
         "site": {
           "type": "string"
+        },
+        "structure": {
+          "type": "number"
         }
       },
       "required": ["mark", "encoding", "site"],

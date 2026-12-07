@@ -41,9 +41,14 @@ comment. A type name refers to a section under Types.
   `encoding.color` on load (src/ProteinView/color/liftColor.ts). Write
   `encoding`.
 - `displayName`: `string`
-- `showControls`: `boolean`
 - `height`: `number`
+- `showControls`: `boolean`
+- `showAlignment`: `boolean`
 - `showHighlight`: `boolean`
+- `showProteinTracks`: `boolean`
+- `compactTracks`: `boolean`
+- `trackHeight`: `number`
+- `showAllFeatureTracks`: `boolean`
 - `zoomToBaseLevel`: `boolean`
 - `autoScrollAlignment`: `boolean`
 - `camera`: `SavedCamera`
@@ -52,11 +57,6 @@ comment. A type name refers to a section under Types.
 - `marks`: `ResidueMarkInput[]`
 - `silhouettes`: `boolean | FigurePart`
 - `occlusion`: `boolean | FigurePart`
-- `showAlignment`: `boolean`
-- `showProteinTracks`: `boolean`
-- `compactTracks`: `boolean`
-- `trackHeight`: `number`
-- `showAllFeatureTracks`: `boolean`
 - `url`: `string`
 - `data`: `string`
 - `fileName`: `string`
@@ -121,9 +121,9 @@ A channel's `scale` as written, Vega-Lite's scale object.
 A distance as written, a bare number `strokeWidth` included.
 
 - `encoding`: `LineEncodingInput`
-- `structure`: `number`
 - `a` (required): `string`
 - `b` (required): `string`
+- `structure`: `number`
 
 ### FigurePart
 
@@ -163,7 +163,7 @@ of the residue table or a lookup column of the view's `transform`.
 
 ### MarkDefInput
 
-`"sphere" | "stick" | "cartoon" | {type, atoms} | {type}`
+`"cartoon" | "sphere" | "stick" | {type, atoms} | {type}`
 
 ### MarkEncodingInput
 
@@ -215,7 +215,7 @@ A surface as written, a bare number opacity included.
 A mark as a launch or applyFigure takes it, with the 3.0 shorthands the view
 stores in their full spelling.
 
-`SiteMarkInput | FilterMarkInput | TextMarkInput`
+`FilterMarkInput | SiteMarkInput | TextMarkInput`
 
 ### SavedCamera
 
@@ -262,8 +262,8 @@ shows one rung; `mode` defaults to perspective.
 
 - `mark`: `MarkDefInput`
 - `encoding`: `MarkEncodingInput`
-- `structure`: `number`
 - `site` (required): `string`
+- `structure`: `number`
 
 ### StructureFilter
 
@@ -281,8 +281,8 @@ A structure's `filter`: the residues it draws are those every predicate passes.
 
 - `mark` (required): `MarkTypeInput_text`
 - `encoding` (required): `TextEncodingInput`
-- `structure`: `number`
 - `site` (required): `string`
+- `structure`: `number`
 
 ### ThicknessChannel
 

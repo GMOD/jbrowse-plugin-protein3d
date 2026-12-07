@@ -538,7 +538,7 @@
       "type": "object",
       "properties": {
         "op": {
-          "enum": ["count", "mean", "max", "min", "distinct"]
+          "enum": ["count", "distinct", "max", "mean", "min"]
         },
         "field": {
           "type": "string"
@@ -553,13 +553,13 @@
     "LookupStep": {
       "anyOf": [
         {
-          "$ref": "#/$defs/TrackLookup"
+          "$ref": "#/$defs/MsaLookup"
         },
         {
           "$ref": "#/$defs/SourceLookup"
         },
         {
-          "$ref": "#/$defs/MsaLookup"
+          "$ref": "#/$defs/TrackLookup"
         },
         {
           "$ref": "#/$defs/ValuesMapLookup"
@@ -573,7 +573,7 @@
       "description": "A mark's geometry as stored: the type, or the host's mark definition\nwhere it says more than the type.",
       "anyOf": [
         {
-          "enum": ["sphere", "stick", "cartoon"]
+          "enum": ["cartoon", "sphere", "stick"]
         },
         {
           "type": "object",

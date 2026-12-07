@@ -540,7 +540,7 @@ deposited model last unless an assembly already is it. Empty for an ensemble,
 which ignores `assembly`.
 
 ```ts
-assemblyChoices: { checked: boolean; value: string; label: string; }[]
+assemblyChoices: { value: string; label: string; checked: boolean; }[]
 ```
 
 #### getter: clickAlignmentRanges

@@ -45,9 +45,9 @@ of the same name there.
 A distance as written, a bare number `strokeWidth` included.
 
 - `encoding`: `LineEncodingInput`
-- `structure`: `number`
 - `a` (required): `string`
 - `b` (required): `string`
+- `structure`: `number`
 
 ### FilterMarkInput
 
@@ -63,7 +63,7 @@ A distance as written, a bare number `strokeWidth` included.
 
 ### MarkDefInput
 
-`"sphere" | "stick" | "cartoon" | {type, atoms} | {type}`
+`"cartoon" | "sphere" | "stick" | {type, atoms} | {type}`
 
 ### MarkEncodingInput
 
@@ -115,14 +115,14 @@ A surface as written, a bare number opacity included.
 A mark as a launch or applyFigure takes it, with the 3.0 shorthands the view
 stores in their full spelling.
 
-`SiteMarkInput | FilterMarkInput | TextMarkInput`
+`FilterMarkInput | SiteMarkInput | TextMarkInput`
 
 ### SiteMarkInput
 
 - `mark`: `MarkDefInput`
 - `encoding`: `MarkEncodingInput`
-- `structure`: `number`
 - `site` (required): `string`
+- `structure`: `number`
 
 ### TextEncodingInput
 
@@ -134,8 +134,8 @@ stores in their full spelling.
 
 - `mark` (required): `MarkTypeInput_text`
 - `encoding` (required): `TextEncodingInput`
-- `structure`: `number`
 - `site` (required): `string`
+- `structure`: `number`
 
 ### ThicknessInput
 
