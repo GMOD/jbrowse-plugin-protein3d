@@ -371,7 +371,7 @@ An agent or a script sets the same properties on an open view with
 `view.currentCamera()`:
 
 ```js
-const view = jb.view(viewId)
+const view = jb.session.views.find(v => v.id === viewId)
 const saved = view.currentCamera()
 view.applyFigure({
   camera: { ...saved, radius: 20 },

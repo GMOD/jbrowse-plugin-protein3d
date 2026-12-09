@@ -1126,7 +1126,8 @@ A launch makes choices nobody wrote down: which chain the transcript maps to,
 how well it aligns, which residues a fusion partner took. The header shows them
 to a reader; a script or an agent reads the same things off the view model.
 
-- **In:** an open ProteinView, from `session.views` or `jb.view(viewId)`
+- **In:** an open ProteinView, from `session.views`, as
+  `jb.session.views.find(v => v.id === viewId)`
 - **Out:** plain data: what each structure resolved to, and which residue a
   codon makes, in every numbering
 
@@ -1137,7 +1138,7 @@ leg `opens several structures from one spec`, which asserts them.
 
 ```js
 await jb.waitReady(60000)
-const view = jb.view(viewId)
+const view = jb.session.views.find(v => v.id === viewId)
 return view.report
 ```
 
@@ -1210,7 +1211,7 @@ return view.report
 answers each residue in every numbering:
 
 ```js
-const [tup] = jb.view(viewId).structures
+const [tup] = jb.session.views.find(v => v.id === viewId).structures
 return tup.locateResidues({ residues: { start: 248, end: 248 } })
 ```
 
