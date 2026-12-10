@@ -1,3 +1,34 @@
+## [5.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v4.1.0...v5.0.0) (2026-12-10)
+
+### Chores
+
+- The plugin manifest drops droppedOnLoad, regenerated against jbrowse-components a289dcf60e, and the test helper deals in the host's key order ([64a0d80](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/64a0d80a748619a6745ba9bfe66797f10bed9099))
+
+### Documentation
+
+- The capture-waits handoff reads shipped in 4.1.0, its follow-up waiting on a jbrowse-components beta that carries capture's viewTypes ([f87bebd](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f87bebd2428d2865f42041f692a04ba7e098c8ab))
+- A structure's 2.x hidden reads as deprecated in the generated schema, as the view's color and colorScheme do ([95a25b4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/95a25b4a263a245734ef9ef30327b477e9c84902))
+- The position filter example writes gte and lte, the host's predicate, where it wrote the 3.x range the view lifts ([baae1cd](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/baae1cda3340b1173a0e9a4589b28ca57b72f027))
+- The grammar notes hold the per-session held slots and the whole-session error a refused saved view raises ([ae5284d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ae5284d25ebe34e9bc941e53c04604ef7c729842))
+
+### Features
+
+- An ordinal color deals a value its domain leaves out as the host's color channel does, a slot of the wide palette derived from the value and stepping off the colors of the values shown with it, so a chain or a feature type reads the same color in 3D as on a genome track; it was the next row-palette color first seen first, the host's row dealer rather than its color channel. sync-host-color vendors the host's categoricalScale, hashCode and groupKeys for it, re-synced at jbrowse-components a289dcf60e ([5b9f6c0](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5b9f6c06437d95cdd92c3bbc945ae30734b5aa41))
+- **BREAKING** A structure is left out of the canvas by show: false alone; the 2.x hidden is no longer read, a launch reports it as an unknown key and a snapshot ignores it ([699422f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/699422f1c2acb0e0c9d643e1504619c2698c8270))
+- **BREAKING** A predicate's 3.x range is no longer read; a filter on a structure, a mark or a lookup step refuses it as no operator, so write gte and lte ([5e9356e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5e9356e9c230dd2c1c8b502520eeef586ef8be84))
+- **BREAKING** Drop the lifts of pre-4.0 spellings; every input reads the current grammar, and a saved session is checked as a launch is ([cedb6ff](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/cedb6ffda220dbf1458b7f2185e7a526100d81c8))
+- A saved session from an older release opens in the current spelling, rewritten in one place before the view reads it, and a saved view that still does not read opens without its color, filters and figure instead of failing the session ([f204bd3](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f204bd3d82c0f9bbff4f6356e0dfde11bd2d6d7e))
+
+### Other Changes
+
+- @jbrowse/autogen moves to 2.0.1, whose schema and model-doc generators read the TypeScript 7.1 it depends on, while this repo keeps TypeScript 6 for typescript-eslint's display-kit rules. The regenerated schemas and model docs list union members and the members of mapped types in TypeScript 7's order; their content is unchanged ([b5c1036](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b5c1036ee88dc04d0a29c8f22f82de13d164e0cb))
+- The launching and sessions guides find an open ProteinView in jb.session.views, since jb.view is gone from JBrowse 5's agent library ([f18c236](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f18c2368e681f55f8fc6f17c98bce40727a7feeb))
+
+### Tests
+
+- WaitForProteinView waits through @jbrowse/capture's viewTypes, on capture 5.0.0-beta.25 and puppeteer 26, in place of the view's own ready marker and the error race beside it, since a view's error draws the host's error box that capture fails on; the view's report is still read for a failed structure, and the capture-waits handoff closes with its gaps filed under ideas/ ([7f98fc4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7f98fc43b36c7e634ed183ce20334ccaeca84db2))
+- The docs check's short-form launch expects 1182 mapped bases, since jbrowse.org's hg38 ncbiRefSeq GFF3 (rebuilt 2026-11-27) ends TP53's CDS on the stop codon as the connected case's hand-built feature does; the 1179 it expected failed the Daily docs job on every run ([e9f5ee1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e9f5ee11433bf1acfa76d2bc18b11fd3a3208ef6))
+
 ## [4.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v4.0.0...v4.1.0) (2026-12-06)
 
 ### Bug Fixes
