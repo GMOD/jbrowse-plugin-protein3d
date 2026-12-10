@@ -6,7 +6,6 @@ import {
   liftPart,
   partProblems,
   liftSurface,
-  readableLayers,
   surfaceProblems,
 } from '../ProteinView/markProblems'
 import { VARIANT_SPELLING, parseLaunchVariant } from './launchVariant'
@@ -190,24 +189,6 @@ function figureLayerReader(
   }
 }
 
-/**
- * A list of marks or distances less the encodings the view does not read,
- * each dropped one named in a warning, as `figureLayerReader` drops a camera.
- */
-function readableList<T extends object>(
-  key: 'marks' | 'distances',
-  list: T[] | undefined,
-  warnings: string[],
-) {
-  const result = list && readableLayers(key, list)
-  if (result && result.dropped.length > 0) {
-    warnings.push(
-      `\`${key}\` dropped what the view does not read: ${result.dropped.join('; ')}`,
-    )
-  }
-  return result && isRecordList<T>(result.readable) ? result.readable : list
-}
-
 /** The view's own settings, untrusted where a url wrote them. */
 export interface LaunchViewSettings extends Omit<
   ProteinViewSpec,
@@ -216,14 +197,12 @@ export interface LaunchViewSettings extends Omit<
   id?: string
   alignmentAlgorithm?: string
   /**
-   * the view's `encoding` (see ProteinViewSpec), checked on launch and lifted
-   * from a 3.0 `alignmentDomain` color
+   * the view's `encoding` (see ProteinViewSpec), checked on launch, an
+   * `alignmentDomain` color adding its sites mark
    */
   encoding?: unknown
   /** the view's `transform` lookup steps (see ProteinViewSpec), checked on launch */
   transform?: unknown
-  color?: unknown
-  colorScheme?: string
 }
 
 /** What links the launch to a transcript and places the views. */
@@ -356,27 +335,17 @@ function readViewSettings(
     alignmentAlgorithm: read('alignmentAlgorithm', isString, 'a string'),
     encoding: fields.get('encoding'),
     transform: fields.get('transform'),
-    color: fields.get('color'),
-    colorScheme: read('colorScheme', isString, 'a string'),
     camera: readLayer('camera', isSavedCamera, cameraProblems),
     surface: readLayer('surface', isSurface, surfaceProblems, liftSurface),
-    distances: readableList(
+    distances: read(
       'distances',
-      read(
-        'distances',
-        isRecordList<DistanceMeasurement>,
-        "a list such as [{ a: 'A:46@NZ', b: 'A:80@NZ' }]",
-      ),
-      warnings,
+      isRecordList<DistanceMeasurement>,
+      "a list such as [{ a: 'A:46@NZ', b: 'A:80@NZ' }]",
     ),
-    marks: readableList(
+    marks: read(
       'marks',
-      read(
-        'marks',
-        isRecordList<ResidueMark>,
-        "a list such as [{ site: 'A:248', mark: 'sphere' }]",
-      ),
-      warnings,
+      isRecordList<ResidueMark>,
+      "a list such as [{ site: 'A:248', mark: 'sphere' }]",
     ),
     silhouettes: readLayer(
       'silhouettes',

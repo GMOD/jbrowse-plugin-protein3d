@@ -225,12 +225,10 @@ structure as a figure without a serialized transcript:
   host display writes a part's constant, as in
   `indels: { encoding: { opacity: { value: 0 } } }`. A bare number,
   `"opacity": 0.55`, is the host's shorthand for that value, and the view stores
-  the object. A 1.x `{ "opacity": 0.55 }` still loads and becomes that, but not
-  beside an `encoding`, where `opacity` is refused like any member the surface
-  does not read, by name; a 1.x opacity outside 0 to 1 is reported as
-  `surface.opacity`. `show: false` draws no surface and keeps the settings
-  beside it, as a host display turns off a part: `applyFigure` sets `surface`
-  whole, so
+  the object. A member the surface does not read, such as `opacity` beside
+  `encoding`, is refused by name. `show: false` draws no surface and keeps the
+  settings beside it, as a host display turns off a part: `applyFigure` sets
+  `surface` whole, so
   `{ surface: { show: false, encoding: { opacity: { value: 0.3 } } } }` keeps
   the opacity for when it is shown again. Leaving `surface` unset draws none
   too.
@@ -255,10 +253,10 @@ structure as a figure without a serialized transcript:
   protein, in its own color: its polymer only, where a chain site drawn as
   `sphere` or `stick` takes the chain's glycans and waters too. A cartoon mark
   takes a chain site alone: at a residue, a component or a filter's residues it
-  would draw over the structure's own cartoon, so fresh input refuses it and a
-  saved session drops it with a banner line. A bare `G` is the component, every
-  guanine. A `text` mark writes `encoding.text.value` beside the site, in its
-  color on a white ground, such as a gene's name on its chain,
+  would draw over the structure's own cartoon, so it is refused. A bare `G` is
+  the component, every guanine. A `text` mark writes `encoding.text.value`
+  beside the site, in its color on a white ground, such as a gene's name on its
+  chain,
   `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
   the mark display's spelling of text. It needs its text, a non-blank string,
   and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
@@ -272,15 +270,12 @@ structure as a figure without a serialized transcript:
   refused beside a `field`, and `legend` beside a `value`. A `site` is an
   address in the structure's own numbering, the one `distances` and figure
   anchors use, not a field predicate; write a residue with its chain, `A:248`,
-  since a bare `R248` reads as a component id. A session written with the older
-  `style` and string `color` (1.23 and 1.24) loads in this spelling, the string
-  color joining an `encoding` beside it; one whose marks or distances still do
-  not read is refused with the reason. A launch or `applyFigure` whose mark or
-  distance names a structure the view lacks is refused too, while a saved
-  session drops that mark or distance: before 1.26.1 removing a structure left
-  the indices after it unchanged. A site the loaded structure does not have
-  draws nothing and shows a notice above the view, naming the mark by its index,
-  `marks[1] at A:999 is not in the structure`.
+  since a bare `R248` reads as a component id. A mark takes `site`, `filter`,
+  `structure`, `mark` and `encoding`, a distance `a`, `b`, `structure` and
+  `encoding`, and any other member is refused by name. A mark or distance naming
+  a structure the view lacks is refused too. A site the loaded structure does
+  not have draws nothing and shows a notice above the view, naming the mark by
+  its index, `marks[1] at A:999 is not in the structure`.
   - A `sphere` or `stick` mark's definition takes `atoms`: `all`, the default,
     draws every atom of each residue, and `sidechain` its side chain, with the
     CA it meets the backbone at and proline's N, Mol\*'s "Sidechain with Trace",
@@ -341,11 +336,9 @@ structure as a figure without a serialized transcript:
     `strokeWidth` is, checked the same way, bare-number shorthand included. A
     distance reads `color` and `strokeWidth` alone, so `size` is refused.
 
-`applyFigure` refuses, by name, a mark or distance encoding the view does not
-read: a channel or color member it does not take, a size or strokeWidth out of
-range, and a 1.24 `color` beside an encoding color. 2.1 and earlier ignored
-these, so a saved session drops them and opens, and a launch drops them with a
-warning naming each; an in-range size or strokeWidth that 2.1 ignored now draws.
+A launch, `applyFigure` and a saved session refuse, by name, a mark or distance
+encoding the view does not read: a channel or color member it does not take, or
+a size or strokeWidth out of range.
 
 A launch that draws TP53's R248 as half-size red spheres, so the cartoon behind
 them stays visible:

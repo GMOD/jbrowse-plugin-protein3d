@@ -635,15 +635,14 @@ describe('Protein3d Plugin E2E', () => {
 
   // An NMR entry loads as one Mol* structure per model, and the coloring used
   // to reach only the first: on 1D3Z's ten models the other nine kept their
-  // per-model colors, as if it had not applied. The spec names the coloring by
-  // its old `colorScheme` name, which the launch lifts to `encoding.color`.
+  // per-model colors, as if it had not applied.
   it('colors every model of an NMR ensemble', async () => {
     await openSessionSpec(page, {
       views: [
         {
           type: 'ProteinView',
           structures: [{ pdbId: '1D3Z' }],
-          colorScheme: 'hydrophobicity',
+          encoding: { color: { field: 'hydrophobicity' } },
         },
       ],
     })

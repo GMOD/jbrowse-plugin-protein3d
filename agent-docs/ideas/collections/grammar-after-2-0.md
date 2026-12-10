@@ -26,8 +26,8 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   (`showProteinTracks`, `showAllFeatureTracks`, `compactTracks`,
   `autoScrollAlignment`, the `requires` lists of `DISPLAY_SETTINGS` in
   `src/ProteinView/model.ts`) could nest as
-  `alignment: { show, tracks: {...} }`, one object as `surface` is, the flat
-  flags lifting on input.
+  `alignment: { show, tracks: {...} }`, one object as `surface` is, in a major
+  with no lift of the flat flags.
 - The `msa` lookup (`msaColumnStatus`, `src/ProteinView/alignmentDomains.ts`)
   takes `smallest` alone (`MSA_OPS`, `src/ProteinView/color/setting.ts`): a
   `count` of the features over a residue, or `distinct` accessions, would need
@@ -78,7 +78,7 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   a saved session opens and draws nothing there under a banner line. A lookup's
   `from.filter` is not checked, since a feature field can hold a list, which
   passes `equal` A beside `equal` B. Refusing it on load too would be one rule
-  for every input, at the cost of 3.x sessions with `chains` against their
+  for every input, at the cost of a saved session with `chains` against its
   filter not opening at all.
 - Unread lookups under a new color: the color menu and the genome-track dialog
   keep every `values` lookup and the columns a filter or mark reads

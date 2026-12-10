@@ -7,13 +7,6 @@ import {
   schemaMarkdown,
 } from '@jbrowse/autogen/snapshot-schema'
 
-const retiredColor = {
-  color:
-    'A 1.36 flat color: the view reads it into `encoding.color` and `transform` on load (src/ProteinView/color/liftColor.ts). Write `encoding`.',
-  colorScheme:
-    'A 2.x scheme name: the view reads it into `encoding.color` on load (src/ProteinView/color/liftColor.ts). Write `encoding`.',
-}
-
 const generated = generateSchemas('tsconfig.json', [
   {
     name: 'ProteinView',
@@ -23,7 +16,6 @@ const generated = generateSchemas('tsconfig.json', [
     title: 'ProteinView snapshot',
     description:
       'A snapshot of the ProteinView model as the view writes it: a view in a saved session, a `defaultSession` or a deflated `session=` URL. docs/sessions.md describes it, and ProteinViewSpec.md lists the input forms a hand-written session may also use.',
-    retiredKeys: retiredColor,
   },
   {
     name: 'ProteinViewSpec',
@@ -43,7 +35,6 @@ const generated = generateSchemas('tsconfig.json', [
       'A `ProteinView` entry of a JBrowse session spec (`session=spec-{"views":[...]}`), which the `LaunchView-ProteinView` extension point resolves: `gene`, `uniprotId`, `pdbId` and `transcriptId` become a structure url, a transcript feature and an alignment sequence before the view exists. docs/launching.md describes every argument.',
     omit: ['session'],
     constants: { type: 'ProteinView' },
-    retiredKeys: retiredColor,
   },
 ])
 

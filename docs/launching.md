@@ -572,8 +572,7 @@ any of the others as an override. Without `gene`, `transcriptId` and a
 A mark's `encoding.size.value` and a distance's `encoding.strokeWidth.value` are
 unitless multiples of the default thickness, so 0.5 draws half as thick; in a
 host display the same channels are px. A size or strokeWidth that is not above 0
-and at most 10, or an encoding channel or member the view does not read, is
-dropped with a warning naming it, so a link written for 2.1 still opens; a mark
+and at most 10, an encoding channel or member the view does not read, or a mark
 site that does not parse is refused with the reason.
 
 The launch warns about a key it does not take (`ignored unknown key(s): hieght`)

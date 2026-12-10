@@ -93,13 +93,6 @@
         "$ref": "#/$defs/ResidueMark"
       }
     },
-    "droppedOnLoad": {
-      "description": "what a saved session's marks and distances lost on load, one line\neach for the banner; never saved",
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
     "silhouettes": {
       "description": "silhouettes around every object, a part (see FigurePart,\napplyFigureStyle)",
       "$ref": "#/$defs/FigurePart"
@@ -140,14 +133,6 @@
       "description": "the algorithm that aligns the connected transcript's protein to each\nstructure's sequence",
       "title": "AlignmentAlgorithm",
       "x-default": "DEFAULT_ALIGNMENT_ALGORITHM"
-    },
-    "color": {
-      "deprecated": true,
-      "description": "A 1.36 flat color: the view reads it into `encoding.color` and `transform` on load (src/ProteinView/color/liftColor.ts). Write `encoding`."
-    },
-    "colorScheme": {
-      "deprecated": true,
-      "description": "A 2.x scheme name: the view reads it into `encoding.color` on load (src/ProteinView/color/liftColor.ts). Write `encoding`."
     }
   },
   "required": ["type"],

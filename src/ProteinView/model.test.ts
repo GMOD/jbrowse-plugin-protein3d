@@ -2,8 +2,11 @@ import { getSnapshot, recordPatches, types } from '@jbrowse/mobx-state-tree'
 import { expect, test, vi } from 'vitest'
 
 import { parseStructure } from '../test_data/molstarStructure'
+import {
+  ALIGNMENT_SITES_MARK,
+  isAlignmentSitesMark,
+} from './color/expandedColor'
 import { trackColorSetting } from './color/genomeTrackColor'
-import { ALIGNMENT_SITES_MARK, isAlignmentSitesMark } from './color/liftColor'
 import { resolvedColor } from './color/resolve'
 import { SOURCE_COLORS } from './color/sources'
 import { COMPACT_TRACK_HEIGHT, NORMAL_TRACK_HEIGHT } from './constants'
@@ -168,27 +171,6 @@ test("a figure notice goes with the sync that no longer finds it, beside the vie
 
 // A notice names a mark by the index the view stores it at, what a session
 // saved afterwards holds, and the line for a dropped one explains the shift
-test('a mark a saved session drops says so, and the notices name the rest where the view stores them', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif' }],
-    marks: [
-      // @ts-expect-error the 2.x none mark, which a saved session drops
-      { site: 'A:1', mark: 'none' },
-      { site: 'A:1', mark: 'sphere', encoding: { size: { value: 5 } } },
-    ],
-    distances: [{ a: 'A:1', b: 'A:2', structure: 3 }],
-  })
-  expect(view.report.notices).toEqual([
-    'marks[0] was dropped on load, a none mark with no label, which draws nothing; the marks after it are numbered one place lower',
-    "distances[0] was dropped on load, its structure 3 is past the view's 1; the distances after it are numbered one place lower",
-    "marks[0].encoding.size.value is 5, a multiple of the default thickness, not px as a host display's is: it draws 5 times as thick",
-  ])
-  expect(getSnapshot(view)).not.toHaveProperty('droppedOnLoad')
-  view.applyFigure({ distances: [] })
-  expect(view.report.notices).toHaveLength(1)
-})
-
 test('a size or strokeWidth above 3 notes that it is a multiple of the default thickness, not px', () => {
   const view = makeView()
   view.applyFigure({
@@ -683,20 +665,7 @@ test('the canvas height has a floor', () => {
 })
 
 // Sessions and urls written before `color` carry a `colorScheme` name
-test('a session that saved a colorScheme loads its color channel', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [],
-    // @ts-expect-error the key `color` replaced, which the model no longer declares
-    colorScheme: 'clinvar',
-  })
-  expect(view.colorSetting).toEqual({
-    encoding: { color: { field: 'clinvarPathogenicCount' } },
-    transform: [SOURCE_COLORS.clinvarPathogenicCount.step],
-  })
-})
-
-test('a 2.x session coloring by a field that named a source loads its lookup, and a filter may test the column', () => {
+test('a session coloring by a field that names a source loads its lookup, and a filter may test the column', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
     structures: [
@@ -896,22 +865,6 @@ test('the genome-track dialog keeps a held equal beside oneOf, for either stat a
   }).toThrow('transform[0].from.filter[0] writes equal "PASS" beside a oneOf')
 })
 
-test('a snapshot whose marks use the 1.24 spelling loads in the encoding spelling', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif' }],
-    // @ts-expect-error the spelling 1.24 read, which the type no longer has
-    marks: [{ site: 'A:220', style: 'stick', color: '#d1007a' }],
-  })
-  expect(view.marks).toEqual([
-    {
-      site: 'A:220',
-      mark: 'stick',
-      encoding: { color: { value: '#d1007a' } },
-    },
-  ])
-})
-
 test('a 2.x structure’s chains load as the chain predicate in front of its filter, and the view stores no chains', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
@@ -1035,18 +988,6 @@ test('a menu choice the view refuses goes to the session’s notifications, and 
   expect(view.encoding.color?.field).toBe('chain')
 })
 
-test('a saved color that is refused opens with no color, and the filter on a lookup column still reads', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
-    encoding: { color: { field: 'af', scale: { type: 'nonsense' } } },
-    transform: [AF_LOOKUP],
-  })
-  expect(view.encoding).toEqual({})
-  expect(view.transform).toEqual([AF_LOOKUP])
-  expect(view.structures[0]!.filter).toEqual([{ field: 'af', gte: 0.01 }])
-})
-
 test('a saved 3.x session whose chains contradict its filter opens, drawing nothing there under a banner line', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
@@ -1070,23 +1011,6 @@ test('a saved 3.x session whose chains contradict its filter opens, drawing noth
   }).toThrow(
     'structures[1].filter selects nothing: no chain passes every predicate on it',
   )
-})
-
-test('a saved session whose lookups do not read still opens, its filter named for the column it tests', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
-    transform: [AF_LOOKUP, { ...AF_LOOKUP, ops: [{ op: 'min', as: 'af' }] }],
-  })
-  expect(view.transform).toEqual([])
-  expect(view.structures[0]!.statusMessage).toBe(
-    'The filter on af draws nothing: no lookup gives af',
-  )
-  expect(view.shownNotices).toContain(
-    'encoding.color and transform were dropped on load: transform[1] gives the column af, which transform[0] already gives; give one of them another name with `as` or `fields`',
-  )
-  view.setColor({ encoding: { color: { field: 'chain' } } })
-  expect(view.encoding.color?.field).toBe('chain')
 })
 
 test('a color that drops a column a structure’s filter tests is refused', () => {
@@ -1384,41 +1308,6 @@ test('a snapshot whose marks do not parse is refused with the reason', () => {
   ).toThrow('marks[0].site is a site such as')
 })
 
-test('a saved session keeps the marks on its structures and drops one past them', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif' }, { url: 'b.cif' }],
-    marks: [
-      { site: 'A:1', structure: 1 },
-      { site: 'A:2', structure: 2 },
-    ],
-    distances: [{ a: 'A:1', b: 'A:2', structure: 2 }],
-  })
-  expect(view.marks).toEqual([{ site: 'A:1', structure: 1 }])
-  expect(view.distances).toEqual([])
-})
-
-test('a saved session whose color cannot be painted still opens, uncolored', () => {
-  const unknown = ProteinView.create({
-    type: 'ProteinView',
-    structures: [],
-    // @ts-expect-error a color no CSS names
-    color: { field: 'alphaMissense', range: ['bleu', '#0000ff'] },
-  })
-  // the lookup the field lifted to reads alone, so it stays for a filter
-  expect(unknown.colorSetting).toEqual({
-    encoding: {},
-    transform: [SOURCE_COLORS.alphaMissense.step],
-  })
-  const unknownField = ProteinView.create({
-    type: 'ProteinView',
-    structures: [],
-    encoding: { color: { field: 'nonesuch' } },
-  })
-  expect(unknownField.encoding).toEqual({ color: { field: 'nonesuch' } })
-  expect(unknownField.shownNotices[0]).toMatch(/"nonesuch" is none of/)
-})
-
 test('applyFigure refuses a mark on a structure the view lacks', () => {
   const view = makeView()
   expect(() => {
@@ -1451,17 +1340,7 @@ test('applyFigure sets each figure property and the snapshot carries it', () => 
   expect(ProteinView.create(snapshot)).toMatchObject(FIGURE)
 })
 
-test('a 1.x surface opacity lifts to the channel when a session loads', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [],
-    // @ts-expect-error the 1.x spelling, which the model no longer declares
-    surface: { opacity: 0.3 },
-  })
-  expect(view.surface).toEqual({ encoding: { opacity: { value: 0.3 } } })
-})
-
-test('applyFigure refuses a thickness not above 0 and at most 10, and a saved session drops it', () => {
+test('applyFigure and a saved session refuse a thickness not above 0 and at most 10', () => {
   const view = makeView()
   expect(() => {
     view.applyFigure({
@@ -1469,15 +1348,15 @@ test('applyFigure refuses a thickness not above 0 and at most 10, and a saved se
     })
   }).toThrow('marks[0].encoding.size.value is a number above 0')
   expect(view.marks).toBeUndefined()
-  expect(
+  expect(() =>
     ProteinView.create({
       type: 'ProteinView',
       structures: [{ url: 'a.cif' }],
       distances: [
         { a: 'A:1', b: 'A:2', encoding: { strokeWidth: { value: 11 } } },
       ],
-    }).distances,
-  ).toEqual([{ a: 'A:1', b: 'A:2' }])
+    }),
+  ).toThrow('distances[0].encoding.strokeWidth.value is a number above 0')
 })
 
 test('a surface member the view does not read is refused by name', () => {
@@ -1584,63 +1463,13 @@ test('applyFigure refuses the whole change when any of it does not read', () => 
   expect(view.silhouettes).toBeUndefined()
 })
 
-const TWO_X_MARKS = [
-  { site: 'A:*', mark: 'none', label: 'VHL' },
-  {
-    site: 'A:12',
-    mark: 'spheres',
-    label: 'G12',
-    encoding: { color: { value: '#d62728' } },
-  },
-  { site: 'A:13', mark: 'none' },
-]
-
-test('a 2.x session’s labelled marks load as text marks and save that way', () => {
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    structures: [{ url: 'a.cif' }],
-    // @ts-expect-error the 2.x spelling, which the type no longer has
-    marks: TWO_X_MARKS,
-  })
-  expect(view.marks).toEqual([
-    { site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } },
-    {
-      site: 'A:12',
-      mark: 'sphere',
-      encoding: { color: { value: '#d62728' } },
-    },
-    {
-      site: 'A:12',
-      mark: 'text',
-      encoding: { text: { value: 'G12' }, color: { value: '#d62728' } },
-    },
-  ])
-  const snapshot = getSnapshot(view)
-  expect(getSnapshot(ProteinView.create(snapshot)).marks).toEqual(
-    snapshot.marks,
-  )
-  // @ts-expect-error the 2.x spelling, which the type no longer has
-  view.applyFigure({ marks: [{ site: 'A:1', mark: 'stick', label: 'x' }] })
-  expect(view.marks).toEqual([
-    { site: 'A:1', mark: 'stick' },
-    { site: 'A:1', mark: 'text', encoding: { text: { value: 'x' } } },
-  ])
-})
-
-test('applyFigure lifts a 2.x plural mark type to the singular, as a saved session does', () => {
-  const view = makeView()
-  // @ts-expect-error the 2.x spelling, which the type no longer has
-  view.applyFigure({ marks: [{ site: 'A:1', mark: 'spheres' }] })
-  expect(view.marks).toEqual([{ site: 'A:1', mark: 'sphere' }])
-})
-
 test('applyFigure takes a mark as the host’s { type } and stores the type', () => {
   const view = makeView()
   view.applyFigure({ marks: [{ site: 'A:1', mark: { type: 'stick' } }] })
   expect(view.marks).toEqual([{ site: 'A:1', mark: 'stick' }])
 })
 
-test('a typed figure takes the 3.0 shorthands, and the view stores them in full', () => {
+test('a typed figure takes the host shorthands, and the view stores them in full', () => {
   const view = makeView()
   view.applyFigure({
     marks: [
@@ -1673,34 +1502,6 @@ test('a typed figure takes the 3.0 shorthands, and the view stores them in full'
   ])
   expect(view.surface).toEqual({ encoding: { opacity: { value: 0.3 } } })
   expect(view.silhouettes).toEqual({ show: true })
-})
-
-const TWO_X_LEGEND = [
-  { site: 'A:57', legend: 'active site' },
-  {
-    site: 'A:58',
-    legend: 'active site',
-    encoding: { color: { value: 'red' } },
-  },
-]
-
-test('a 2.x mark legend loads and applies as its color’s name, which keys the mark', () => {
-  const view = ProteinView.create({ type: 'ProteinView', marks: TWO_X_LEGEND })
-  const named = [
-    {
-      site: 'A:57',
-      encoding: { color: { value: '#f28e2b', name: 'active site' } },
-    },
-    {
-      site: 'A:58',
-      encoding: { color: { value: 'red', name: 'active site' } },
-    },
-  ]
-  expect(view.marks).toEqual(named)
-  expect(view.markKey).toEqual([{ label: 'active site', color: '#f28e2b' }])
-  view.applyFigure({ marks: [] })
-  view.applyFigure({ marks: TWO_X_LEGEND })
-  expect(view.marks).toEqual(named)
 })
 
 test('applyFigure checks a mark against the structure it draws on', () => {

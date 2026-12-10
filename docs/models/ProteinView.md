@@ -81,15 +81,6 @@ the first by default
 distances: types.frozen<DistanceMeasurement[] | undefined>()
 ```
 
-#### property: droppedOnLoad
-
-what a saved session's marks and distances lost on load, one line each for the
-banner; never saved
-
-```ts
-droppedOnLoad: types.frozen<readonly string[]>([])
-```
-
 #### property: encoding
 
 the channels every loaded structure is drawn by: `color`, the host's color
@@ -641,8 +632,8 @@ resizeTracks: (distance: number) => void
 
 #### action: setColor
 
-The view's color as `{ encoding: { color }, transform }`; a 1.36 flat color
-object lifts. Throws on a setting it cannot paint.
+The view's color as `{ encoding: { color }, transform }`, or a color channel
+alone. Throws on a setting it cannot paint.
 
 ```ts
 setColor: (color: unknown) => void

@@ -31,15 +31,9 @@ comment. A type name refers to a section under Types.
 - `id`: `string`
 - `alignmentAlgorithm`: `string`
 - `encoding`: `any` — the view's `encoding` (see ProteinViewSpec), checked on
-  launch and lifted from a 3.0 `alignmentDomain` color
+  launch, an `alignmentDomain` color adding its sites mark
 - `transform`: `any` — the view's `transform` lookup steps (see
   ProteinViewSpec), checked on launch
-- `color` (deprecated): `any` — A 1.36 flat color: the view reads it into
-  `encoding.color` and `transform` on load (src/ProteinView/color/liftColor.ts).
-  Write `encoding`.
-- `colorScheme` (deprecated): `any` — A 2.x scheme name: the view reads it into
-  `encoding.color` on load (src/ProteinView/color/liftColor.ts). Write
-  `encoding`.
 - `displayName`: `string`
 - `height`: `number`
 - `showControls`: `boolean`

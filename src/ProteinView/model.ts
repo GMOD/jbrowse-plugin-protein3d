@@ -16,11 +16,11 @@ import {
   ALIGNMENT_SITES_MARK,
   fieldsRead,
   isAlignmentSitesMark,
-  liftColor,
+  expandedColor,
   storedColorSetting,
-  withLiftedMarks,
+  withColorMarks,
   writtenColumns,
-} from './color/liftColor'
+} from './color/expandedColor'
 import { isProteinField } from './color/presets'
 import { colorKeyOf, viewPresets } from './color/resolve'
 import {
@@ -48,7 +48,6 @@ import { markLegend } from './markLegend'
 import {
   checkedFigureChange,
   checkedStoredFigure,
-  droppedOnLoad,
   markProblems,
   partDrawn,
 } from './markProblems'
@@ -328,12 +327,6 @@ function stateModelFactory() {
         marks: types.frozen<ResidueMark[] | undefined>(),
         /**
          * #property
-         * what a saved session's marks and distances lost on load, one line
-         * each for the banner; never saved
-         */
-        droppedOnLoad: types.frozen<readonly string[]>([]),
-        /**
-         * #property
          * silhouettes around every object, a part (see FigurePart,
          * applyFigureStyle)
          */
@@ -395,36 +388,28 @@ function stateModelFactory() {
     )
     .preProcessSnapshot(
       ({
-        color,
-        colorScheme,
         encoding,
         transform,
         ...snapshot
       }: PersistedSettings & {
         displayName?: string
         structures?: ProteinStructureSpec[]
-        color?: unknown
-        colorScheme?: unknown
         encoding?: unknown
         transform?: unknown
       } & Record<string, unknown>) => {
         const {
-          marks: liftedMarks,
-          dropped,
+          marks: colorMarks,
           written: { columns, valued },
           ...setting
-        } = storedColorSetting(
-          { color, colorScheme, encoding, transform },
-          fieldsRead(snapshot),
-        )
+        } = storedColorSetting({ encoding, transform }, fieldsRead(snapshot))
         const structures = checkedStructureFilters(
           snapshot.structures,
           columns,
           valued,
         )
         const marks = Array.isArray(snapshot.marks)
-          ? withLiftedMarks(snapshot.marks, liftedMarks)
-          : (liftedMarks ?? snapshot.marks)
+          ? withColorMarks(snapshot.marks, colorMarks)
+          : (colorMarks ?? snapshot.marks)
         return withStoredSettings(
           {
             ...checkedStoredFigure(
@@ -435,20 +420,12 @@ function stateModelFactory() {
             displayName:
               snapshot.displayName ??
               defaultDisplayName(snapshot.structures ?? []),
-            droppedOnLoad: [
-              ...dropped,
-              ...droppedOnLoad(
-                { marks: snapshot.marks, distances: snapshot.distances },
-                structures.length,
-              ),
-            ],
             ...setting,
           },
           readStoredSettings(),
         )
       },
     )
-    .postProcessSnapshot(({ droppedOnLoad: _dropped, ...snapshot }) => snapshot)
     .volatile(() => ({
       /**
        * #volatile
@@ -607,13 +584,13 @@ function stateModelFactory() {
 
       /**
        * #action
-       * The view's color as `{ encoding: { color }, transform }`; a 1.36 flat
-       * color object lifts. Throws on a setting it cannot paint.
+       * The view's color as `{ encoding: { color }, transform }`, or a color
+       * channel alone. Throws on a setting it cannot paint.
        */
       setColor(color: unknown) {
-        const lifted = liftColor(color, fieldsRead(self))
+        const lifted = expandedColor(color, fieldsRead(self))
         const { encoding, transform } = checkedColorSetting(lifted)
-        const marks = withLiftedMarks(self.marks, lifted.marks)
+        const marks = withColorMarks(self.marks, lifted.marks)
         const held = lookupColumns(self.transform).map(column => column.name)
         // a column the view already lacks is no column this color drops
         const columns = [
@@ -681,7 +658,7 @@ function stateModelFactory() {
        */
       addStructure(structure: ProteinStructureSpec) {
         const { transform } = checkedColorSetting(
-          liftColor(
+          expandedColor(
             { encoding: self.encoding, transform: self.transform },
             fieldsRead({ structures: [structure] }),
           ),
@@ -757,7 +734,7 @@ function stateModelFactory() {
        */
       applyFigure(change: ProteinFigure) {
         const { transform } = checkedColorSetting(
-          liftColor(
+          expandedColor(
             { encoding: self.encoding, transform: self.transform },
             fieldsRead({ marks: change.marks }),
           ),
@@ -786,9 +763,6 @@ function stateModelFactory() {
           Object.hasOwn(figure, 'distances')
         ) {
           self.dismissedFigureNotices = []
-          if (self.droppedOnLoad.length > 0) {
-            self.droppedOnLoad = []
-          }
         }
         if (Object.hasOwn(figure, 'silhouettes')) {
           self.silhouettes = figure.silhouettes
@@ -1335,7 +1309,6 @@ function stateModelFactory() {
           ...self.notices,
           ...[
             ...colorNotices(self.colorSetting, self.colorPresets),
-            ...self.droppedOnLoad,
             ...thicknessNotices(self.marks, self.distances),
             ...pairNotices({
               structures: self.structures,

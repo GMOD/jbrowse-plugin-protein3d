@@ -62,8 +62,8 @@ time today, so the gain is small against a real design problem.
   2026-09-25 check found two configs that tsc, lint and unit tests passed but
   that showed the track as an error.
 - **Color field names are persisted.** A session saves the view's `encoding` and
-  `transform`, so rename no field or column; lift the old name instead, as
-  `liftColor` lifts a 1.36 flat `color` and a `colorScheme` name.
+  `transform`, so a renamed field or column breaks the sessions that name it;
+  rename one in a major, with no lift of the old name.
 - **Mol\* themes register per plugin.** `registerColorThemes` runs for every
   view's plugin, and a name missing from the registry paints grey silently.
 - **Modified residues need the canonical sequence.** Mol\* codes MSE and TPO as
