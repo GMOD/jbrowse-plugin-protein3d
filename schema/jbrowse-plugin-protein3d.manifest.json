@@ -1,6 +1,6 @@
 {
   "plugins": ["dist/jbrowse-plugin-protein3d.esm.js"],
-  "jbrowse": "5.0.0-beta.24",
+  "jbrowse": "5.0.0-beta.25",
   "adapters": {
     "AlphaFoldConfidenceAdapter": {
       "slots": [
@@ -53,7 +53,6 @@
         "surface",
         "distances",
         "marks",
-        "droppedOnLoad",
         "silhouettes",
         "occlusion",
         "showAlignment",
@@ -1223,6 +1222,18 @@
             "deprecated": true,
             "description": "Legacy spelling the view's own preProcessSnapshot converts."
           },
+          "showGridlines": {
+            "deprecated": true,
+            "description": "Legacy spelling the view's own preProcessSnapshot converts."
+          },
+          "highlightsVisible": {
+            "deprecated": true,
+            "description": "Legacy spelling the view's own preProcessSnapshot converts."
+          },
+          "labelsVisible": {
+            "deprecated": true,
+            "description": "Legacy spelling the view's own preProcessSnapshot converts."
+          },
           "trackSelectorType": {
             "deprecated": true,
             "description": "Legacy spelling the view's own preProcessSnapshot converts."
@@ -1313,7 +1324,6 @@
           "surface": {},
           "distances": {},
           "marks": {},
-          "droppedOnLoad": {},
           "silhouettes": {},
           "occlusion": {},
           "showAlignment": {
