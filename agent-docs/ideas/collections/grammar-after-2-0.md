@@ -58,14 +58,12 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
 - Host colour equality: at the next `@jbrowse/core` devDependency bump, hold
   `src/ProteinView/color/paint.test.ts` to the release for ramp `names` and
   `invalid`, the categorical schemes (held to the vendored
-  `src/vendor/jbrowse-color/categoricalSchemes.ts` until then) and a `range`
-  shorter than its domain filled from the scheme.
-- Ordinal deal: a value `domain` leaves out takes the next color of the row
-  palette or a categorical scheme, first seen first (`dealColors`,
-  `src/ProteinView/color/paint.ts`, the host's `dealRowColors`), while the
-  host's color channel deals it a slot hashed from the value that avoids near
-  twins (`categoricalColorScale`, `packages/core/src/ui/colors.ts`), so an
-  unlisted value can take another color here than on a genome track.
+  `src/vendor/jbrowse-color/categoricalSchemes.ts` until then), a `range`
+  shorter than its domain filled from the scheme, and the ordinal deal of an
+  unlisted value, which reads the wide palette without its greys and near-whites
+  (5.0.0-beta.25, the vendored `categoricalScale.ts`; beta.19's palette has 40
+  entries, so `paint.test.ts` compares a deal with the release only where the
+  written range or `unknown` colors every value).
 - Scheme over a preset: a written `scheme` with no `range` drops the field
   preset's `range` and `unknown` here (`presetsUnderScheme`,
   `src/ProteinView/color/presets.ts`), while the host's `withPreset` fills the

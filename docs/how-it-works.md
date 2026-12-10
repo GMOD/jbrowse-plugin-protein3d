@@ -598,8 +598,9 @@ host's `FieldPreset` form:
 - `hydrophobicity`, a linear Kyte-Doolittle ramp with `domainMid: 0`.
 - `residueName`, `secondaryStructure` and `moleculeType`, ordinal scales that
   carry Mol\*'s own tables, held to them by a test; `chain`, `structure` and
-  `exon`, ordinal scales dealt from the host's row palette, first seen first;
-  `mappedChain`, a closed ordinal of mapped, ligand and other.
+  `exon`, ordinal scales dealt as the host's color channel deals a genome
+  track's values, each its own slot of the wide palette; `mappedChain`, a closed
+  ordinal of mapped, ligand and other.
 - Any column a `lookup` step in `transform` joins on: a genome track's features
   under each codon, ClinVar's or AlphaMissense's records, the connected MSA's
   features, or values the session gives per residue. `alphaMissense`, a linear

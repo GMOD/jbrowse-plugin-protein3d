@@ -377,9 +377,13 @@ ordinal for names, so `scale` can be left out.
   takes the interval above. `names` names the intervals, and `legend.descending`
   lists the highest first.
 - **`ordinal`**: `domain` lists the names to key, in order, and `range` gives
-  each a color. A name `domain` leaves out is dealt the next color of the row
-  palette, first seen first, or the `unknown` color when one is written, in one
-  shared "Other" row of the key.
+  each a color. A name `domain` leaves out takes the color a genome track's
+  color channel gives it: a slot of the host's wide palette derived from the
+  name itself, a number `1`, `2`, `3` walking the palette in order, and another
+  where a name shown with it holds that color or one close to it. So a chain or
+  a feature type reads the same color in 3D as on a track. The `unknown` color,
+  when one is written, paints them all instead, in one shared "Other" row of the
+  key.
 - **`invalid`** is the color of a residue with no value, on every scale type.
 
 `scheme` names a ramp (`viridis`, `magma`, `inferno`, `cividis`, `juicebox`,
@@ -393,12 +397,12 @@ residue names in Okabe-Ito's colors, and `plddt` under `reds` its four intervals
 in four samples of the ramp.
 
 - On an ordinal scale a categorical scheme gives the `domain` its colors in
-  order, and deals every other name, first seen first, the scheme's colors left
-  and then their re-lit laps, so no name leaves the scheme; `reverse` turns it
-  round. List the names in `domain` to pin each one's color.
+  order, and deals every other name the scheme's colors left and then their
+  re-lit laps, by the same rule, so no name leaves the scheme; `reverse` turns
+  it round. List the names in `domain` to pin each one's color.
 - A ramp on an ordinal scale is sampled once per `domain` value, the field's own
   domain where none is written (`structure`'s structures, `residueName`'s
-  residues). With no domain at all it paints the row palette, and the banner
+  residues). With no domain at all it paints the wide palette, and the banner
   says so.
 - A categorical scheme on a ramp or threshold scale paints the default ramp, and
   the banner says so.
