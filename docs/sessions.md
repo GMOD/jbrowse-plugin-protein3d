@@ -438,8 +438,8 @@ view.applyFigure({
       color numbers it;
     - `position`, the 1-based position on the transcript's protein a `values`
       lookup keys its rows on, for the residues the alignment to the transcript
-      places: `{ "field": "position", "range": [100, 300] }` draws a domain by
-      the transcript's numbering whatever the structure's author numbers are;
+      places: `{ "field": "position", "gte": 100, "lte": 300 }` draws a domain
+      by the transcript's numbering whatever the structure's author numbers are;
     - any column a `lookup` step in the view's `transform` makes, such as
       `{ "field": "af", "gte": 0.01 }`, and `alphaMissense`,
       `clinvarPathogenicCount`, `alignmentDomain` or `alignmentSite`, whose
