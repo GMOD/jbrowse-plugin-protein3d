@@ -154,7 +154,7 @@ pairwiseAlignment: types.frozen<MaybePairwiseAlignment>()
 
 Drawn in the 3D canvas, as `surface.show` is; `false` leaves it out, and
 mapping, superposition and the header row carry on, so showing it again needs no
-reload. A 2.x `hidden: true` lifts to `show: false`.
+reload.
 
 ```ts
 show: types.optional(types.boolean, true)

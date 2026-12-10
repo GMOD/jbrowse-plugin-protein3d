@@ -18,10 +18,6 @@ comment. A type name refers to a section under Types.
 Every member of ProteinView.md applies too; the members below replace the ones
 of the same name there.
 
-- `structures` (required):
-  `ProteinStructureSpec[] | ({url, data, fileName, uniprotId, alphaFoldComplexId, pdbId, connectedViewId, feature, userProvidedTranscriptSequence, initialSelection, initialResidues, initialTranscriptResidues, pairwiseAlignment, alignmentImported, mappedEntityId, show, assembly, chains, filter, hidden})[]`
-  — the structures the view shows, each with the transcript feature it connects
-  to and their pairwise alignment
 - `surface`: `ProteinSurfaceInput | ProteinSurface` — a translucent molecular
   surface over each structure's polymer (see ProteinSurface), colored as the
   cartoon is; absent draws none
@@ -76,32 +72,6 @@ A mark type as written: the type, or the host's mark definition `{ type }`,
 whose bare string is the shorthand.
 
 `"text" | {type}`
-
-### ProteinStructureSpec
-
-One structure in a ProteinView, described declaratively. Every field maps
-directly onto a Structure model property, so a spec is exactly the snapshot MST
-hydrates — no imperative post-creation setup.
-
-- `url`: `string`
-- `data`: `string`
-- `fileName`: `string`
-- `uniprotId`: `string`
-- `alphaFoldComplexId`: `string`
-- `pdbId`: `string`
-- `connectedViewId`: `string`
-- `feature`: `SimpleFeatureSerialized`
-- `userProvidedTranscriptSequence`: `string`
-- `initialSelection`: `ResidueRanges`
-- `initialResidues`: `ResidueRanges`
-- `initialTranscriptResidues`: `ResidueRanges`
-- `pairwiseAlignment`: `PairwiseAlignment`
-- `alignmentImported`: `boolean`
-- `mappedEntityId`: `string`
-- `show`: `boolean`
-- `assembly`: `string`
-- `chains`: `string[]`
-- `filter`: `StructureFilter`
 
 ### ProteinSurfaceInput
 

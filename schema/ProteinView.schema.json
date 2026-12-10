@@ -24,73 +24,7 @@
       "description": "the structures the view shows, each with the transcript feature it\nconnects to and their pairwise alignment",
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "url": {
-            "type": "string"
-          },
-          "data": {
-            "type": "string"
-          },
-          "fileName": {
-            "type": "string"
-          },
-          "uniprotId": {
-            "type": "string"
-          },
-          "alphaFoldComplexId": {
-            "type": "string"
-          },
-          "pdbId": {
-            "type": "string"
-          },
-          "connectedViewId": {
-            "type": "string"
-          },
-          "feature": {
-            "$ref": "#/$defs/SimpleFeatureSerialized"
-          },
-          "userProvidedTranscriptSequence": {
-            "type": "string"
-          },
-          "initialSelection": {
-            "title": "ResidueRanges"
-          },
-          "initialResidues": {
-            "title": "ResidueRanges"
-          },
-          "initialTranscriptResidues": {
-            "title": "ResidueRanges"
-          },
-          "pairwiseAlignment": {
-            "title": "PairwiseAlignment"
-          },
-          "alignmentImported": {
-            "type": "boolean"
-          },
-          "mappedEntityId": {
-            "type": "string"
-          },
-          "show": {
-            "type": "boolean"
-          },
-          "assembly": {
-            "type": "string"
-          },
-          "chains": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "filter": {
-            "$ref": "#/$defs/StructureFilter"
-          },
-          "hidden": {
-            "deprecated": true
-          }
-        },
-        "additionalProperties": false
+        "$ref": "#/$defs/ProteinStructureSpec"
       }
     },
     "showControls": {
@@ -659,6 +593,73 @@
         }
       },
       "required": ["type", "from", "ops"],
+      "additionalProperties": false
+    },
+    "ProteinStructureSpec": {
+      "description": "One structure in a ProteinView, described declaratively. Every field maps\ndirectly onto a Structure model property, so a spec is exactly the snapshot\nMST hydrates — no imperative post-creation setup.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "uniprotId": {
+          "type": "string"
+        },
+        "alphaFoldComplexId": {
+          "type": "string"
+        },
+        "pdbId": {
+          "type": "string"
+        },
+        "connectedViewId": {
+          "type": "string"
+        },
+        "feature": {
+          "$ref": "#/$defs/SimpleFeatureSerialized"
+        },
+        "userProvidedTranscriptSequence": {
+          "type": "string"
+        },
+        "initialSelection": {
+          "title": "ResidueRanges"
+        },
+        "initialResidues": {
+          "title": "ResidueRanges"
+        },
+        "initialTranscriptResidues": {
+          "title": "ResidueRanges"
+        },
+        "pairwiseAlignment": {
+          "title": "PairwiseAlignment"
+        },
+        "alignmentImported": {
+          "type": "boolean"
+        },
+        "mappedEntityId": {
+          "type": "string"
+        },
+        "show": {
+          "type": "boolean"
+        },
+        "assembly": {
+          "type": "string"
+        },
+        "chains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filter": {
+          "$ref": "#/$defs/StructureFilter"
+        }
+      },
       "additionalProperties": false
     },
     "ProteinSurface": {

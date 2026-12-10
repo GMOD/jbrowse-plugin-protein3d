@@ -21,10 +21,8 @@ comment. A type name refers to a section under Types.
 - `minimized`: `boolean` — collapse the view to its header bar and keep it in
   the session
 - `id`: `string` — id of the view, generated when a snapshot leaves it out
-- `structures`:
-  `({url, data, fileName, uniprotId, alphaFoldComplexId, pdbId, connectedViewId, feature, userProvidedTranscriptSequence, initialSelection, initialResidues, initialTranscriptResidues, pairwiseAlignment, alignmentImported, mappedEntityId, show, assembly, chains, filter, hidden})[]`
-  — the structures the view shows, each with the transcript feature it connects
-  to and their pairwise alignment
+- `structures`: `ProteinStructureSpec[]` — the structures the view shows, each
+  with the transcript feature it connects to and their pairwise alignment
 - `showControls`: `boolean`, default `false` — show Mol*'s own controls in the
   3D view
 - `height`: `number`, default `650` — height of the view, px
@@ -239,6 +237,32 @@ view changes rather than fetched once.
 - `type` (required): `"lookup"`
 - `from` (required): `{source, filter}`
 - `ops` (required): `MsaAggregate[]`
+
+### ProteinStructureSpec
+
+One structure in a ProteinView, described declaratively. Every field maps
+directly onto a Structure model property, so a spec is exactly the snapshot MST
+hydrates — no imperative post-creation setup.
+
+- `url`: `string`
+- `data`: `string`
+- `fileName`: `string`
+- `uniprotId`: `string`
+- `alphaFoldComplexId`: `string`
+- `pdbId`: `string`
+- `connectedViewId`: `string`
+- `feature`: `SimpleFeatureSerialized`
+- `userProvidedTranscriptSequence`: `string`
+- `initialSelection`: `ResidueRanges`
+- `initialResidues`: `ResidueRanges`
+- `initialTranscriptResidues`: `ResidueRanges`
+- `pairwiseAlignment`: `PairwiseAlignment`
+- `alignmentImported`: `boolean`
+- `mappedEntityId`: `string`
+- `show`: `boolean`
+- `assembly`: `string`
+- `chains`: `string[]`
+- `filter`: `StructureFilter`
 
 ### ProteinSurface
 

@@ -32,7 +32,7 @@ test('a structure keeps every field it carries, with its url resolved', () => {
       { pdbId: '1TUP' },
       {
         pdbId: '1YCR',
-        hidden: true,
+        show: false,
         mappedEntityId: '2',
         pairwiseAlignment: alignment,
         alignmentImported: false,
@@ -88,7 +88,6 @@ test('a value the structure model would throw on is dropped by name', () => {
       {
         pdbId: '1YCR',
         show: 'no',
-        hidden: 'yes',
         mappedEntityId: 2,
         pairwiseAlignment: { alns: [{ id: 'transcript', seq: 'MEE' }] },
       },
@@ -104,7 +103,6 @@ test('a value the structure model would throw on is dropped by name', () => {
     '`structures[1].mappedEntityId` is not a string and was ignored',
     '`structures[1].pairwiseAlignment` is not { consensus, alns: [{ id, seq }, { id, seq }] } and was ignored',
     '`structures[1].show` is not true or false and was ignored',
-    '`structures[1].hidden` is not true or false and was ignored',
   ])
 })
 
@@ -165,7 +163,7 @@ test('a structure key beside structures is reported, a shared default is not', (
   const { requested, warnings } = accepted({
     structures: [{ uniprotId: 'P04637' }],
     pdbId: '1TUP',
-    hidden: true,
+    show: false,
     initialResidues: { start: 248, end: 248 },
     feature: { uniqueId: 't1' },
     userProvidedTranscriptSequence: 'MEE',
@@ -177,7 +175,7 @@ test('a structure key beside structures is reported, a shared default is not', (
   expect(warnings).toEqual([
     '`pdbId` beside `structures` names no structure; add it as an entry of `structures`',
     '`initialResidues` beside `structures` applies to no structure; put it on the one it selects in',
-    '`hidden` beside `structures` applies to no structure; put it on the one it describes',
+    '`show` beside `structures` applies to no structure; put it on the one it describes',
   ])
 })
 
@@ -210,7 +208,7 @@ test('an unknown key of a structure is reported and dropped', () => {
     'structures[1] ignored unknown key(s): hiden, colour',
   ])
   expect(Object.keys(requested[1] ?? {}).sort()).toEqual(
-    STRUCTURE_KEYS.filter(key => key !== 'hidden').sort(),
+    [...STRUCTURE_KEYS].sort(),
   )
 })
 

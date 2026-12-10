@@ -91,31 +91,21 @@ test('removing a structure leaves the others as they were', () => {
   expect(view.superposedCount).toBe(0)
 })
 
-test('a 2.x hidden structure loads and adds as show: false, and a snapshot writes show only when it is false', () => {
+test('a structure loads and adds with show, and a snapshot writes show only when it is false', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
-    structures: [{ url: 'a.cif', hidden: true }, { url: 'b.cif' }],
+    structures: [{ url: 'a.cif', show: false }, { url: 'b.cif' }],
   })
-  // @ts-expect-error the 2.x spelling, which the type no longer has
-  view.addStructure({ url: 'c.cif', hidden: true })
-  // @ts-expect-error the 2.x spelling, which the type no longer has
-  view.addStructure({ url: 'd.cif', show: false, hidden: false })
-  expect(view.structures.map(s => s.show)).toEqual([false, true, false, false])
+  view.addStructure({ url: 'c.cif', show: false })
+  expect(view.structures.map(s => s.show)).toEqual([false, true, false])
   const snapshot = getSnapshot(view)
   expect(snapshot.structures.map(s => Object.hasOwn(s, 'show'))).toEqual([
     true,
     false,
     true,
-    true,
   ])
-  expect(snapshot.structures.some(s => Object.hasOwn(s, 'hidden'))).toBe(false)
   expect(getSnapshot(ProteinView.create(snapshot))).toEqual(snapshot)
-  expect(view.report.structures.map(s => s.show)).toEqual([
-    false,
-    true,
-    false,
-    false,
-  ])
+  expect(view.report.structures.map(s => s.show)).toEqual([false, true, false])
 })
 
 // The removal settles after the action has returned, so reporting its failure

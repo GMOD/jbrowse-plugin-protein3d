@@ -27,8 +27,7 @@ import type { ResidueRange, ResidueRanges } from 'p2s_mapper'
 
 export type LaunchStructure = ProteinStructureSpec
 
-// `hidden` is the 2.x spelling of `show: false`, which the launch lifts
-type StructureKey = keyof ProteinStructureSpec | 'hidden'
+type StructureKey = keyof ProteinStructureSpec
 
 /**
  * What a structure key means written on the launch itself. A `launchWide` key
@@ -52,7 +51,6 @@ const STRUCTURE_KEY_ROLES = {
   pairwiseAlignment: 'setting',
   alignmentImported: 'setting',
   show: 'setting',
-  hidden: 'setting',
   assembly: 'setting',
   chains: 'setting',
   filter: 'setting',
@@ -395,10 +393,6 @@ function readViewSettings(
   } satisfies Record<keyof LaunchViewSettings, unknown>
 }
 
-function shownFrom(show: boolean | undefined, hidden: boolean | undefined) {
-  return show ?? (hidden === true ? false : undefined)
-}
-
 function readStructure(
   fields: ReadonlyMap<string, unknown>,
   at: (key: StructureKey) => string,
@@ -431,10 +425,7 @@ function readStructure(
       '{ consensus, alns: [{ id, seq }, { id, seq }] }',
     ),
     alignmentImported: read('alignmentImported', isBoolean, 'true or false'),
-    show: shownFrom(
-      read('show', isBoolean, 'true or false'),
-      read('hidden', isBoolean, 'true or false'),
-    ),
+    show: read('show', isBoolean, 'true or false'),
     assembly: read('assembly', isString, 'a string'),
     chains: read('chains', isStringArray, 'a list of chain ids'),
     filter: read(
