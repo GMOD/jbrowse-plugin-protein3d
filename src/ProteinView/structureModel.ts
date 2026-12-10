@@ -2442,6 +2442,14 @@ const Structure = types
     },
   }))
 
+interface RetiredStructureKeys {
+  /**
+   * @deprecated A 2.x `hidden: true`: the view reads it as `show: false` on
+   * load. Write `show`.
+   */
+  hidden?: unknown
+}
+
 // Shorthand: a `{ pdbId }` snapshot resolves to a concrete `url` at
 // hydration, so a hand-authored snapshot loads without the caller knowing
 // RCSB's URL format. A `{ uniprotId }` keeps the accession instead and the
@@ -2469,7 +2477,7 @@ const StructureFromSpec = types.snapshotProcessor(Structure, {
   preProcessor({
     hidden,
     ...spec
-  }: ProteinStructureSpec & { hidden?: unknown }) {
+  }: ProteinStructureSpec & RetiredStructureKeys) {
     const { pdbId, uniprotId, show, ...rest } = liftChains(spec)
     const url = resolveStructureUrl({ ...rest, uniprotId, pdbId })
     return {

@@ -86,7 +86,9 @@
           "filter": {
             "$ref": "#/$defs/StructureFilter"
           },
-          "hidden": {}
+          "hidden": {
+            "deprecated": true
+          }
         },
         "additionalProperties": false
       }
