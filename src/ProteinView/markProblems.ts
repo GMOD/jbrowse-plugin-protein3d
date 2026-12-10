@@ -1,7 +1,7 @@
 import { liftedLegend } from './color/liftColor'
 import { isProteinField } from './color/presets'
 import { settingRefusals } from './color/setting'
-import { equalAndOneOfLines, liftedPredicates } from './fieldPredicates'
+import { equalAndOneOfLines } from './fieldPredicates'
 import {
   MAX_THICKNESS,
   encodedColor,
@@ -706,18 +706,10 @@ function withLiftedLegend(mark: unknown) {
     : mark
 }
 
-function withLiftedFilter(mark: unknown) {
-  return isRecord(mark) && mark.filter !== undefined
-    ? { ...mark, filter: liftedPredicates(mark.filter) }
-    : mark
-}
-
 function migratedMarks(list: unknown) {
   const migrated = migratedList(list)
   return Array.isArray(migrated)
-    ? migrated.map(mark =>
-        withLiftedFilter(withLiftedLegend(namedLegend(singularMark(mark)))),
-      )
+    ? migrated.map(mark => withLiftedLegend(namedLegend(singularMark(mark))))
     : migrated
 }
 

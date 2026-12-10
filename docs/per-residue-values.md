@@ -198,11 +198,11 @@ track...** in the header's palette menu writes the same two members.
   predicates, over feature fields named as `field` names them:
   `{ "field": "FILTER", "equal": "PASS" }`,
   `{ "field": "INFO.AF", "gte": 0.01 }`. A predicate takes `equal`, `oneOf`,
-  `noneOf`, `lt`, `lte`, `gt`, `gte` or `valid`, the host's operators; a 3.x
-  `range: [low, high]` reads as `gte` and `lte`. A list field passes `equal` and
-  `oneOf` when any entry does; the bounds test the number a `field` would read,
-  a list's highest. A feature without the field passes nothing but
-  `"valid": false`, which keeps exactly those; `"valid": true` keeps the rest.
+  `noneOf`, `lt`, `lte`, `gt`, `gte` or `valid`, the host's operators. A list
+  field passes `equal` and `oneOf` when any entry does; the bounds test the
+  number a `field` would read, a list's highest. A feature without the field
+  passes nothing but `"valid": false`, which keeps exactly those;
+  `"valid": true` keeps the rest.
 - A track that leaves the structure grey says so beside the structure's label:
   no features under the transcript's coding bases at all (which a count would
   otherwise paint as all zeros, though a VCF missing the chromosome looks the

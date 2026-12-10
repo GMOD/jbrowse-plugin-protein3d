@@ -1,5 +1,4 @@
 import { isRecord } from '../../LaunchProteinView/utils/isRecord'
-import { liftedPredicates } from '../fieldPredicates'
 import { numberOf } from './paint'
 import {
   DEFAULT_COLOR_SETTING,
@@ -249,30 +248,6 @@ function withLiftedLegend(settings: {
     : settings
 }
 
-function withLiftedFilter(step: unknown) {
-  const filter =
-    isRecord(step) && isRecord(step.from) ? step.from.filter : undefined
-  const lifted = liftedPredicates(filter)
-  return isRecord(step) && isRecord(step.from) && lifted !== filter
-    ? { ...step, from: { ...step.from, filter: lifted } }
-    : step
-}
-
-/** Each lookup step's 3.x `range` predicates as `gte` and `lte`. */
-function withLiftedFilters(settings: {
-  encoding?: unknown
-  transform?: unknown
-}) {
-  const { transform } = settings
-  const lifted = Array.isArray(transform)
-    ? transform.map(withLiftedFilter)
-    : undefined
-  return Array.isArray(transform) &&
-    lifted?.some((step, i) => step !== transform[i])
-    ? { ...settings, transform: lifted }
-    : settings
-}
-
 /** The columns of the steps the lift did not write, those of no `msa` source */
 export function writtenColumns(transform: unknown) {
   return columnNamesOf(
@@ -318,7 +293,7 @@ function alignmentSiteMarks({
  * caller to add.
  */
 export function liftColor(input: unknown, read: readonly unknown[] = []) {
-  const settings = withLiftedFilters(withLiftedLegend(settingsOf(input)))
+  const settings = withLiftedLegend(settingsOf(input))
   const marks = alignmentSiteMarks(settings)
   return {
     ...withSourceSteps(settings, [...read, ...fieldsRead({ marks })]),

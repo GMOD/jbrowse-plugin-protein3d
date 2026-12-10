@@ -462,8 +462,7 @@ view.applyFigure({
   - Operators, the host's field predicate: `equal`, `lt`, `lte`, `gt`, `gte`,
     `oneOf`, `noneOf` (every value it does not list, a missing one included),
     and `valid`: `false` draws the residues the field describes but gives no
-    value, `true` those it gives one. A 3.x `range: [low, high]` reads as `gte`
-    low and `lte` high on every input. A field of names (`chain`, `residueName`,
+    value, `true` those it gives one. A field of names (`chain`, `residueName`,
     `secondaryStructure`, `moleculeType`, `mappedChain`) takes `equal`, `oneOf`
     and `noneOf` alone. `valid` is refused where it would not ask what it seems
     to: on `residue`, `chain`, `residueName`, `secondaryStructure`,
@@ -484,8 +483,7 @@ view.applyFigure({
     banner notice. Predicates on one field that together pass no value, such as
     `chains: ["A"]` beside `{ field: "chain", oneOf: ["B"] }` or `residue` `lt`
     10 beside `gt` 20, are refused the same way and drawn as written, with a
-    banner notice, in a saved session. A 3.x `range` beside a `gte` or `lte`
-    reads as the stricter bound of each pair.
+    banner notice, in a saved session.
   - The residues it leaves out are not drawn at all: a session highlight on one
     draws nothing rather than spheres in empty space. They stay loaded, mapped
     and selectable, so the alignment panel, the genome mapping and `marks` read
