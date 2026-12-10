@@ -120,6 +120,13 @@
         }
       ]
     },
+    "loadNotices": {
+      "description": "what a saved session lost on load, one line each for the banner;\nnever saved",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "silhouettes": {
       "description": "silhouettes around every object, a part (see FigurePart,\napplyFigureStyle)",
       "anyOf": [

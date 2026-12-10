@@ -50,6 +50,8 @@ comment. A type name refers to a section under Types.
 - `marks`: `ResidueMark[]` — sites, or the residues a filter passes, drawn on
   their own as spheres, sticks, a cartoon or text (see ResidueMark): a partner's
   residue, a ligand, a pocket, a partner protein, every pathogenic residue
+- `loadNotices`: `string[]` — what a saved session lost on load, one line each
+  for the banner; never saved
 - `silhouettes`: `FigurePart` — silhouettes around every object, a part (see
   FigurePart, applyFigureStyle)
 - `occlusion`: `FigurePart` — ambient occlusion, darkening crevices and folds, a

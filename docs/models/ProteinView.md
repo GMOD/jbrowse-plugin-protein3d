@@ -107,6 +107,14 @@ id of the view, generated when a snapshot leaves it out
 id: ElementId
 ```
 
+#### property: loadNotices
+
+what a saved session lost on load, one line each for the banner; never saved
+
+```ts
+loadNotices: types.frozen<readonly string[]>([])
+```
+
 #### property: marks
 
 sites, or the residues a filter passes, drawn on their own as spheres, sticks, a

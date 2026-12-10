@@ -10,6 +10,7 @@ import {
   DEFAULT_ALIGNMENT_ALGORITHM,
 } from 'p2s_mapper'
 
+import { isRecord } from '../LaunchProteinView/utils/isRecord'
 import { alignmentScaleOf } from './alignmentDomains'
 import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
 import {
@@ -92,6 +93,7 @@ import { drawOnlyTableResidues } from './structurePipeline'
 import { makeStructureSuperposer } from './structureSuperposer'
 import { setStructuresHidden } from './structureVisibility'
 import { syncSurfaces } from './surface'
+import { upgradeSnapshot } from './upgradeSnapshot'
 import { errorMessage } from './util'
 import { attachViewInteractions } from './viewInteractions'
 
@@ -111,6 +113,68 @@ import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 import type { AlignmentAlgorithm } from 'p2s_mapper'
 
 const MIN_HEIGHT = 100
+
+function isStructureList(x: unknown): x is ProteinStructureSpec[] {
+  return Array.isArray(x) && x.every(isRecord)
+}
+
+// a saved view's color, filters and figure, checked as a launch's are
+function checkedStoredView(snapshot: Record<string, unknown>) {
+  const { encoding, transform, ...rest } = snapshot
+  const {
+    marks: colorMarks,
+    written: { columns, valued },
+    ...setting
+  } = storedColorSetting({ encoding, transform }, fieldsRead(rest))
+  const structures = checkedStructureFilters(
+    isStructureList(rest.structures) ? rest.structures : undefined,
+    columns,
+    valued,
+  )
+  const marks = Array.isArray(rest.marks)
+    ? withColorMarks(rest.marks, colorMarks)
+    : (colorMarks ?? rest.marks)
+  return {
+    ...checkedStoredFigure({ ...rest, marks, structures }, structures, {
+      columns,
+      valued,
+    }),
+    ...setting,
+  }
+}
+
+function storedView(snapshot: Record<string, unknown>) {
+  try {
+    return { view: checkedStoredView(snapshot), problem: undefined }
+  } catch (e) {
+    return { view: bareView(snapshot), problem: errorMessage(e) }
+  }
+}
+
+// a saved view whose color, filters or figure do not read, without them
+function bareView({
+  encoding: _encoding,
+  transform: _transform,
+  marks: _marks,
+  distances: _distances,
+  camera: _camera,
+  surface: _surface,
+  silhouettes: _silhouettes,
+  occlusion: _occlusion,
+  structures,
+  ...rest
+}: Record<string, unknown>) {
+  return {
+    ...rest,
+    ...(isStructureList(structures)
+      ? {
+          structures: structures.map(
+            ({ filter: _filter, chains: _chains, ...structure }) => structure,
+          ),
+        }
+      : {}),
+  }
+}
 
 // the entries a removal leaves, addressing the same structures in the shorter
 // list; an entry with no `structure` addresses the first
@@ -327,6 +391,12 @@ function stateModelFactory() {
         marks: types.frozen<ResidueMark[] | undefined>(),
         /**
          * #property
+         * what a saved session lost on load, one line each for the banner;
+         * never saved
+         */
+        loadNotices: types.frozen<readonly string[]>([]),
+        /**
+         * #property
          * silhouettes around every object, a part (see FigurePart,
          * applyFigureStyle)
          */
@@ -387,45 +457,30 @@ function stateModelFactory() {
       }),
     )
     .preProcessSnapshot(
-      ({
-        encoding,
-        transform,
-        ...snapshot
-      }: PersistedSettings & {
-        displayName?: string
-        structures?: ProteinStructureSpec[]
-        encoding?: unknown
-        transform?: unknown
-      } & Record<string, unknown>) => {
-        const {
-          marks: colorMarks,
-          written: { columns, valued },
-          ...setting
-        } = storedColorSetting({ encoding, transform }, fieldsRead(snapshot))
-        const structures = checkedStructureFilters(
-          snapshot.structures,
-          columns,
-          valued,
+      (
+        written: PersistedSettings & {
+          displayName?: string
+          structures?: ProteinStructureSpec[]
+        } & Record<string, unknown>,
+      ) => {
+        const { snapshot, notices } = upgradeSnapshot(
+          withStoredSettings(written, readStoredSettings()),
         )
-        const marks = Array.isArray(snapshot.marks)
-          ? withColorMarks(snapshot.marks, colorMarks)
-          : (colorMarks ?? snapshot.marks)
-        return withStoredSettings(
-          {
-            ...checkedStoredFigure(
-              { ...snapshot, marks, structures },
-              structures,
-              { columns, valued },
-            ),
-            displayName:
-              snapshot.displayName ??
-              defaultDisplayName(snapshot.structures ?? []),
-            ...setting,
-          },
-          readStoredSettings(),
-        )
+        const { view, problem } = storedView(snapshot)
+        return {
+          ...view,
+          displayName:
+            written.displayName ?? defaultDisplayName(written.structures ?? []),
+          loadNotices: problem
+            ? [
+                ...notices,
+                `The saved view's color, filters and figure could not be read, so it opens without them: ${problem}`,
+              ]
+            : notices,
+        }
       },
     )
+    .postProcessSnapshot(({ loadNotices: _notices, ...snapshot }) => snapshot)
     .volatile(() => ({
       /**
        * #volatile
@@ -1309,6 +1364,7 @@ function stateModelFactory() {
           ...self.notices,
           ...[
             ...colorNotices(self.colorSetting, self.colorPresets),
+            ...self.loadNotices,
             ...thicknessNotices(self.marks, self.distances),
             ...pairNotices({
               structures: self.structures,

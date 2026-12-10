@@ -109,6 +109,17 @@ or a `pdbId` (an RCSB mmCIF):
 - [Genome to structure alignment](how-it-works.md#genome-to-structure-why-the-plugin-aligns-on-the-fly)
   has the measurements behind the rule.
 
+### Sessions from older releases
+
+- A saved session written by an older release opens in the current spelling: the
+  view rewrites what it wrote then (`src/ProteinView/upgradeSnapshot.ts`) before
+  it reads anything, and saves the current spelling back. A 1.36 flat `color` is
+  the exception: the view opens uncolored and says so above itself.
+- A saved view whose color, filters or figure still do not read opens without
+  them, with the reason above the view, and the rest of the session opens as
+  saved. A launch, `addStructure` and `applyFigure` take the current spelling
+  alone and refuse anything else with the reason.
+
 ### Stored preferences
 
 - The view keeps six preferences in localStorage: `showAlignment`,

@@ -42,12 +42,24 @@ vi.mock('@jbrowse/core/util', async importActual => {
 
 const ProteinView = stateModelFactory()
 
+// a saved view that does not read opens bare, its reason the load notice
+function loaded(snapshot: Parameters<typeof ProteinView.create>[0]) {
+  const view = ProteinView.create(snapshot)
+  const problem = view.loadNotices.find(line =>
+    line.startsWith("The saved view's"),
+  )
+  if (problem) {
+    throw new Error(problem)
+  }
+  return view
+}
+
 // One cast, where a stand-in stands in for the whole Mol* plugin: the view only
 // hands it to removeMolstarStructure, which is mocked.
 const plugin = {} as unknown as PluginContext
 
 function makeView(settings: PersistedSettings = {}) {
-  return ProteinView.create({
+  return loaded({
     type: 'ProteinView',
     structures: [
       { url: 'a.cif', userProvidedTranscriptSequence: 'MEEPQ' },
@@ -95,7 +107,7 @@ test('removing a structure leaves the others as they were', () => {
 })
 
 test('a structure loads and adds with show, and a snapshot writes show only when it is false', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', show: false }, { url: 'b.cif' }],
   })
@@ -107,7 +119,7 @@ test('a structure loads and adds with show, and a snapshot writes show only when
     false,
     true,
   ])
-  expect(getSnapshot(ProteinView.create(snapshot))).toEqual(snapshot)
+  expect(getSnapshot(loaded(snapshot))).toEqual(snapshot)
   expect(view.report.structures.map(s => s.show)).toEqual([false, true, false])
 })
 
@@ -268,7 +280,7 @@ test('a view-menu action is disabled until there is something for it to do', () 
 })
 
 test('importing an alignment needs a structure with a transcript', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
   })
@@ -278,7 +290,7 @@ test('importing an alignment needs a structure with a transcript', () => {
 // the only structure carries the transcript and genome link an added one copies
 // from it, and the view's own close button already takes the whole view away
 test('a view of one structure offers no Remove structure', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
   })
@@ -354,7 +366,7 @@ test('a failed structure reports on its own line and stops being pending', () =>
 // console gate fails on.
 test('two structures loading the same file get one overlay line each', () => {
   const entry: ProteinStructureSpec = { pdbId: '1TUP' }
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [entry, entry],
   })
@@ -402,13 +414,13 @@ test('a click on an alignment gap puts every structure down', () => {
 })
 
 test('one alignment panel is open: the seeded structure, else the first', () => {
-  const plain = ProteinView.create({
+  const plain = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }, { url: 'b.cif' }, { url: 'c.cif' }],
   })
   expect(plain.alignmentStructure?.url).toBe('a.cif')
 
-  const seeded = ProteinView.create({
+  const seeded = loaded({
     type: 'ProteinView',
     structures: [
       { url: 'a.cif' },
@@ -422,7 +434,7 @@ test('one alignment panel is open: the seeded structure, else the first', () => 
 })
 
 test('removing a structure keeps the open panel on the structure it was on', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }, { url: 'b.cif' }, { url: 'c.cif' }],
   })
@@ -437,7 +449,7 @@ test('removing a structure keeps the open panel on the structure it was on', () 
 // 1TUP and 2OCJ have the same chain names, so a distance moved onto the other
 // crystal would draw there without a complaint
 test("removing a structure drops its marks and distances and keeps the others' on theirs", () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }, { url: 'b.cif' }, { url: 'c.cif' }],
     marks: [{ site: 'A:1' }, { site: 'A:2', structure: 2 }],
@@ -498,7 +510,7 @@ test('the compact toggle reads the lane height, not the flag under it', () => {
   expect(dragged.structures[0]!.trackHeight).toBe(COMPACT_TRACK_HEIGHT)
   expect(writes).toEqual([JSON.stringify({ compactTracks: true })])
 
-  const declared = ProteinView.create({
+  const declared = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', userProvidedTranscriptSequence: 'MEEPQ' }],
     trackHeight: 5,
@@ -550,7 +562,7 @@ const PROTEIN = {
 // panel, so the toggles for it changed nothing on screen. One still loading
 // may yet have one.
 test('the panel toggles are disabled, with why, once no structure has a transcript or a protein chain', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
   })
@@ -582,7 +594,7 @@ test('the panel toggles are disabled, with why, once no structure has a transcri
 })
 
 test('a failed structure with no transcript leaves no panel to draw', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
   })
@@ -595,7 +607,7 @@ test('a failed structure with no transcript leaves no panel to draw', () => {
 // The panel opens on the first structure, but the second's header row offers
 // its own once the panel is shown, which a disabled toggle prevented.
 test('a panel toggle stays enabled while any structure has a transcript', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     showAlignment: false,
     structures: [
@@ -637,14 +649,14 @@ test('every row offers the chain picker while the alignment panel is hidden', ()
     { url: 'b.cif', userProvidedTranscriptSequence: 'MEEPQ' },
     { url: 'c.cif' },
   ]
-  const shown = ProteinView.create({ type: 'ProteinView', structures })
+  const shown = loaded({ type: 'ProteinView', structures })
   expect(shown.structures.map(s => shown.offersChainPicker(s))).toEqual([
     true,
     false,
     true,
   ])
 
-  const hidden = ProteinView.create({
+  const hidden = loaded({
     type: 'ProteinView',
     structures,
     showAlignment: false,
@@ -665,8 +677,60 @@ test('the canvas height has a floor', () => {
 })
 
 // Sessions and urls written before `color` carry a `colorScheme` name
-test('a session coloring by a field that names a source loads its lookup, and a filter may test the column', () => {
+test('a session saved by an older release loads in the current spelling and saves that way', () => {
+  const view = loaded({
+    type: 'ProteinView',
+    structures: [
+      {
+        url: 'a.cif',
+        hidden: true,
+        // @ts-expect-error the 3.x range, which the type no longer has
+        filter: [{ field: 'residue', range: [1, 9] }],
+      },
+    ],
+    colorScheme: 'chain-id',
+    // @ts-expect-error the 1.24 style and string color
+    marks: [{ site: 'A:1', style: 'stick', color: '#d1007a' }],
+    // @ts-expect-error the 1.x opacity
+    surface: { opacity: 0.5 },
+  })
+  expect(view.loadNotices).toEqual([])
+  const snapshot = getSnapshot(view)
+  expect(snapshot).toMatchObject({
+    structures: [
+      {
+        url: 'a.cif',
+        show: false,
+        filter: [{ field: 'residue', gte: 1, lte: 9 }],
+      },
+    ],
+    encoding: { color: { field: 'chain' } },
+    marks: [
+      { site: 'A:1', mark: 'stick', encoding: { color: { value: '#d1007a' } } },
+    ],
+    surface: { encoding: { opacity: { value: 0.5 } } },
+  })
+  expect(Object.hasOwn(snapshot, 'loadNotices')).toBe(false)
+  expect(getSnapshot(loaded(snapshot))).toEqual(snapshot)
+})
+
+test('a saved view that does not read opens without its color, filters and figure, and says why', () => {
   const view = ProteinView.create({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif', filter: [{ field: 'residue', lte: 9 }] }],
+    encoding: { color: { field: 'plddt', scale: { type: 'nonsense' } } },
+    marks: [{ site: 'A:1', mark: 'sphere' }],
+  })
+  expect(view.colorSetting).toEqual({ encoding: {}, transform: [] })
+  expect(view.marks).toBeUndefined()
+  expect(view.structures[0]?.filter).toBeUndefined()
+  expect(view.shownNotices).toEqual([
+    "The saved view's color, filters and figure could not be read, so it opens without them: encoding.color.scale.type is one of ordinal, linear, log, symlog, threshold",
+  ])
+})
+
+test('a session coloring by a field that names a source loads its lookup, and a filter may test the column', () => {
+  const view = loaded({
     type: 'ProteinView',
     structures: [
       {
@@ -685,7 +749,7 @@ test('a session coloring by a field that names a source loads its lookup, and a 
     paint: { type: 'threshold', names: ['0', '1', '2', '3', '4 or more'] },
   })
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures: [
         { url: 'a.cif', filter: [{ field: 'alphaMissense', valid: true }] },
@@ -717,7 +781,7 @@ test('the palette menu writes a source field by name, and it lifts as a saved on
 })
 
 test('the hydrophobicity row follows a range the view color sets', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: {
@@ -762,7 +826,7 @@ test('a 2.x session writing equal beside oneOf opens and notes the pair, which a
       ops: [{ op: 'count' as const, as: 'n' }],
     },
   ]
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', filter: chainPair }],
     marks: [{ filter: [{ field: 'residue', equal: 12, oneOf: [12] }] }],
@@ -808,7 +872,7 @@ test('a 2.x session writing equal beside oneOf opens and notes the pair, which a
 
 test('the genome-track dialog keeps a held equal beside oneOf, for either stat and whatever its key order', () => {
   const filter = [{ field: 'FILTER', equal: 'PASS', oneOf: ['PASS'] }]
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: { color: { field: 'count' } },
@@ -866,7 +930,7 @@ test('the genome-track dialog keeps a held equal beside oneOf, for either stat a
 })
 
 test('a 2.x structure’s chains load as the chain predicate in front of its filter, and the view stores no chains', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [
       { url: 'a.cif', chains: ['B'], filter: [{ field: 'residue', lte: 184 }] },
@@ -880,9 +944,7 @@ test('a 2.x structure’s chains load as the chain predicate in front of its fil
   expect(view.structures[1]!.filter).toBeUndefined()
   const snapshot = getSnapshot(view)
   expect(snapshot.structures[0]).not.toHaveProperty('chains')
-  expect(getSnapshot(ProteinView.create(snapshot)).structures).toEqual(
-    snapshot.structures,
-  )
+  expect(getSnapshot(loaded(snapshot)).structures).toEqual(snapshot.structures)
 })
 
 test('a structure added at runtime lifts its chains too', () => {
@@ -918,7 +980,7 @@ test('a structure added at runtime is checked and lifts its lookups as a snapsho
 
 test('chains that are not a list of chain ids are refused by name', () => {
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       // @ts-expect-error a chain id string, which is the refusal
       structures: [{ url: 'a.cif', chains: 'B' }],
@@ -930,7 +992,7 @@ test('chains that are not a list of chain ids are refused by name', () => {
 
 test('a launch’s chains and filter are checked as written, by their own names', () => {
   const launched = (structure: object) => () =>
-    ProteinView.create(
+    loaded(
       proteinViewSnapshot({ structures: [{ url: 'a.cif', ...structure }] }),
     )
   expect(
@@ -951,7 +1013,7 @@ const AF_LOOKUP = {
 } as const
 
 test('a structure filters on a lookup column of the view’s color setting', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
     encoding: { color: { field: 'chain' } },
@@ -959,7 +1021,7 @@ test('a structure filters on a lookup column of the view’s color setting', () 
   })
   expect(view.structures[0]!.filter).toEqual([{ field: 'af', gte: 0.01 }])
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
     }),
@@ -969,7 +1031,7 @@ test('a structure filters on a lookup column of the view’s color setting', () 
 })
 
 test('a menu choice the view refuses goes to the session’s notifications, and leaves the color alone', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
     encoding: { color: { field: 'af' } },
@@ -989,7 +1051,7 @@ test('a menu choice the view refuses goes to the session’s notifications, and 
 })
 
 test('a saved 3.x session whose chains contradict its filter opens, drawing nothing there under a banner line', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [
       {
@@ -1014,7 +1076,7 @@ test('a saved 3.x session whose chains contradict its filter opens, drawing noth
 })
 
 test('a color that drops a column a structure’s filter tests is refused', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', filter: [{ field: 'af', gte: 0.01 }] }],
     transform: [AF_LOOKUP],
@@ -1034,16 +1096,14 @@ test('a color that drops a column a structure’s filter tests is refused', () =
 test('a filter or a mark that names a source lifts its lookup into transform, on load, setColor and applyFigure', () => {
   const amStep = SOURCE_COLORS.alphaMissense.step
   const clinVarStep = SOURCE_COLORS.clinvarPathogenicCount.step
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [
       { url: 'a.cif', filter: [{ field: 'alphaMissense', gte: 0.564 }] },
     ],
   })
   expect(view.transform).toEqual([amStep])
-  expect(getSnapshot(ProteinView.create(getSnapshot(view))).transform).toEqual([
-    amStep,
-  ])
+  expect(getSnapshot(loaded(getSnapshot(view))).transform).toEqual([amStep])
   view.setColor({ encoding: { color: { field: 'chain' } }, transform: [] })
   expect(view.transform).toEqual([amStep])
   view.applyFigure({
@@ -1057,7 +1117,7 @@ test('a filter or a mark that names a source lifts its lookup into transform, on
 test("3.0's alignmentDomain color lifts to the alignment's two lookups and the mark drawing its sites, after the marks written", () => {
   const { alignmentDomain, alignmentSite } = SOURCE_COLORS
   const written = { site: 'A:1', mark: 'sphere' } as const
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: { color: { field: 'alignmentDomain' } },
@@ -1065,9 +1125,7 @@ test("3.0's alignmentDomain color lifts to the alignment's two lookups and the m
   })
   expect(view.transform).toEqual([alignmentDomain.step, alignmentSite.step])
   expect(view.marks).toEqual([written, ALIGNMENT_SITES_MARK])
-  expect(getSnapshot(ProteinView.create(getSnapshot(view)))).toEqual(
-    getSnapshot(view),
-  )
+  expect(getSnapshot(loaded(getSnapshot(view)))).toEqual(getSnapshot(view))
   expect(view.alignmentSitesToggle).toEqual({ checked: true })
 
   // the menu's other colors keep the mark and the lookup it reads
@@ -1101,7 +1159,7 @@ test("3.0's alignmentDomain color lifts to the alignment's two lookups and the m
 test("the alignment's sites checkbox holds one mark however its keys are ordered, through off, on, another color and a reload", () => {
   const sitesMarks = (marks: readonly unknown[] | undefined) =>
     (marks ?? []).filter(m => isAlignmentSitesMark(m)).length
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: { color: { field: 'alignmentDomain' } },
@@ -1123,7 +1181,7 @@ test("the alignment's sites checkbox holds one mark however its keys are ordered
     transform: [],
   })
   expect(sitesMarks(view.marks)).toBe(1)
-  const reloaded = ProteinView.create(getSnapshot(view))
+  const reloaded = loaded(getSnapshot(view))
   expect(sitesMarks(reloaded.marks)).toBe(1)
   reloaded.toggleAlignmentSites()
   expect(reloaded.alignmentSitesToggle).toEqual({ checked: false })
@@ -1141,7 +1199,7 @@ test("the color menu keeps a session's own alignmentSite column a mark reads, an
     mark: 'sphere',
     filter: [{ field: 'alignmentSite', valid: true }],
   }
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: { color: { field: 'alignmentDomain' } },
@@ -1169,7 +1227,7 @@ test("the color menu keeps a session's own alignmentSite column a mark reads, an
 })
 
 test('the sites checkbox takes away the mark a session holds over its own alignmentSite column', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: { color: { field: 'chain' } },
@@ -1185,7 +1243,7 @@ test('the sites checkbox takes away the mark a session holds over its own alignm
 })
 
 test('the toggle takes away every copy of the sites mark a saved session holds', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     encoding: { color: { field: 'alignmentDomain' } },
@@ -1210,7 +1268,7 @@ test('the toggle takes away every copy of the sites mark a saved session holds',
 })
 
 test('a color that drops a column a mark’s filter or color reads is refused', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }],
     transform: [AF_LOOKUP],
@@ -1236,7 +1294,7 @@ test('a color that drops a column a mark’s filter or color reads is refused', 
 })
 
 test('a filter mark that names no structure draws on every one, and outlives a removal', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif' }, { url: 'b.cif' }],
     marks: [
@@ -1267,13 +1325,13 @@ test('a snapshot and setColor refuse valid on a column a default fills', () => {
   const message =
     'structures[0].filter[0].valid is refused: the default of the lookup making site gives every residue a value; leave the default out to test the residues the lookup leaves out'
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures,
       transform: [{ ...site, default: 'other' }],
     }),
   ).toThrow(message)
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures,
     transform: [site],
@@ -1288,7 +1346,7 @@ test('a snapshot and setColor refuse valid on a column a default fills', () => {
 
 test('a snapshot whose filter does not read is refused with the reason', () => {
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures: [
         // @ts-expect-error a residue bound is a number, which is the refusal
@@ -1300,7 +1358,7 @@ test('a snapshot whose filter does not read is refused with the reason', () => {
 
 test('a snapshot whose marks do not parse is refused with the reason', () => {
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures: [{ url: 'a.cif' }],
       marks: [{ site: 'not a site' }],
@@ -1337,7 +1395,7 @@ test('applyFigure sets each figure property and the snapshot carries it', () => 
   view.applyFigure(FIGURE)
   const snapshot = getSnapshot(view)
   expect(snapshot).toMatchObject(FIGURE)
-  expect(ProteinView.create(snapshot)).toMatchObject(FIGURE)
+  expect(loaded(snapshot)).toMatchObject(FIGURE)
 })
 
 test('applyFigure and a saved session refuse a thickness not above 0 and at most 10', () => {
@@ -1349,7 +1407,7 @@ test('applyFigure and a saved session refuse a thickness not above 0 and at most
   }).toThrow('marks[0].encoding.size.value is a number above 0')
   expect(view.marks).toBeUndefined()
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures: [{ url: 'a.cif' }],
       distances: [
@@ -1375,11 +1433,11 @@ const TWO_X_FLAGS = { silhouettes: true, occlusion: false }
 
 test('a boolean silhouettes or occlusion is shorthand for the part it stands for, on every input', () => {
   // @ts-expect-error the stored spelling is the part
-  const view = ProteinView.create({ type: 'ProteinView', ...TWO_X_FLAGS })
+  const view = loaded({ type: 'ProteinView', ...TWO_X_FLAGS })
   expect(view.silhouettes).toEqual({ show: true })
   expect(view.occlusion).toEqual({ show: false })
   const snapshot = getSnapshot(view)
-  expect(getSnapshot(ProteinView.create(snapshot))).toEqual(snapshot)
+  expect(getSnapshot(loaded(snapshot))).toEqual(snapshot)
   view.applyFigure({ silhouettes: false, occlusion: true })
   expect(view.silhouettes).toEqual({ show: false })
   expect(view.occlusion).toEqual({ show: true })
@@ -1505,7 +1563,7 @@ test('a typed figure takes the host shorthands, and the view stores them in full
 })
 
 test('applyFigure checks a mark against the structure it draws on', () => {
-  const view = ProteinView.create({
+  const view = loaded({
     type: 'ProteinView',
     structures: [{ url: 'a.cif', chains: ['B', 'G'] }],
   })
@@ -1526,7 +1584,7 @@ test('applyFigure names a key that is not a figure property', () => {
 
 test('a snapshot whose camera does not read is refused with the reason', () => {
   expect(() =>
-    ProteinView.create({
+    loaded({
       type: 'ProteinView',
       structures: [{ url: 'a.cif' }],
       camera: {
