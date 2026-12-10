@@ -84,3 +84,12 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
   keep every `values` lookup and the columns a filter or mark reads
   (`keptBesideColor`), and drop the rest, so a lookup only an earlier color read
   goes with it.
+- Held slots: `dealColors` (`src/ProteinView/color/paint.ts`) deals each paint
+  with a fresh `HeldSlots`, so a value can change color when another joins the
+  batch and takes its slot or a near twin; the host keeps one per owner
+  (`heldSlotsOf`) for the session. A volatile map on the view would hold them.
+- A saved view that fails its check: since 5.0 no lift or drop softens a saved
+  session, so a view whose color, filters or marks the view refuses throws in
+  its `preProcessSnapshot`, and the host shows its session error for the whole
+  session, genome views included. Checking a view without failing the session
+  would need the view to open in an error state of its own.
