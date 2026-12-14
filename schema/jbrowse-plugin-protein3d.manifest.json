@@ -1,6 +1,6 @@
 {
   "plugins": ["dist/jbrowse-plugin-protein3d.esm.js"],
-  "jbrowse": "5.0.0-beta.25",
+  "jbrowse": "5.0.0-beta.26",
   "adapters": {
     "AlphaFoldConfidenceAdapter": {
       "slots": [
@@ -202,10 +202,8 @@
                   "BigMafAdapter",
                   "MafTabixAdapter",
                   "HicAdapter",
-                  "MultiGenomePAFAdapter",
-                  "MultiGenomeIndexedPAFAdapter",
                   "PAFAdapter",
-                  "PairwiseIndexedPAFAdapter",
+                  "PIFAdapter",
                   "MultiPairwiseSyntenyAdapter",
                   "DeltaAdapter",
                   "ChainAdapter",
@@ -876,34 +874,6 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "const": "MultiGenomePAFAdapter"
-                }
-              },
-              "required": ["type"]
-            },
-            "then": {
-              "$ref": "#/$defs/MultiGenomePAFAdapter"
-            }
-          },
-          {
-            "if": {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "const": "MultiGenomeIndexedPAFAdapter"
-                }
-              },
-              "required": ["type"]
-            },
-            "then": {
-              "$ref": "#/$defs/MultiGenomeIndexedPAFAdapter"
-            }
-          },
-          {
-            "if": {
-              "type": "object",
-              "properties": {
-                "type": {
                   "const": "PAFAdapter"
                 }
               },
@@ -918,13 +888,13 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "const": "PairwiseIndexedPAFAdapter"
+                  "enum": ["PIFAdapter", "PairwiseIndexedPAFAdapter"]
                 }
               },
               "required": ["type"]
             },
             "then": {
-              "$ref": "#/$defs/PairwiseIndexedPAFAdapter"
+              "$ref": "#/$defs/PIFAdapter"
             }
           },
           {
@@ -1147,11 +1117,20 @@
           "axis": {
             "$ref": "#/$defs/LinearGenomeViewAxis"
           },
-          "colorByFrame": {
-            "type": "boolean"
-          },
-          "showAminoAcids": {
-            "type": "boolean"
+          "translation": {
+            "type": "object",
+            "properties": {
+              "frame": {
+                "type": "boolean"
+              },
+              "aminoAcids": {
+                "type": "boolean"
+              }
+            },
+            "patternProperties": {
+              "^_+comment": {}
+            },
+            "additionalProperties": false
           },
           "showTrackOutlines": {
             "type": "boolean"
@@ -1185,7 +1164,7 @@
               }
             ]
           },
-          "displayedRegionNames": {
+          "regions": {
             "description": "Launch key, resolved by the LinearGenomeView launcher on open."
           },
           "tracklist": {
@@ -1220,6 +1199,14 @@
             "description": "Legacy spelling the view's own preProcessSnapshot converts."
           },
           "colorByCDS": {
+            "deprecated": true,
+            "description": "Legacy spelling the view's own preProcessSnapshot converts."
+          },
+          "colorByFrame": {
+            "deprecated": true,
+            "description": "Legacy spelling the view's own preProcessSnapshot converts."
+          },
+          "showAminoAcids": {
             "deprecated": true,
             "description": "Legacy spelling the view's own preProcessSnapshot converts."
           },

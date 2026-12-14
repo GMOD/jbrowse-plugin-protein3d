@@ -25,14 +25,16 @@ const only = process.argv[2]
 const gene = (assembly, loc) => ({
   assembly,
   loc,
-  tracks: [{ trackId: 'hg38-ncbiRefSeq', geneGlyphMode: 'longestCoding' }],
+  tracks: [
+    { trackId: 'hg38-ncbiRefSeq', transcripts: { mode: 'representative' } },
+  ],
 })
 
 const tp53 = {
   assembly: 'hg38',
   loc: 'chr17:7,673,700-7,674,700',
   tracks: [
-    { trackId: 'hg38-ncbiRefSeq', geneGlyphMode: 'longestCoding' },
+    { trackId: 'hg38-ncbiRefSeq', transcripts: { mode: 'representative' } },
     'clinvar_ncbi_hg38',
   ],
 }
