@@ -1,3 +1,13 @@
+## [5.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.0.0...v5.1.0) (2026-12-17)
+
+### Bug Fixes
+
+- The protein annotation view opens its tracks with launchTrack(trackId, { inlineConf }), the options record JBrowse 5.0.0-rc.1 and later take, since those hosts throw on the positional (trackId, snapshot, settings, inlineConf) form and every track of the 1D view failed to open ([8197f52](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8197f52499cd8070a37e66bd352a1b02ce34ebe2))
+
+### Other Changes
+
+- The README's links, the figure script and the config manifest spell the gene track and the view's regions as JBrowse main does, since all three target main: transcripts.mode in place of geneGlyphMode, and the manifest, regenerated from jbrowse-components main, lists regions in place of displayedRegionNames ([77d9df5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/77d9df51702865d94367084417b551303b5ce92c))
+
 ## [5.0.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v4.1.0...v5.0.0) (2026-12-10)
 
 ### Chores
