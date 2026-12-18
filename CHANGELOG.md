@@ -1,3 +1,53 @@
+## [5.2.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.1.0...v5.2.0) (2026-12-18)
+
+### Bug Fixes
+
+- A failed SIFTS request is asked again on Retry and says so in the structure's header, and the launch dialog and the view share one request per PDB entry ([e66773a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e66773aa8a67f8fae08dde04a9daed6050d39136))
+- A SIFTS Retry asks SIFTS alone, the header names the failure its Retry answers, and the launch schema describes structures and the transcript sequence as a launch reads them ([982a8e6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/982a8e642d5e79dad1199388220c3e9a6ade476b))
+- A site text mark is never smaller than a 1.7 A line at size 1, so a residue's or an atom's label reads, and a chain's still grows with its site ([ade3a9e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ade3a9e789dc7751b7b45094a2ed5f1f40770e4a))
+- Under alignmentZoom 'fit' a one-residue overlay, site bar, value cell or mismatch run draws at least a pixel wide, and a test pins that a mark on a superposed structure draws on its moved atoms ([a63607f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a63607fd0f43840025f968e776e91992345788f2))
+- A `uniprot` lookup accepts every type UniProt writes, Non-standard residue and the three others the strip leaves uncolored among them, and a stalled UniProt download fails after 45 s and is forgotten ([f81a4e7](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f81a4e746504382edec299d57bc0e40a2a7f2538))
+- LaunchSpec reads superposeOn back and always writes the seven remembered settings, so a shared link opens the same whatever the reader has stored ([9c71823](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/9c7182368411e58d12a8a6c273e2eab5ae831bc0))
+- A superposeOn left unused is said in the structure's own superposition line, not a banner notice that outlived the region and piled up; launchSpec keeps a sites mark the re-launch would not add again from the transform it writes ([0336029](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0336029c3243254839f1568522810f2065696f3d))
+- Check-demos counts the residues a demo's color placed through placedValues, where it read placedVariantEffects, gone since the 3.0 grammar, and every color demo read 0; every Chrome the scripts and e2e launch asks for software WebGL, which Chrome 160 no longer falls back to ([bb7ac2d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/bb7ac2d2e992e05eced7ecf7448f95fa2fa50e04))
+
+### Chores
+
+- The spell check reads PDB ids 4AKE, 1ANF and 1CLL as ids, not misspellings of ACHE, AND and CALL ([7eb869b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7eb869b291312c021cb24566e0da31ea244226e4))
+
+### Documentation
+
+- The agent docs take over the code facts the session memory held: self over this in MST views, a private JBROWSE_PORT for a concurrent e2e, puppeteer's pinned Chrome in a worktree, pnpm's workspace-state file, the no-EBI aim, and the parked alignment benchmark ([96db8c1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/96db8c1ce10afbe6cbc563bd2d27312bae0a73f8))
+- The agent docs keep only the self-over-this rule from the memory move, and drop the worktree, port, pnpm-state, EBI and benchmark notes, which the code or an error message reveals or which go stale ([3a329e1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3a329e1dd5ee8b0e396f423875bce485f6a34d31))
+- The launch and snapshot schemas describe every structure member and every launch setting, and type a launch's encoding and transform ([6850cc3](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6850cc361832dc5887e768abcd61e3cbdf954dde))
+- A figure highlights residues by coloring residueCitation, unknown painting the rest in one Other row, as a test pins, where the lookup step stays for a crystal numbered apart or a group under one name ([8363ffb](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8363ffbf60e21bd1d2be40bb484c938426c58947))
+
+### Features
+
+- A hover on a complex's partner chain names it in the header readout, as "GSTM1 P09488 · P2 · chain A" from the gene and accession an AlphaFold DB complex's file states or the entry name and accession SIFTS aligns it to, and a click on it offers "Go to GSTM1" on the connected genome view through findGeneByName ([06e9f40](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/06e9f40b86d50e07c4d77317dbe776086d341302))
+- Keys and colors read in a figure: a point feature takes a saturated hue, a ramp key names its ends with their values, a pLDDT names its band, and the 1D view drops a key its facets repeat ([7f9c031](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7f9c0310036716a805d520617000552d993140a3))
+- AlignmentZoom 'fit' shows the whole protein in the alignment panel, the panel's width shared among its columns, letters dropped once a column is narrower than one and the ruler labelled every 50, 100, 500 or 1,000 residues ([0492104](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0492104fbe4a882b92547a9d438f3aff93ec4138))
+- A text mark takes a filter and writes encoding.text.field, the value a field of the view or a lookup column gives each residue it passes, as one Mol* representation for every label ([271437c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/271437ce074864f48825c32510ef6d13023c1a12))
+- ResidueCitation, a protein residue as a paper cites it (R248), its one-letter code, a modified residue by its parent's, and author number, for a filter, a color or a text mark's field ([ae35680](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ae3568071d6ce1284de9d0c9ba4fe1ab5a419c1f))
+- A structure of the same protein lies on the rigid core of its transcript pairs rather than on TM-align, the report and a chip under half say how much of it, and each structure lies on the placed one it shares most transcript positions with ([ca50a43](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ca50a43f60af0ad6e3d7a563acb41aee04344f0a))
+- A `uniprot` lookup source reads the UniProt entry's features, one record per residue each covers with its type and description, placed through the entry's map as AlphaMissense is, and `uniprotVariantCount` colors, filters or marks residues by how many natural variants UniProt lists there ([a564108](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a56410892765493bca4292e027240ee346aef96f))
+- The Tune menu toggles alignmentZoom between residues and fit, remembered for views opened later as the panel's other toggles are ([eee445a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/eee445a8819707251f18f8c22bb8178a19350eaa))
+- A view's `superposeOn: { transcriptResidues }` fits every same-protein superposition on those transcript residues, such as one domain, in place of the rigid core of all the pairs; a structure with under 30 pairs there, or under half identical, is placed as before and a notice names the region, and the region joins the superposition key, launches, applyFigure and view.report ([8a5eed6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8a5eed6482aa2b48fd008c6f375e8c86abd2d33e))
+- `view.launchSpec()` reads a ProteinView back as the short session-spec launch that re-opens it: structures by pdbId, uniprotId, alphaFoldComplexId or url, the transcript by a `transcriptId` a re-lookup on the connected genome view finds the same, else spelled out, the genome view as `connectedView`, and only the settings and figure that differ from a launch's defaults, with `lost` naming what it cannot carry, such as a structure opened from inline data ([3edce57](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3edce5743e19f44975ed65bd8700d9c98907184b))
+
+### Performance Improvements
+
+- An outdated paint run does nothing, where it redrew the residue filters, drawn residues and surfaces before skipping only the color theme ([3c969a6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3c969a61e39404d658c8b394ca987468a48aa369))
+
+### Refactoring
+
+- One isRecord, a plain object and never an array, in place of six private copies and the color setting's Array.isArray workarounds ([632dca1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/632dca11fa8a192d76b39b02b7173ea548aa37b6))
+- The last casts go: an AlphaFold confidence file is checked by shape and fails by name, Mol* state cells are read through their own type guards, and the label projection uses Mol*'s vectors ([895f601](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/895f6012e5c21eb1f68d568256405ebf1ff793fe))
+
+### Tests
+
+- The PDB-id leg edits 9XXX out of RCSB's answers rather than trusting it to stay unissued, since RCSB issued it in 2026-12; the leg after it failed only on the dialog this one left open ([4395676](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/43956767251794af514332dc1e39c607dba41c10))
+
 ## [5.1.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.0.0...v5.1.0) (2026-12-17)
 
 ### Bug Fixes
