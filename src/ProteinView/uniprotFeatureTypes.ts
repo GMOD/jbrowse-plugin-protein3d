@@ -92,3 +92,17 @@ export const UNIPROT_FEATURE_COLOR = {
   },
   legend: { title: 'UniProt feature type' },
 } as const satisfies ColorSlots
+
+/**
+ * Every feature type UniProt's GFF writes: the colored ones, and the four it
+ * writes that the strip leaves uncolored. A `uniprot` lookup's `type`
+ * predicate is checked against it, so `Active Site` is refused as a typo while
+ * SELENOP's `Non-standard residue` passes.
+ */
+export const UNIPROT_FEATURE_TYPES = [
+  ...UNIPROT_FEATURE_COLOR.scale.domain,
+  'Non-standard residue',
+  'Non-terminal residue',
+  'Non-adjacent residues',
+  'Sequence uncertainty',
+] as const

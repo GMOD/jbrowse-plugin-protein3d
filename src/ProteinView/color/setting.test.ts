@@ -618,6 +618,17 @@ describe('a lookup of a named source', () => {
         [{ op: 'distinct', field: 'type', as: 'site' }],
       ),
     ).toEqual([])
+    // a type UniProt writes but the strip leaves uncolored, as SELENOP's
+    // selenocysteines are
+    expect(
+      refusals(
+        {
+          source: 'uniprot',
+          filter: [{ field: 'type', equal: 'Non-standard residue' }],
+        },
+        [{ op: 'count', as: 'n' }],
+      ),
+    ).toEqual([])
     const [typo] = refusals(
       { source: 'uniprot', filter: [{ field: 'type', equal: 'Active Site' }] },
       [{ op: 'count', as: 'n' }],

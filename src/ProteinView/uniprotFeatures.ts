@@ -57,17 +57,21 @@ export function parseUniProtGff(text: string) {
 
 const entries = new Map<string, Promise<UniProtFeature[]>>()
 
+// a stalled download fails here and is forgotten, where it otherwise held
+// every later read, a Retry's included, on the same pending promise
+const DOWNLOAD_TIMEOUT_MS = 45_000
+
 /**
  * A UniProt entry's features, downloaded once a page for the alignment
- * strip and every lookup column reading the `uniprot` source. A failed
- * download is forgotten, so a retry asks again.
+ * strip and every lookup column reading the `uniprot` source. A failed or
+ * stalled download is forgotten, so a retry asks again.
  */
 export function loadUniProtFeatures(accession: string) {
   const pending =
     entries.get(accession) ??
-    myfetch(uniprotGffUrl(accession)).then(async r =>
-      parseUniProtGff(await r.text()),
-    )
+    myfetch(uniprotGffUrl(accession), {
+      signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+    }).then(async r => parseUniProtGff(await r.text()))
   entries.set(accession, pending)
   pending.catch(() => {
     if (entries.get(accession) === pending) {

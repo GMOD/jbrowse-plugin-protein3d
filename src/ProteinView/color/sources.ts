@@ -2,7 +2,7 @@ import { isRecord } from '../../LaunchProteinView/utils/isRecord'
 import { CLINVAR_CATEGORIES } from '../clinVar'
 import { featureFilterLabel, isFeatureFieldName } from '../featureFields'
 import { predicateListProblems } from '../fieldPredicates'
-import { UNIPROT_FEATURE_COLOR } from '../uniprotFeatureTypes'
+import { UNIPROT_FEATURE_TYPES } from '../uniprotFeatureTypes'
 
 import type { FieldPreset } from '../../vendor/jbrowse-color/colorScale'
 import type { FeatureFilter } from '../featureFields'
@@ -69,7 +69,7 @@ const LOOKUP_SOURCES: Record<LookupSource, SourceSpec> = {
   uniprot: {
     name: 'UniProt',
     fields: {
-      type: { kind: 'string', values: UNIPROT_FEATURE_COLOR.scale.domain },
+      type: { kind: 'string', values: UNIPROT_FEATURE_TYPES },
       description: { kind: 'string' },
     },
     example: "{ field: 'type', equal: 'Active site' }",

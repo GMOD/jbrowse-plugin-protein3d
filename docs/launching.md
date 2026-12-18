@@ -734,8 +734,9 @@ a `scale` or `legend` does not take, and an `encoding` channel other than
 `color`, are refused with a message naming them; the host's softer rules show as
 notices in the view's banner.
 
-`alphaMissense`, `clinvarPathogenicCount` and `uniprotVariantCount` color by
-variant effect, one value per residue. Each names a lookup of a
+`alphaMissense` and `clinvarPathogenicCount` color by variant effect and
+`uniprotVariantCount` by how many variants UniProt lists, one value per residue.
+Each names a lookup of a
 [named source](per-residue-values.md#the-lookup-step-a-named-source): the view
 adds the step when no step gives a column of that name, and the column keeps the
 field's name, title and scale. The same records take other reductions and
