@@ -1155,8 +1155,8 @@ to a reader; a script or an agent reads the same things off the view model.
 
 - **In:** an open ProteinView, from `session.views`, as
   `jb.session.views.find(v => v.id === viewId)`
-- **Out:** plain data: what each structure resolved to, and which residue a
-  codon makes, in every numbering
+- **Out:** plain data: what each structure resolved to, which residue a codon
+  makes, in every numbering, and the short launch that re-opens the view
 
 The examples are read off TP53 (ENST00000269305.9) beside 1TUP on hg38, the e2e
 leg `opens several structures from one spec`, which asserts them.
@@ -1240,6 +1240,93 @@ return view.report
   of the chain lies from the region. `description` is the header chip's tooltip
   and the line in Mol\*'s log, and names the region. Absent for the first
   structure and a lone one.
+
+### `view.launchSpec()`
+
+`view.report` says what a view resolved; `view.launchSpec()` says how to open it
+again. It resolves to a session spec of one `ProteinView` entry, in the launch
+form this page describes, and `lost`, a line for each thing the view has that
+the entry does not carry:
+
+```js
+const { spec, lost } = await view.launchSpec()
+const link = new URL(location.href)
+link.searchParams.set('session', `spec-${JSON.stringify(spec)}`)
+return { link: link.href, spec, lost }
+```
+
+```jsonc
+{
+  "spec": {
+    "views": [
+      {
+        "type": "ProteinView",
+        "transcriptId": "ENST00000269305.9",
+        "connectedView": {
+          "assembly": "hg38",
+          "loc": "17:7,668,411..7,687,540",
+          "tracks": ["gencode.v44.annotation.sorted.gff3"],
+        },
+        "structures": [
+          { "uniprotId": "P04637", "mappedEntityId": "1" },
+          {
+            "pdbId": "1TUP",
+            "initialResidues": { "start": 248, "end": 248 },
+            "mappedEntityId": "3",
+          },
+          {
+            "pdbId": "1YCR",
+            "initialTranscriptResidues": [
+              { "start": 17, "end": 19 },
+              { "start": 22, "end": 24 },
+            ],
+            "mappedEntityId": "2",
+          },
+        ],
+      },
+    ],
+  },
+  "lost": [],
+}
+```
+
+`jb.addView(spec.views[0])` opens the entry in the same session, and an agent
+edits it as any other launch: add a mark, swap a structure, then open it.
+`jb.mst.getSnapshot(view)` restores a view exactly, but it spells out every
+structure's transcript feature and translation, hundreds of lines; the spec says
+the same in a few.
+
+- A structure goes by the shortest source that opens the same file: `pdbId` for
+  RCSB's mmCIF, `uniprotId` for the AlphaFold model the accession opens,
+  `alphaFoldComplexId`, else `url`. A structure opened from `data` is left out,
+  with the marks and distances on it, and `lost` says so: a link cannot carry a
+  file's text.
+- `mappedEntityId` pins the chain each structure maps to, the one a re-launch
+  would choose unless someone picked another.
+- The transcript goes by `transcriptId`, one of the feature's own names, only
+  after `launchSpec` has looked it up as a re-launch would, on the connected
+  genome view's assembly, location and tracks, and found the same feature and
+  translation. Otherwise, or when a structure has no transcript, each structure
+  spells its `feature` and `userProvidedTranscriptSequence` out. A structure
+  whose transcript differs from the first's carries its own.
+- `connectedView` is the genome view as it stands: its assembly, the locus it
+  shows and its tracks by trackId. Its display settings are not carried, and a
+  launch connects every structure to the one genome view it opens, so a
+  structure connected elsewhere is a `lost` line.
+- The view's settings and figure appear only where they differ from a launch's
+  defaults. A setting a Tune menu toggle remembers and the entry leaves unset
+  takes the preference of whoever opens it. `encoding` is written without the
+  lookup steps and the sites mark its color adds on its own.
+- Selections are the `initialSelection`, `initialResidues` and
+  `initialTranscriptResidues` the view was opened with. A selection clicked
+  since is a `lost` line; `report`'s `selection` is the value to write as
+  `initialSelection`.
+- The camera is the fixed `camera`, if any; to keep the one on screen, first
+  `view.applyFigure({ camera: view.currentCamera() })`.
+
+The example is the e2e leg `opens several structures from one spec`, read back
+after its launch, the spec it was opened from but for the chains and the locus
+the genome view settled on.
 
 ### Locating a residue
 

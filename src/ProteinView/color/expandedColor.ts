@@ -153,7 +153,7 @@ function definedKeys(record: Record<string, unknown>) {
   return Object.keys(record).filter(key => record[key] !== undefined)
 }
 
-function sameValue(a: unknown, b: unknown): boolean {
+export function sameValue(a: unknown, b: unknown): boolean {
   return Array.isArray(a) || Array.isArray(b)
     ? Array.isArray(a) &&
         Array.isArray(b) &&

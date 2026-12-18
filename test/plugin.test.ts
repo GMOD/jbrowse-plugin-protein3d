@@ -460,6 +460,36 @@ describe('Protein3d Plugin E2E', () => {
     expect(located.r248!.codon!.end - located.r248!.codon!.start).toBe(3)
     expect(located.back).toEqual([248])
 
+    // read back as the short launch it came from: each structure by its
+    // source, the transcript by a name the genome view's track finds it by
+    const readBack = await page.evaluate(() =>
+      window.JBrowseSession!.views!.find(v => v.type === 'ProteinView')!
+        .launchSpec!(),
+    )
+    expect(readBack.lost).toEqual([])
+    expect(readBack.spec.views[0]).toMatchObject({
+      type: 'ProteinView',
+      transcriptId: expect.any(String),
+      connectedView: { assembly: 'hg38', tracks: [TRACK_ID] },
+      structures: [
+        { uniprotId: 'P04637' },
+        {
+          pdbId: '1TUP',
+          initialResidues: { start: 248, end: 248 },
+          mappedEntityId: '3',
+        },
+        {
+          pdbId: '1YCR',
+          initialTranscriptResidues: [
+            { start: 17, end: 19 },
+            { start: 22, end: 24 },
+          ],
+          mappedEntityId: '2',
+        },
+      ],
+    })
+    expect(JSON.stringify(readBack.spec)).not.toContain('subfeatures')
+
     const peptideRuns = await page.evaluate(
       () =>
         window.JBrowseSession!.views!.find(v => v.type === 'ProteinView')!

@@ -11,6 +11,7 @@ import {
 } from 'p2s_mapper'
 
 import { isRecord } from '../LaunchProteinView/utils/isRecord'
+import { resolveShortLaunch } from '../LaunchProteinViewExtensionPoint/resolveShortLaunch'
 import { alignmentScaleOf } from './alignmentDomains'
 import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
 import {
@@ -42,6 +43,7 @@ import { drawnResidueIds } from './drawnResidueIds'
 import { exonGroupLabel, exonTitle } from './exons'
 import { applyFigureStyle } from './figureStyle'
 import { makeSelectionFramer, structuresSettled } from './frameSelection'
+import { readLaunchSpec, withoutStructure } from './launchSpec'
 import loadMolstar from './loadMolstar'
 import { makeLociChannel } from './lociChannel'
 import { thicknessNotices } from './markEncoding'
@@ -183,8 +185,6 @@ function bareView({
   }
 }
 
-// the entries a removal leaves, addressing the same structures in the shorter
-// list; an entry with no `structure` addresses the first
 const NO_STRUCTURE_IDS: readonly string[] = []
 
 function noPaintedColor(): PaintedColor | undefined {
@@ -192,24 +192,6 @@ function noPaintedColor(): PaintedColor | undefined {
 }
 
 const NO_MARK_KEYS: readonly MarkColorKey[] = []
-
-// a filter mark with no `structure` draws on every structure, so a removal
-// leaves it as it is
-function withoutStructure<T extends { structure?: number }>(
-  entries: readonly T[],
-  removed: number,
-) {
-  return entries.flatMap(entry => {
-    const index = entry.structure ?? ('filter' in entry ? undefined : 0)
-    return index === undefined
-      ? [entry]
-      : index === removed
-        ? []
-        : index > removed
-          ? [{ ...entry, structure: index - 1 }]
-          : [entry]
-  })
-}
 
 // Queued on the session rather than mounted in the view's body, which is not
 // there while Mol* loads, after it fails, or while the view is minimized
@@ -1491,6 +1473,21 @@ function stateModelFactory() {
           throw new Error('the view has no Mol* canvas yet')
         }
         return liveCamera(canvas)
+      },
+      /**
+       * #method
+       * The session spec that re-opens this view, `{ views: [entry] }`, and
+       * `lost`, a line for each thing the view has that the spec does not
+       * carry. Structures go by their source, the transcript by the
+       * `transcriptId` a re-launch finds it by on the connected genome view,
+       * else spelled out, and the settings and figure where they differ from
+       * the defaults; see docs/launching.md
+       */
+      launchSpec() {
+        const session = getSession(self)
+        return readLaunchSpec(self, (transcriptId, connectedView) =>
+          resolveShortLaunch({ session, transcriptId, connectedView }),
+        )
       },
       /**
        * #method

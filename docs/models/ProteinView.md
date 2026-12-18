@@ -550,6 +550,18 @@ structure
 filterMarksOn: (structure: unknown) => readonly FilterMark[]
 ```
 
+#### method: launchSpec
+
+The session spec that re-opens this view, `{ views: [entry] }`, and `lost`, a
+line for each thing the view has that the spec does not carry. Structures go by
+their source, the transcript by the `transcriptId` a re-launch finds it by on
+the connected genome view, else spelled out, and the settings and figure where
+they differ from the defaults; see docs/launching.md
+
+```ts
+launchSpec: () => Promise<{ spec: { views: ProteinViewLaunchEntry[]; }; lost: string[]; }>
+```
+
 #### method: locateGenomeRegion
 
 Each structure's residues under a 0-based half-open genome region; see the

@@ -138,6 +138,10 @@ interface SessionView {
     structures: ProteinViewStructure['report'][]
   }
   superposedCount?: number
+  launchSpec?: () => Promise<{
+    spec: { views: Record<string, unknown>[] }
+    lost: string[]
+  }>
   setColor?: (color: unknown) => void
   applyFigure?: (figure: { camera?: SavedCamera; marks?: object[] }) => void
   currentCamera?: () => SavedCamera
