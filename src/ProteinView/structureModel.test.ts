@@ -1640,6 +1640,35 @@ const STANDALONE_1TUP = [
   { entityId: '4', seq: 'MKAA', seqIds: [1, 2, 3, 4], chains: ['D'] },
 ]
 
+test('a SIFTS request that failed is asked again on Retry, and says so until then', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ data: { entry: null } }))),
+  )
+  const parent = TestParent.create({ structures: [{ pdbId: '8RTY' }] })
+  const s = parent.structures[0]!
+  await vi.waitFor(() => {
+    expect(s.uniProtMappingsError).toBeDefined()
+  })
+  expect(s.status).toMatchObject({ severity: 'error' })
+  expect(s.statusMessage).toMatch(/SIFTS did not answer.*no entry 8RTY/)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ data: { entry: { polymer_entities: [] } } }),
+        ),
+    ),
+  )
+  s.retryLoad()
+  await vi.waitFor(() => {
+    expect(s.uniProtMappings).toEqual([])
+  })
+  expect(s.uniProtMappingsError).toBeUndefined()
+  expect(s.statusMessage).toBeUndefined()
+})
+
 async function standalone1tup() {
   const parent = TestParent.create({ structures: [{ pdbId: '1TUP' }] })
   const opened = getSnapshot(parent)

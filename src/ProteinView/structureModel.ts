@@ -12,7 +12,6 @@ import {
   alignmentQuality,
   entityAlignedTo,
   entityLabel,
-  fetchUniProtStructureMappings,
   fusionPartnerPositions,
   getAlphaFoldComplexId,
   getPdbIdFromUrl,
@@ -38,6 +37,7 @@ import {
 } from 'p2s_mapper'
 
 import { genomeToTranscriptSeqMapping } from '../mappings'
+import { loadPdbEntry } from '../pdbEntryCache'
 import {
   connectedAlignmentDomains,
   msaColumnStatus,
@@ -1950,7 +1950,13 @@ const Structure = types
         ? (note(filtered?.message, filtered?.severity) ??
             note(self.alignmentSkipped) ??
             note(self.plddtMissing) ??
-            note(color?.message, color?.severity))
+            note(color?.message, color?.severity) ??
+            note(
+              self.uniProtMappingsError === undefined
+                ? undefined
+                : `SIFTS did not answer, so the chain's UniProt entry is unknown: ${errorMessage(self.uniProtMappingsError)}`,
+              'error',
+            ))
         : { message: errorMessage(error), severity: 'error' }
     },
   }))
@@ -2329,18 +2335,32 @@ const Structure = types
           loader.cancel()
         }
       })
+      // SIFTS for a PDB entry. Retry (loadAttempt) asks again after a failure,
+      // which otherwise stood for the session and left the chain's UniProt
+      // entry, its fusion unmapping and AlphaMissense unresolved
       if (pdbId) {
-        fetchUniProtStructureMappings(pdbId).then(
-          mappings => {
-            if (isAlive(self)) {
-              self.setUniProtMappings(mappings)
+        addDisposer(
+          self,
+          autorun(() => {
+            const attempt = self.loadAttempt
+            if (self.uniProtMappings !== undefined) {
+              return
             }
-          },
-          (e: unknown) => {
-            if (isAlive(self)) {
-              self.setUniProtMappings(undefined, e)
-            }
-          },
+            const current = () => isAlive(self) && self.loadAttempt === attempt
+            self.setUniProtMappings(undefined, undefined)
+            loadPdbEntry(pdbId).then(
+              entry => {
+                if (current()) {
+                  self.setUniProtMappings(entry.mappings)
+                }
+              },
+              (e: unknown) => {
+                if (current()) {
+                  self.setUniProtMappings(undefined, e)
+                }
+              },
+            )
+          }),
         )
       }
       // Resolves once, when the structure has what the seed's numbering needs,

@@ -148,7 +148,8 @@ const StructureRow = observer(function StructureRow({
           {statusMessage}
         </Typography>
       ) : null}
-      {structure.loadFailed ? (
+      {structure.loadFailed ||
+      structure.uniProtMappingsError !== undefined ? (
         <Button
           size="small"
           onClick={() => {
