@@ -315,3 +315,10 @@ export function presetsUnderScheme(
     ? { ...presets, [field]: { ...preset, scale } }
     : presets
 }
+
+/** The AlphaFold confidence band a pLDDT falls in, as the pLDDT key names it */
+export function plddtBand(plddt: number) {
+  const { domain, names } = PROTEIN_FIELD_PRESETS.plddt.scale
+  const band = domain.filter(cut => plddt >= Number(cut)).length
+  return names[band] ?? ''
+}

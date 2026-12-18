@@ -6,7 +6,9 @@ import type { ColorSlots } from '../vendor/jbrowse-color/colorScale'
  * view's feature bars and the 1D view's UniProt features track both paint
  * through this object, and the 1D view stacks its sections in `domain` order.
  * Signal, Calcium binding and Nucleotide binding are types older entries
- * still carry.
+ * still carry. A feature a few residues wide (a site, a modified residue)
+ * takes a saturated hue and a span (Region, Chain, Compositional bias) a pale
+ * one, since a 6 px bar in a pale hue is lost against the track.
  */
 export const UNIPROT_FEATURE_COLOR = {
   field: 'type',
@@ -52,28 +54,28 @@ export const UNIPROT_FEATURE_COLOR = {
     range: [
       '#1f77b4',
       '#7f7f7f',
-      '#d62728',
+      '#e377c2',
       '#ff7f0e',
       '#fd8d3c',
       '#74c476',
-      '#2ca02c',
+      '#aec7e8',
+      '#c5b0d5',
+      '#bcbd22',
+      '#f7b6d2',
+      '#d62728',
       '#9467bd',
       '#8c564b',
-      '#e377c2',
-      '#f7b6d2',
-      '#c7c7c7',
       '#dbdb8d',
-      '#aec7e8',
-      '#bcbd22',
-      '#17becf',
+      '#2ca02c',
+      '#9edae5',
       '#ffbb78',
       '#ffbb78',
       '#ff9896',
       '#98df8a',
       '#6baed6',
       '#ce6dbd',
-      '#c5b0d5',
-      '#9edae5',
+      '#c7c7c7',
+      '#17becf',
       '#637939',
       '#393b79',
       '#c49c94',

@@ -12,6 +12,7 @@ import {
 import { makeStyles } from 'tss-react/mui'
 
 import { followHover, offScreenCenterTarget } from '../autoScroll'
+import { plddtBand } from '../color/presets'
 import { LABEL_ELLIPSIS, LABEL_WIDTH, ROW_HEIGHT } from '../constants'
 import useProteinFeatureTrackData from '../hooks/useProteinFeatureTrackData'
 import { errorMessage } from '../util'
@@ -348,7 +349,7 @@ const ProteinAlignment = observer(function ProteinAlignment({
         <ResidueValueTrack
           cells={confidenceCells}
           colorFor={plddtScale.paint}
-          formatValue={v => `pLDDT ${v.toFixed(0)}`}
+          formatValue={v => `pLDDT ${v.toFixed(0)} · ${plddtBand(v)}`}
           model={model}
         />,
       )

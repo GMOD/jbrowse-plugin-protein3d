@@ -153,8 +153,8 @@ describe('resolvedColor', () => {
     )!
     expect(colorKeyOf(r)).toMatchObject({
       kind: 'ramp',
-      minLabel: 'Hydrophilic',
-      maxLabel: 'Hydrophobic',
+      minLabel: 'Hydrophilic -4.5',
+      maxLabel: '4.5 Hydrophobic',
       noValue: { label: '(no value)', color: '#ff00ff' },
     })
   })
