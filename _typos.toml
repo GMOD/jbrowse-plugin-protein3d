@@ -6,6 +6,11 @@
 extend-ignore-re = ["\\(\\[[0-9a-f]{7,40}\\]\\(https://[^)]+\\)\\)"]
 
 [default.extend-words]
+# PDB ids read as words: 4AKE and 1AKE (adenylate kinase), 1ANF (maltose
+# binding protein), 1CLL (calmodulin), the superposition measured cases
+AKE = "AKE"
+ANF = "ANF"
+CLL = "CLL"
 # amino acid three-letter codes
 THR = "THR"
 SER = "SER"
