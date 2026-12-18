@@ -27,54 +27,86 @@ import type {
  * MST hydrates — no imperative post-creation setup.
  */
 export interface ProteinStructureSpec {
+  /** the structure file, mmCIF or PDB, sniffed from its content */
   url?: string
+  /** the structure file's text, in place of a `url` */
   data?: string
-  // the name of the file `data` was read from, which labels the structure
+  /** the name of the file `data` was read from, which labels the structure */
   fileName?: string
-  // shorthands resolved to `url` at hydration when neither url nor data is set:
-  // uniprotId -> AlphaFold model, alphaFoldComplexId -> AlphaFold DB's
-  // predicted complex, pdbId -> RCSB mmCIF
+  /**
+   * a UniProt accession, resolved to its AlphaFold model's `url` when neither
+   * `url` nor `data` is set
+   */
   uniprotId?: string
+  /**
+   * an AlphaFold DB predicted complex, resolved to its `url` when neither
+   * `url` nor `data` is set
+   */
   alphaFoldComplexId?: string
+  /** a PDB entry, resolved to its RCSB mmCIF `url` when neither `url` nor
+   * `data` is set */
   pdbId?: string
-  // id of the LinearGenomeView this structure maps residues<->codons against
+  /** id of the LinearGenomeView this structure maps residues and codons
+   * against */
   connectedViewId?: string
-  // transcript feature driving the genome<->protein mapping
+  /** the transcript feature the genome-to-protein mapping follows */
   feature?: SimpleFeatureSerialized
-  // protein sequence to align against; '' means use the structure's own
+  /** the protein sequence to align against; '' or absent aligns the
+   * structure's own */
   userProvidedTranscriptSequence?: string
-  // Each selection field takes one range or an array of them.
-  // 0-based half-open structure-residue ranges lit on load, as if clicked
+  /**
+   * residues selected on load as if clicked, as 0-based half-open
+   * structure-residue ranges `{ start, end }`, one or a list
+   */
   initialSelection?: ResidueRanges
-  // the same selection named by author residue numbers, inclusive, the way a
-  // paper cites a site (R248 is { start: 248, end: 248 }); resolved through the
-  // structure's own numbering once it loads
+  /**
+   * residues selected on load, named by author residue numbers, inclusive, as
+   * a paper cites a site: R248 is `{ start: 248, end: 248 }`; resolved through
+   * the structure's own numbering once it loads
+   */
   initialResidues?: ResidueRanges
-  // the same selection as 1-based inclusive residues of the transcript's own
-  // translation, resolved through the alignment; exact for any structure the
-  // transcript aligns to, so a domain map needs no per-entry numbering
+  /**
+   * residues selected on load, as 1-based inclusive positions of the
+   * transcript's own translation, resolved through the alignment: exact for
+   * any structure the transcript aligns to, so a domain map needs no per-entry
+   * numbering
+   */
   initialTranscriptResidues?: ResidueRanges
+  /**
+   * the transcript-to-structure alignment; absent, computed once the structure
+   * loads against the transcript
+   */
   pairwiseAlignment?: PairwiseAlignment
-  // whether pairwiseAlignment came from outside and is used exactly as given;
-  // defaults to true when a pairwiseAlignment is present
+  /**
+   * `pairwiseAlignment` came from outside and is used exactly as given;
+   * true by default when a pairwiseAlignment is present
+   */
   alignmentImported?: boolean
-  // mmCIF entity id the transcript maps to; chosen by alignment when absent
+  /** the mmCIF entity the transcript maps to; chosen by alignment when absent */
   mappedEntityId?: string
-  // drawn in Mol* or not, as `surface.show` is; a structure left out stays
-  // mapped and superposed. Absent draws it
+  /**
+   * drawn in Mol* or not, as `surface.show` is; a structure left out stays
+   * mapped and superposed. Absent draws it
+   */
   show?: boolean
-  // what Mol* builds: absent for the first biological assembly, an assembly id
-  // ('2') for another, or 'deposited' for every chain the file holds
+  /**
+   * what Mol* builds: absent for the first biological assembly, an assembly id
+   * ('2') for another, or 'deposited' for every chain the file holds
+   */
   assembly?: string
-  // author chain ids to draw, the rest left out; absent draws every chain.
-  // A shorthand: the view stores it as `{ field: 'chain', oneOf: chains }` in
-  // front of `filter`
+  /**
+   * author chain ids to draw, the rest left out; absent draws every chain. A
+   * shorthand the view stores as `{ field: 'chain', oneOf: chains }` in front
+   * of `filter`
+   */
   chains?: string[]
-  // which residues of those chains to draw, as a list of field predicates
-  // over the residue table: `residue` (auth_seq_id), `chain` (auth_asym_id),
-  // the residue's own properties and the lookup columns. A residue draws only
-  // where every predicate holds and `chains` keeps its chain; absent draws
-  // every residue
+  /**
+   * which residues of those chains to draw, as field predicates over the
+   * residue table: `residue` (auth_seq_id), `chain` (auth_asym_id), the
+   * residue's own properties and the lookup columns. A residue draws only where
+   * every predicate holds and `chains` keeps its chain; absent draws every
+   * residue
+   */
   filter?: StructureFilter
 }
 

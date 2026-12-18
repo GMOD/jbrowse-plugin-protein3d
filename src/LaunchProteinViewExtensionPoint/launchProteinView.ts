@@ -17,7 +17,10 @@ import {
   withConnectedGenomeView,
 } from './transcriptLinkage'
 
-import type { ProteinStructureSpec } from '../ProteinView/proteinViewSpec'
+import type {
+  ProteinStructureSpec,
+  ProteinViewSpec,
+} from '../ProteinView/proteinViewSpec'
 import type {
   LaunchStructure,
   LaunchViewSettings,
@@ -71,9 +74,25 @@ export interface LaunchArgs extends LaunchViewSettings, ProteinStructureSpec {
    * `transcriptId`, else `gene`, the launch opens
    */
   datasetId?: string
+  /**
+   * the transcript the structures map to, matched with or without its version;
+   * among the `gene`'s transcripts, else found on a track at `connectedView`'s
+   * `loc`
+   */
   transcriptId?: string
   /** 'chr17:7674220 C>T' or 'chr17:7674220', placed on the transcript */
   variant?: string
+  /**
+   * the view's `encoding` (see ProteinViewSpec), checked on launch, an
+   * `alignmentDomain` color adding its sites mark
+   */
+  encoding?: ProteinViewSpec['encoding']
+  /** the view's `transform` lookup steps (see ProteinViewSpec), checked on launch */
+  transform?: ProteinViewSpec['transform']
+  /**
+   * a genome view the launch opens and connects: a LinearGenomeView spec
+   * entry's `assembly`, `loc` and `tracks`
+   */
   connectedView?: ConnectedViewSpec
   /**
    * place a connectedView this launch creates beside the protein view; unset,

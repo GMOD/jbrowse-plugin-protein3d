@@ -238,25 +238,51 @@ One structure in a ProteinView, described declaratively. Every field maps
 directly onto a Structure model property, so a spec is exactly the snapshot MST
 hydrates — no imperative post-creation setup.
 
-- `url`: `string`
-- `data`: `string`
-- `fileName`: `string`
-- `uniprotId`: `string`
-- `alphaFoldComplexId`: `string`
-- `pdbId`: `string`
-- `connectedViewId`: `string`
-- `feature`: `SimpleFeatureSerialized`
-- `userProvidedTranscriptSequence`: `string`
-- `initialSelection`: `ResidueRanges`
-- `initialResidues`: `ResidueRanges`
-- `initialTranscriptResidues`: `ResidueRanges`
-- `pairwiseAlignment`: `PairwiseAlignment`
-- `alignmentImported`: `boolean`
-- `mappedEntityId`: `string`
-- `show`: `boolean`
-- `assembly`: `string`
-- `chains`: `string[]`
-- `filter`: `StructureFilter`
+- `url`: `string` — the structure file, mmCIF or PDB, sniffed from its content
+- `data`: `string` — the structure file's text, in place of a `url`
+- `fileName`: `string` — the name of the file `data` was read from, which labels
+  the structure
+- `uniprotId`: `string` — a UniProt accession, resolved to its AlphaFold model's
+  `url` when neither `url` nor `data` is set
+- `alphaFoldComplexId`: `string` — an AlphaFold DB predicted complex, resolved
+  to its `url` when neither `url` nor `data` is set
+- `pdbId`: `string` — a PDB entry, resolved to its RCSB mmCIF `url` when neither
+  `url` nor `data` is set
+- `connectedViewId`: `string` — id of the LinearGenomeView this structure maps
+  residues and codons against
+- `feature`: `SimpleFeatureSerialized` — the transcript feature the
+  genome-to-protein mapping follows
+- `userProvidedTranscriptSequence`: `string` — the protein sequence to align
+  against; '' or absent aligns the structure's own
+- `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
+  as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
+- `initialResidues`: `ResidueRanges` — residues selected on load, named by
+  author residue numbers, inclusive, as a paper cites a site: R248 is
+  `{ start: 248, end: 248 }`; resolved through the structure's own numbering
+  once it loads
+- `initialTranscriptResidues`: `ResidueRanges` — residues selected on load, as
+  1-based inclusive positions of the transcript's own translation, resolved
+  through the alignment: exact for any structure the transcript aligns to, so a
+  domain map needs no per-entry numbering
+- `pairwiseAlignment`: `PairwiseAlignment` — the transcript-to-structure
+  alignment; absent, computed once the structure loads against the transcript
+- `alignmentImported`: `boolean` — `pairwiseAlignment` came from outside and is
+  used exactly as given; true by default when a pairwiseAlignment is present
+- `mappedEntityId`: `string` — the mmCIF entity the transcript maps to; chosen
+  by alignment when absent
+- `show`: `boolean` — drawn in Mol* or not, as `surface.show` is; a structure
+  left out stays mapped and superposed. Absent draws it
+- `assembly`: `string` — what Mol* builds: absent for the first biological
+  assembly, an assembly id ('2') for another, or 'deposited' for every chain the
+  file holds
+- `chains`: `string[]` — author chain ids to draw, the rest left out; absent
+  draws every chain. A shorthand the view stores as
+  `{ field: 'chain', oneOf: chains }` in front of `filter`
+- `filter`: `StructureFilter` — which residues of those chains to draw, as field
+  predicates over the residue table: `residue` (auth_seq_id), `chain`
+  (auth_asym_id), the residue's own properties and the lookup columns. A residue
+  draws only where every predicate holds and `chains` keeps its chain; absent
+  draws every residue
 
 ### ProteinSurface
 

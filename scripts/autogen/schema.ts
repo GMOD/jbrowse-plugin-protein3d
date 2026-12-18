@@ -7,6 +7,8 @@ import {
   schemaMarkdown,
 } from '@jbrowse/autogen/snapshot-schema'
 
+import type { JsonSchema } from '@jbrowse/autogen/snapshot-schema'
+
 const generated = generateSchemas('tsconfig.json', [
   {
     name: 'ProteinView',
@@ -37,6 +39,29 @@ const generated = generateSchemas('tsconfig.json', [
     constants: { type: 'ProteinView' },
   },
 ])
+
+// A launch member that is a view setting reads as the snapshot's member of
+// the same name does: its description and default come from the model's doc
+// comment, written once there
+const view = generated.find(entry => entry.target.name === 'ProteinView')
+const launch = generated.find(
+  entry => entry.target.name === 'ProteinViewLaunch',
+)
+const viewMembers: Record<string, JsonSchema> = view?.schema.properties ?? {}
+const launchMembers: Record<string, JsonSchema> =
+  launch?.schema.properties ?? {}
+for (const [name, member] of Object.entries(launchMembers)) {
+  const from = viewMembers[name]
+  if (from && member.description === undefined) {
+    launchMembers[name] = {
+      ...(from.description === undefined
+        ? {}
+        : { description: from.description }),
+      ...member,
+      ...('default' in from ? { default: from.default } : {}),
+    }
+  }
+}
 
 const format = formatter('node_modules/.bin/oxfmt')
 

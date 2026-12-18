@@ -16,60 +16,112 @@ comment. A type name refers to a section under Types.
 
 ## Members
 
-- `type` (required): `"ProteinView"`
-- `structures`: `ProteinStructureSpec[]`
+- `type` (required): `"ProteinView"` — the view type
+- `structures`: `ProteinStructureSpec[]` — the structures the view shows, each
+  with the transcript feature it connects to and their pairwise alignment
 - `gene`: `string` — a gene name, looked up in the assembly's text search index;
   alone it launches the gene's AlphaFold model beside a genome view on the gene
 - `datasetId`: `string` — a dataset of the config's protein3d.datasets, whose
   structure listed under `transcriptId`, else `gene`, the launch opens
-- `transcriptId`: `string`
+- `transcriptId`: `string` — the transcript the structures map to, matched with
+  or without its version; among the `gene`'s transcripts, else found on a track
+  at `connectedView`'s `loc`
 - `variant`: `string` — 'chr17:7674220 C>T' or 'chr17:7674220', placed on the
   transcript
-- `connectedView`: `ConnectedViewSpec`
+- `encoding`: `{color}` — the view's `encoding` (see ProteinViewSpec), checked
+  on launch, an `alignmentDomain` color adding its sites mark
+- `transform`: `LookupStep[]` — the view's `transform` lookup steps (see
+  ProteinViewSpec), checked on launch
+- `connectedView`: `ConnectedViewSpec` — a genome view the launch opens and
+  connects: a LinearGenomeView spec entry's `assembly`, `loc` and `tracks`
 - `sideBySide`: `boolean` — place a connectedView this launch creates beside the
   protein view; unset, the launch dialog's stored preference decides
-- `id`: `string`
-- `alignmentAlgorithm`: `string`
-- `encoding`: `any` — the view's `encoding` (see ProteinViewSpec), checked on
-  launch, an `alignmentDomain` color adding its sites mark
-- `transform`: `any` — the view's `transform` lookup steps (see
-  ProteinViewSpec), checked on launch
-- `displayName`: `string`
-- `height`: `number`
-- `showControls`: `boolean`
-- `showAlignment`: `boolean`
-- `showHighlight`: `boolean`
-- `showProteinTracks`: `boolean`
-- `compactTracks`: `boolean`
-- `trackHeight`: `number`
-- `showAllFeatureTracks`: `boolean`
-- `zoomToBaseLevel`: `boolean`
-- `autoScrollAlignment`: `boolean`
-- `camera`: `SavedCamera`
-- `surface`: `ProteinSurfaceInput`
-- `distances`: `DistanceMeasurementInput[]`
-- `marks`: `ResidueMarkInput[]`
-- `silhouettes`: `boolean | FigurePart`
-- `occlusion`: `boolean | FigurePart`
-- `url`: `string`
-- `data`: `string`
-- `fileName`: `string`
-- `uniprotId`: `string`
-- `alphaFoldComplexId`: `string`
-- `pdbId`: `string`
-- `connectedViewId`: `string`
-- `feature`: `SimpleFeatureSerialized`
-- `userProvidedTranscriptSequence`: `string`
-- `initialSelection`: `ResidueRanges`
-- `initialResidues`: `ResidueRanges`
-- `initialTranscriptResidues`: `ResidueRanges`
-- `pairwiseAlignment`: `PairwiseAlignment`
-- `alignmentImported`: `boolean`
-- `mappedEntityId`: `string`
-- `show`: `boolean`
-- `assembly`: `string`
-- `chains`: `string[]`
-- `filter`: `StructureFilter`
+- `id`: `string` — id of the view, generated when a snapshot leaves it out
+- `alignmentAlgorithm`: `string` — the algorithm that aligns the connected
+  transcript's protein to each structure's sequence
+- `displayName`: `string` — displayName is displayed in the header of the view,
+  or assembly names being used if none is specified
+- `height`: `number`, default `650` — height of the view, px
+- `showControls`: `boolean`, default `false` — show Mol*'s own controls in the
+  3D view
+- `showAlignment`: `boolean`, default `true` — show the alignment panel of
+  transcript and structure sequences under the 3D view
+- `showHighlight`: `boolean`, default `false` — shade the residues aligned to
+  the connected transcript, in 3D and in the alignment panel
+- `showProteinTracks`: `boolean`, default `true` — show the feature tracks under
+  the alignment, such as UniProt's domains and sites
+- `compactTracks`: `boolean`, default `true` — render the feature/residue tracks
+  at reduced height
+- `trackHeight`: `number` — px height of one feature-track row once the tracks'
+  resize handle has been dragged; unset, `compactTracks` decides
+- `showAllFeatureTracks`: `boolean`, default `false` — also draw the feature
+  types in MINOR_FEATURE_TYPES and the hydrophobicity track
+- `zoomToBaseLevel`: `boolean`, default `true` — a residue click zooms the
+  connected genome view to the codon, where off it only centers the view there
+- `autoScrollAlignment`: `boolean`, default `false` — scroll the alignment panel
+  to the position hovered in the genome view or the structure
+- `camera`: `SavedCamera` — a fixed camera (see SavedCamera) that load and Reset
+  Zoom both restore, in place of framing the whole scene or the labelled
+  highlights
+- `surface`: `ProteinSurfaceInput` — a translucent molecular surface over each
+  structure's polymer (see ProteinSurface), colored as the cartoon is; absent
+  draws none
+- `distances`: `DistanceMeasurementInput[]` — dashed distances drawn between two
+  sites of a structure, each labelled in angstroms (see DistanceMeasurement);
+  `structure` is the index into `structures`, the first by default
+- `marks`: `ResidueMarkInput[]` — sites, or the residues a filter passes, drawn
+  on their own as spheres, sticks, a cartoon or text (see ResidueMark): a
+  partner's residue, a ligand, a pocket, a partner protein, every pathogenic
+  residue
+- `silhouettes`: `boolean | FigurePart` — silhouettes around every object, a
+  part (see FigurePart, applyFigureStyle)
+- `occlusion`: `boolean | FigurePart` — ambient occlusion, darkening crevices
+  and folds, a part (see applyFigureStyle)
+- `url`: `string` — the structure file, mmCIF or PDB, sniffed from its content
+- `data`: `string` — the structure file's text, in place of a `url`
+- `fileName`: `string` — the name of the file `data` was read from, which labels
+  the structure
+- `uniprotId`: `string` — a UniProt accession, resolved to its AlphaFold model's
+  `url` when neither `url` nor `data` is set
+- `alphaFoldComplexId`: `string` — an AlphaFold DB predicted complex, resolved
+  to its `url` when neither `url` nor `data` is set
+- `pdbId`: `string` — a PDB entry, resolved to its RCSB mmCIF `url` when neither
+  `url` nor `data` is set
+- `connectedViewId`: `string` — id of the LinearGenomeView this structure maps
+  residues and codons against
+- `feature`: `SimpleFeatureSerialized` — the transcript feature the
+  genome-to-protein mapping follows
+- `userProvidedTranscriptSequence`: `string` — the protein sequence to align
+  against; '' or absent aligns the structure's own
+- `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
+  as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
+- `initialResidues`: `ResidueRanges` — residues selected on load, named by
+  author residue numbers, inclusive, as a paper cites a site: R248 is
+  `{ start: 248, end: 248 }`; resolved through the structure's own numbering
+  once it loads
+- `initialTranscriptResidues`: `ResidueRanges` — residues selected on load, as
+  1-based inclusive positions of the transcript's own translation, resolved
+  through the alignment: exact for any structure the transcript aligns to, so a
+  domain map needs no per-entry numbering
+- `pairwiseAlignment`: `PairwiseAlignment` — the transcript-to-structure
+  alignment; absent, computed once the structure loads against the transcript
+- `alignmentImported`: `boolean` — `pairwiseAlignment` came from outside and is
+  used exactly as given; true by default when a pairwiseAlignment is present
+- `mappedEntityId`: `string` — the mmCIF entity the transcript maps to; chosen
+  by alignment when absent
+- `show`: `boolean` — drawn in Mol* or not, as `surface.show` is; a structure
+  left out stays mapped and superposed. Absent draws it
+- `assembly`: `string` — what Mol* builds: absent for the first biological
+  assembly, an assembly id ('2') for another, or 'deposited' for every chain the
+  file holds
+- `chains`: `string[]` — author chain ids to draw, the rest left out; absent
+  draws every chain. A shorthand the view stores as
+  `{ field: 'chain', oneOf: chains }` in front of `filter`
+- `filter`: `StructureFilter` — which residues of those chains to draw, as field
+  predicates over the residue table: `residue` (auth_seq_id), `chain`
+  (auth_asym_id), the residue's own properties and the lookup columns. A residue
+  draws only where every predicate holds and `chains` keeps its chain; absent
+  draws every residue
 
 ## Types
 
@@ -119,6 +171,30 @@ A distance as written, a bare number `strokeWidth` included.
 - `b` (required): `string`
 - `structure`: `number`
 
+### FeatureFilter
+
+A track color's `filter`: the features it reads are those every predicate
+passes, each predicate naming a feature field as `scoreField` does.
+
+`FieldPredicate_string[]`
+
+### FieldPredicate_string
+
+One Vega-Lite field predicate, the host's: the `field` it reads and the tests
+its value must pass, every one given. `noneOf` admits every value it does not
+list, a missing one included.
+
+- `field` (required): `string`
+- `equal`: `string | number`
+- `lt`: `number`
+- `lte`: `number`
+- `gt`: `number`
+- `gte`: `number`
+- `oneOf`: `(string | number)[]`
+- `noneOf`: `(string | number)[]`
+- `valid`: `boolean` — `false` passes exactly the values that are missing,
+  `true` the rest
+
 ### FigurePart
 
 A part of the figure the view draws or not, spelled as a host display's part is
@@ -155,6 +231,18 @@ of the residue table or a lookup column of the view's `transform`.
 - `strokeWidth`: `ThicknessInput`
 - `color`: `{value}`
 
+### LookupAggregate
+
+A list-valued `field` reads as its highest entry.
+
+- `op` (required): `"count" | "distinct" | "max" | "mean" | "min"`
+- `field`: `string`
+- `as` (required): `string`
+
+### LookupStep
+
+`MsaLookup | SourceLookup | TrackLookup | ValuesMapLookup | ValuesRowsLookup`
+
 ### MarkDefInput
 
 `"cartoon" | "sphere" | "stick" | {type, atoms} | {type}`
@@ -171,31 +259,72 @@ whose bare string is the shorthand.
 
 `"text" | {type}`
 
+### MsaAggregate
+
+- `op` (required): `"smallest"`
+- `field` (required): `string`
+- `as` (required): `string`
+
+### MsaLookup
+
+The features the connected MSA view draws on its query row, read live as the
+view changes rather than fetched once.
+
+- `type` (required): `"lookup"`
+- `from` (required): `{source, filter}`
+- `ops` (required): `MsaAggregate[]`
+
 ### ProteinStructureSpec
 
 One structure in a ProteinView, described declaratively. Every field maps
 directly onto a Structure model property, so a spec is exactly the snapshot MST
 hydrates — no imperative post-creation setup.
 
-- `url`: `string`
-- `data`: `string`
-- `fileName`: `string`
-- `uniprotId`: `string`
-- `alphaFoldComplexId`: `string`
-- `pdbId`: `string`
-- `connectedViewId`: `string`
-- `feature`: `SimpleFeatureSerialized`
-- `userProvidedTranscriptSequence`: `string`
-- `initialSelection`: `ResidueRanges`
-- `initialResidues`: `ResidueRanges`
-- `initialTranscriptResidues`: `ResidueRanges`
-- `pairwiseAlignment`: `PairwiseAlignment`
-- `alignmentImported`: `boolean`
-- `mappedEntityId`: `string`
-- `show`: `boolean`
-- `assembly`: `string`
-- `chains`: `string[]`
-- `filter`: `StructureFilter`
+- `url`: `string` — the structure file, mmCIF or PDB, sniffed from its content
+- `data`: `string` — the structure file's text, in place of a `url`
+- `fileName`: `string` — the name of the file `data` was read from, which labels
+  the structure
+- `uniprotId`: `string` — a UniProt accession, resolved to its AlphaFold model's
+  `url` when neither `url` nor `data` is set
+- `alphaFoldComplexId`: `string` — an AlphaFold DB predicted complex, resolved
+  to its `url` when neither `url` nor `data` is set
+- `pdbId`: `string` — a PDB entry, resolved to its RCSB mmCIF `url` when neither
+  `url` nor `data` is set
+- `connectedViewId`: `string` — id of the LinearGenomeView this structure maps
+  residues and codons against
+- `feature`: `SimpleFeatureSerialized` — the transcript feature the
+  genome-to-protein mapping follows
+- `userProvidedTranscriptSequence`: `string` — the protein sequence to align
+  against; '' or absent aligns the structure's own
+- `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
+  as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
+- `initialResidues`: `ResidueRanges` — residues selected on load, named by
+  author residue numbers, inclusive, as a paper cites a site: R248 is
+  `{ start: 248, end: 248 }`; resolved through the structure's own numbering
+  once it loads
+- `initialTranscriptResidues`: `ResidueRanges` — residues selected on load, as
+  1-based inclusive positions of the transcript's own translation, resolved
+  through the alignment: exact for any structure the transcript aligns to, so a
+  domain map needs no per-entry numbering
+- `pairwiseAlignment`: `PairwiseAlignment` — the transcript-to-structure
+  alignment; absent, computed once the structure loads against the transcript
+- `alignmentImported`: `boolean` — `pairwiseAlignment` came from outside and is
+  used exactly as given; true by default when a pairwiseAlignment is present
+- `mappedEntityId`: `string` — the mmCIF entity the transcript maps to; chosen
+  by alignment when absent
+- `show`: `boolean` — drawn in Mol* or not, as `surface.show` is; a structure
+  left out stays mapped and superposed. Absent draws it
+- `assembly`: `string` — what Mol* builds: absent for the first biological
+  assembly, an assembly id ('2') for another, or 'deposited' for every chain the
+  file holds
+- `chains`: `string[]` — author chain ids to draw, the rest left out; absent
+  draws every chain. A shorthand the view stores as
+  `{ field: 'chain', oneOf: chains }` in front of `filter`
+- `filter`: `StructureFilter` — which residues of those chains to draw, as field
+  predicates over the residue table: `residue` (auth_seq_id), `chain`
+  (auth_asym_id), the residue's own properties and the lookup columns. A residue
+  draws only where every predicate holds and `chains` keeps its chain; absent
+  draws every residue
 
 ### ProteinSurfaceInput
 
@@ -210,6 +339,10 @@ A mark as a launch or applyFigure takes it, with the 3.0 shorthands the view
 stores in their full spelling.
 
 `FilterMarkInput | SiteMarkInput | TextMarkInput`
+
+### ResidueValue
+
+`string | number`
 
 ### SavedCamera
 
@@ -259,6 +392,15 @@ shows one rung; `mode` defaults to perspective.
 - `site` (required): `string`
 - `structure`: `number`
 
+### SourceLookup
+
+A source the plugin reads by name, its records taking `filter` and `ops` as a
+track's features do.
+
+- `type` (required): `"lookup"`
+- `from` (required): `{source, filter}`
+- `ops` (required): `LookupAggregate[]`
+
 ### StructureFilter
 
 A structure's `filter`: the residues it draws are those every predicate passes.
@@ -292,6 +434,30 @@ its value.
 
 `number | ThicknessChannel`
 
+### TrackLookup
+
+- `type` (required): `"lookup"`
+- `from` (required): `{trackId, filter}`
+- `ops` (required): `LookupAggregate[]`
+
 ### Triple
 
 `[number, number, number]`
+
+### ValuesMapLookup
+
+Keyed by 1-based transcript position: one column compact, named by `as`, several
+as rows named by `fields`. `default` is what every residue of the mapped entity
+takes for a column the session gives it no value for.
+
+- `type` (required): `"lookup"`
+- `from` (required): `{values}`
+- `as`: `string`
+- `default`: `ResidueValue`
+
+### ValuesRowsLookup
+
+- `type` (required): `"lookup"`
+- `from` (required): `{values, key}`
+- `fields` (required): `string[]`
+- `default`: `ResidueValue`
