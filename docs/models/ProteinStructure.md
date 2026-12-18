@@ -371,6 +371,15 @@ until the load lands in the current plugin: a load that builds none throws.
 molstarStructures: new Array<MolstarStructure>()
 ```
 
+#### volatile: panelWidth
+
+Width of the alignment panel's scrolling area, px, which a fitted alignment
+divides among its columns
+
+```ts
+panelWidth: 0
+```
+
 #### volatile: partnerHover
 
 The hovered residue of a chain other than the mapped one, such as a
@@ -608,7 +617,9 @@ colorPlacement: ColumnStatus | undefined
 #### getter: columnWidth
 
 Pixels per alignment column: the x scale every row of the panel draws with and
-every pointer position is read back through.
+every pointer position is read back through. One letter's width, or under
+`alignmentZoom: 'fit'` the panel's width shared among the columns, never wider
+than a letter
 
 ```ts
 columnWidth: number
@@ -681,6 +692,15 @@ tableFieldStatus
 
 ```ts
 filterFieldStatuses: Record<string, ColumnStatus>
+```
+
+#### getter: fitsPanel
+
+Whether the panel fits the whole alignment to its width (see the view's
+alignmentZoom)
+
+```ts
+fitsPanel: boolean
 ```
 
 #### getter: genomeNaming
@@ -797,6 +817,14 @@ What one lane of the feature tracks takes, bar and gap
 
 ```ts
 laneHeight: number
+```
+
+#### getter: lettersFit
+
+Whether a column is wide enough for its residue's letter
+
+```ts
+lettersFit: boolean
 ```
 
 #### getter: loadedToMolstar
@@ -1429,12 +1457,6 @@ setError: (error: unknown) => void
 setHoveredPosition: (arg?: { structureSeqPos?: number | undefined; chain?: string | undefined; } | undefined) => void
 ```
 
-#### action: setIsMouseInAlignment
-
-```ts
-setIsMouseInAlignment: (val: boolean) => void
-```
-
 #### action: setLoadError
 
 ```ts
@@ -1445,6 +1467,12 @@ setLoadError: (error: unknown) => void
 
 ```ts
 setMappedEntityId: (id?: string | undefined) => void
+```
+
+#### action: setPanelWidth
+
+```ts
+setPanelWidth: (width: number) => void
 ```
 
 #### action: setPartnerHover

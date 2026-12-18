@@ -128,8 +128,11 @@ or a `pdbId` (an RCSB mmCIF):
 - A stored preference only fills a setting the snapshot does not name, so an
   explicitly declared value always wins, even when it equals the property
   default.
-- Every other setting, `showHighlight` and `zoomToBaseLevel` among them, stays
-  with its view.
+- Every other setting, `showHighlight`, `zoomToBaseLevel` and `alignmentZoom`
+  among them, stays with its view. `alignmentZoom: 'fit'` shows the whole
+  protein in the alignment panel, one column under a pixel wide for a long one,
+  its letters dropped once a column is narrower than one and its ruler labelled
+  every 50, 100, 500 or 1,000 residues so labels stay apart.
 
 ### The 1D annotation view
 

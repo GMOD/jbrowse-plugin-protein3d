@@ -121,6 +121,11 @@
       "type": "boolean",
       "default": false
     },
+    "alignmentZoom": {
+      "description": "how the alignment panel spends its width: `residues` draws a letter\nper column and scrolls, `fit` shares the panel's width among every\ncolumn so the whole protein shows, its letters dropped once a column\nis narrower than one",
+      "enum": ["fit", "residues"],
+      "default": "residues"
+    },
     "camera": {
       "description": "a fixed camera (see SavedCamera) that load and Reset Zoom both\nrestore, in place of framing the whole scene or the labelled\nhighlights",
       "$ref": "#/$defs/SavedCamera"

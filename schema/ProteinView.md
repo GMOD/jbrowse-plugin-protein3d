@@ -32,6 +32,10 @@ comment. A type name refers to a section under Types.
   connected genome view to the codon, where off it only centers the view there
 - `autoScrollAlignment`: `boolean`, default `false` — scroll the alignment panel
   to the position hovered in the genome view or the structure
+- `alignmentZoom`: `"fit" | "residues"`, default `"residues"` — how the
+  alignment panel spends its width: `residues` draws a letter per column and
+  scrolls, `fit` shares the panel's width among every column so the whole
+  protein shows, its letters dropped once a column is narrower than one
 - `encoding`: `{color}`, default `{}` — the channels every loaded structure is
   drawn by: `color`, the host's color channel over a protein field (see
   PROTEIN_FIELDS) or a lookup column; no color is Mol*'s default

@@ -22,6 +22,12 @@ import type {
 } from 'p2s_mapper'
 
 /**
+ * How the alignment panel spends its width: a letter per column, scrolling,
+ * or the whole alignment fitted to the panel
+ */
+export type AlignmentZoom = 'residues' | 'fit'
+
+/**
  * One structure in a ProteinView, described declaratively. Every field maps
  * directly onto a Structure model property, so a spec is exactly the snapshot
  * MST hydrates — no imperative post-creation setup.
@@ -130,6 +136,7 @@ export interface ProteinViewSpec {
   showAllFeatureTracks?: boolean
   zoomToBaseLevel?: boolean
   autoScrollAlignment?: boolean
+  alignmentZoom?: 'residues' | 'fit'
   encoding?: { color?: ColorChannel }
   transform?: readonly LookupStep[]
   alignmentAlgorithm?: AlignmentAlgorithm

@@ -590,6 +590,47 @@ describe('Protein3d Plugin E2E', () => {
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
 
+  it('fits the whole alignment to the panel, its ruler labelled apart', async () => {
+    await openSessionSpec(page, {
+      views: [
+        {
+          type: 'ProteinView',
+          pdbId: '1TUP',
+          transcriptId: 'ENST00000269305.9',
+          alignmentZoom: 'fit',
+          connectedView: {
+            assembly: 'hg38',
+            loc: 'chr17:7,673,700-7,674,700',
+            tracks: [TRACK_ID],
+          },
+        },
+      ],
+    })
+    await waitForProteinView(page)
+    await page.waitForSelector('[data-testid="alignment-rows"]', {
+      timeout: 60_000,
+    })
+    const fitted = await page.$eval('[data-testid="alignment-rows"]', rows => {
+      const scroller = rows.parentElement!
+      const labels = [
+        ...rows.querySelectorAll<HTMLElement>('span[style*="border-left"]'),
+      ]
+        .map(span => span.textContent)
+        .filter(text => !!text)
+      return {
+        rowsWidth: rows.getBoundingClientRect().width,
+        panelWidth: scroller.clientWidth,
+        scrolls: scroller.scrollWidth > scroller.clientWidth,
+        labels,
+      }
+    })
+    expect(fitted.scrolls).toBe(false)
+    expect(fitted.rowsWidth).toBeLessThanOrEqual(fitted.panelWidth)
+    expect(fitted.labels.length).toBeGreaterThan(0)
+    expect(fitted.labels.every(label => Number(label) % 50 === 0)).toBe(true)
+    expect(pageComplaintsSince()).toEqual([])
+  }, 300_000)
+
   // A declared selection is the user's to put down like a clicked one. This
   // leg is what shows Mol* reports a click on empty canvas at all; the unit
   // tests take that as given.

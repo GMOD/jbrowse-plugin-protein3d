@@ -1009,6 +1009,37 @@ test('label names the structure by id so stacked panels can be told apart', () =
   ])
 })
 
+test('a fitted alignment shares the panel among its columns, never wider than a letter', () => {
+  const parent = TestParent.props({
+    alignmentZoom: types.optional(
+      types.enumeration(['residues', 'fit']),
+      'residues',
+    ),
+  }).create({
+    alignmentZoom: 'fit',
+    structures: [
+      {
+        userProvidedTranscriptSequence: 'PPMKAA',
+        pairwiseAlignment: {
+          consensus: '  ||||',
+          alns: [
+            { id: 'a', seq: 'PPMKAA' },
+            { id: 'b', seq: '--MKAA' },
+          ],
+        },
+      },
+    ],
+  })
+  const model = parent.structures[0]!
+  expect(model.columnWidth).toBe(6)
+  model.setPanelWidth(12)
+  expect(model.columnWidth).toBe(2)
+  expect(model.lettersFit).toBe(false)
+  model.setPanelWidth(600)
+  expect(model.columnWidth).toBe(6)
+  expect(model.lettersFit).toBe(true)
+})
+
 test('hoverString reads out the aligned transcript residue beside the structure residue', () => {
   const parent = TestParent.create({
     structures: [

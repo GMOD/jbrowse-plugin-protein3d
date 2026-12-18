@@ -166,6 +166,23 @@ const ProteinAlignment = observer(function ProteinAlignment({
 
   useEffect(() => followHover(model, () => containerRef.current), [model])
 
+  // a fitted alignment shares the scrolling area's width among its columns
+  const { fitsPanel } = model
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !fitsPanel) {
+      return
+    }
+    const observer = new ResizeObserver(() => {
+      model.setPanelWidth(container.clientWidth)
+    })
+    observer.observe(container)
+    model.setPanelWidth(container.clientWidth)
+    return () => {
+      observer.disconnect()
+    }
+  }, [model, panelAlignment, fitsPanel])
+
   // Scroll a selection into view when it changes to an off-screen one — both
   // a declared seed on open and a later click on a distant feature bar, which
   // would otherwise select something the user can't see. Several ranges scroll
@@ -218,7 +235,7 @@ const ProteinAlignment = observer(function ProteinAlignment({
     content: (
       <div style={{ lineHeight: `${ROW_HEIGHT}px` }}>
         {shading}
-        <SplitString model={model} str={str} />
+        {model.lettersFit ? <SplitString model={model} str={str} /> : null}
       </div>
     ),
     selectsResidue: true,

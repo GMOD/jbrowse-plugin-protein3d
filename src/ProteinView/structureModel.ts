@@ -9,6 +9,7 @@ import {
 import { autorun, when } from 'mobx'
 import {
   alignmentCol,
+  alignmentLength,
   alignmentQuality,
   entityAlignedTo,
   entityLabel,
@@ -112,7 +113,7 @@ import type {
   StructureAssembly,
   StructureData,
 } from './loadStructureData'
-import type { ProteinStructureSpec } from './proteinViewSpec'
+import type { AlignmentZoom, ProteinStructureSpec } from './proteinViewSpec'
 import type { StructureFilter } from './residueFilter'
 import type { FilterMark, MarkTable } from './residueMarks'
 import type { SelectionTarget } from './residueRanges'
@@ -207,6 +208,7 @@ function filterColumnStatus(
 
 export interface ParentProteinView {
   zoomToBaseLevel: boolean
+  alignmentZoom: AlignmentZoom
   autoScrollAlignment: boolean
   showHighlight: boolean
   showProteinTracks: boolean
@@ -440,6 +442,12 @@ const Structure = types
      * #volatile
      */
     isMouseInAlignment: false,
+    /**
+     * #volatile
+     * Width of the alignment panel's scrolling area, px, which a fitted
+     * alignment divides among its columns
+     */
+    panelWidth: 0,
     /**
      * #volatile
      * Why no alignment could be computed, when the structure has sequences but
@@ -853,6 +861,9 @@ const Structure = types
     /**
      * #action
      */
+    setPanelWidth(width: number) {
+      self.panelWidth = width
+    },
     setIsMouseInAlignment(val: boolean) {
       self.isMouseInAlignment = val
     },
@@ -1305,11 +1316,34 @@ const Structure = types
     },
     /**
      * #getter
+     * Whether the panel fits the whole alignment to its width (see the view's
+     * alignmentZoom)
+     */
+    get fitsPanel() {
+      return this.parentView.alignmentZoom === 'fit'
+    },
+    /**
+     * #getter
      * Pixels per alignment column: the x scale every row of the panel draws
-     * with and every pointer position is read back through.
+     * with and every pointer position is read back through. One letter's
+     * width, or under `alignmentZoom: 'fit'` the panel's width shared among
+     * the columns, never wider than a letter
      */
     get columnWidth(): number {
-      return CHAR_WIDTH
+      const { panelWidth } = self
+      const columns = this.panelAlignment
+        ? alignmentLength(this.panelAlignment)
+        : 0
+      return this.fitsPanel && panelWidth > 0 && columns > 0
+        ? Math.min(CHAR_WIDTH, panelWidth / columns)
+        : CHAR_WIDTH
+    },
+    /**
+     * #getter
+     * Whether a column is wide enough for its residue's letter
+     */
+    get lettersFit() {
+      return this.columnWidth >= CHAR_WIDTH
     },
     get trackHeight(): number {
       return trackHeightOf(this.parentView)

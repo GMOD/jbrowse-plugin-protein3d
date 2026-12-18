@@ -543,6 +543,7 @@ spec entry or from code.
 | `trackHeight`                    | No       | Height in px of one feature-track row, 2 to 40, overriding `compactTracks` ‡                                                                                                                                                                                  |
 | `showAllFeatureTracks`           | No       | Also draw the minor UniProt types and the hydrophobicity track ‡                                                                                                                                                                                              |
 | `autoScrollAlignment`            | No       | Scroll the alignment to the hovered residue ‡                                                                                                                                                                                                                 |
+| `alignmentZoom`                  | No       | `residues` (default) draws a letter per column and scrolls; `fit` fits the whole alignment to the panel's width ‡                                                                                                                                             |
 | `zoomToBaseLevel`                | No       | Zoom to base level on click (default: true)                                                                                                                                                                                                                   |
 | `sideBySide`                     | No       | Place a `connectedView` this launch creates beside the protein view                                                                                                                                                                                           |
 | `variant`                        | No       | A base or change, `chr17:7674220 C>T`, labelled and selected; see [below](#variant)                                                                                                                                                                           |
@@ -935,11 +936,11 @@ fails only when no structure is left and no `gene` supplies one.
 matching columns in the alignment panel. A selection made afterwards replaces
 the highlight on the structure.
 
-‡ `showProteinTracks` and `autoScrollAlignment` act inside the alignment panel,
-so each needs `showAlignment`. `showAllFeatureTracks`, `compactTracks` and
-`trackHeight` change the feature tracks, so each needs `showAlignment` and
-`showProteinTracks`. The view clamps a `trackHeight` outside 2 to 40 px to the
-nearer limit.
+‡ `showProteinTracks`, `autoScrollAlignment` and `alignmentZoom` act inside the
+alignment panel, so each needs `showAlignment`. `showAllFeatureTracks`,
+`compactTracks` and `trackHeight` change the feature tracks, so each needs
+`showAlignment` and `showProteinTracks`. The view clamps a `trackHeight` outside
+2 to 40 px to the nearer limit.
 
 ### `datasetId`
 

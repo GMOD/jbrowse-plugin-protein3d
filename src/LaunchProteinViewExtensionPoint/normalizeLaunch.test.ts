@@ -481,3 +481,15 @@ test('a variant of the wrong type is reported and left out', () => {
     "`variant` is not a string such as 'chr17:7674220 C>T' or 'chr17:7674220' and was ignored",
   ])
 })
+
+test('alignmentZoom takes residues or fit, and anything else is dropped by name', () => {
+  expect(accepted({ pdbId: '1TUP', alignmentZoom: 'fit' })).toMatchObject({
+    settings: { alignmentZoom: 'fit' },
+    warnings: [],
+  })
+  const { settings, warnings } = accepted({ pdbId: '1TUP', alignmentZoom: 2 })
+  expect(settings.alignmentZoom).toBeUndefined()
+  expect(warnings).toEqual([
+    "`alignmentZoom` is not 'residues' or 'fit' and was ignored",
+  ])
+})

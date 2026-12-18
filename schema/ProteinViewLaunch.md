@@ -65,6 +65,10 @@ comment. A type name refers to a section under Types.
   connected genome view to the codon, where off it only centers the view there
 - `autoScrollAlignment`: `boolean`, default `false` — scroll the alignment panel
   to the position hovered in the genome view or the structure
+- `alignmentZoom`: `"fit" | "residues"`, default `"residues"` — how the
+  alignment panel spends its width: `residues` draws a letter per column and
+  scrolls, `fit` shares the panel's width among every column so the whole
+  protein shows, its letters dropped once a column is narrower than one
 - `camera`: `SavedCamera` — a fixed camera (see SavedCamera) that load and Reset
   Zoom both restore, in place of framing the whole scene or the labelled
   highlights

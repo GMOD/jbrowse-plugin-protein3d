@@ -101,7 +101,11 @@ import type { PaintedColor } from './applyColorTheme'
 import type { ColorChannel, ColorSetting, LookupStep } from './color/setting'
 import type { FigurePart } from './markProblems'
 import type { DistanceMeasurement } from './measurements'
-import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
+import type {
+  AlignmentZoom,
+  ProteinFigure,
+  ProteinStructureSpec,
+} from './proteinViewSpec'
 import type { FigureNoticeKind } from './reportPluginFailure'
 import type { FilterMark, MarkColorKey, ResidueMark } from './residueMarks'
 import type { SavedCamera } from './savedCamera'
@@ -348,6 +352,17 @@ function stateModelFactory() {
          * or the structure
          */
         autoScrollAlignment: false,
+        /**
+         * #property
+         * how the alignment panel spends its width: `residues` draws a letter
+         * per column and scrolls, `fit` shares the panel's width among every
+         * column so the whole protein shows, its letters dropped once a column
+         * is narrower than one
+         */
+        alignmentZoom: types.optional(
+          types.enumeration(['residues', 'fit']),
+          'residues',
+        ),
         /**
          * #property
          * the channels every loaded structure is drawn by: `color`, the
@@ -942,6 +957,12 @@ function stateModelFactory() {
        */
       toggleBehavior(key: BehaviorSetting) {
         self[key] = !self[key]
+      },
+      /**
+       * #action
+       */
+      setAlignmentZoom(zoom: AlignmentZoom) {
+        self.alignmentZoom = zoom
       },
       /**
        * #action

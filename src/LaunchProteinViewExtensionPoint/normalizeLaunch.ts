@@ -13,6 +13,7 @@ import { VARIANT_SPELLING, parseLaunchVariant } from './launchVariant'
 
 import type { DistanceMeasurement } from '../ProteinView/measurements'
 import type {
+  AlignmentZoom,
   ProteinStructureSpec,
   ProteinViewSpec,
 } from '../ProteinView/proteinViewSpec'
@@ -304,6 +305,10 @@ function readLinkage(
   }
 }
 
+function isAlignmentZoom(value: unknown): value is AlignmentZoom {
+  return value === 'residues' || value === 'fit'
+}
+
 function readViewSettings(
   fields: ReadonlyMap<string, unknown>,
   warnings: string[],
@@ -329,6 +334,11 @@ function readViewSettings(
     showAllFeatureTracks: flag('showAllFeatureTracks'),
     zoomToBaseLevel: flag('zoomToBaseLevel'),
     autoScrollAlignment: flag('autoScrollAlignment'),
+    alignmentZoom: read(
+      'alignmentZoom',
+      isAlignmentZoom,
+      "'residues' or 'fit'",
+    ),
     alignmentAlgorithm: read('alignmentAlgorithm', isString, 'a string'),
     encoding: fields.get('encoding'),
     transform: fields.get('transform'),

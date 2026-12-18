@@ -45,6 +45,19 @@ else the first
 alignmentStructureIndex: types.maybe(types.number)
 ```
 
+#### property: alignmentZoom
+
+how the alignment panel spends its width: `residues` draws a letter per column
+and scrolls, `fit` shares the panel's width among every column so the whole
+protein shows, its letters dropped once a column is narrower than one
+
+```ts
+alignmentZoom: types.optional(
+    types.enumeration(['residues', 'fit']),
+    'residues',
+  )
+```
+
 #### property: autoScrollAlignment
 
 scroll the alignment panel to the position hovered in the genome view or the
@@ -636,6 +649,12 @@ in proportion.
 
 ```ts
 resizeTracks: (distance: number) => void
+```
+
+#### action: setAlignmentZoom
+
+```ts
+setAlignmentZoom: (zoom: AlignmentZoom) => void
 ```
 
 #### action: setColor
