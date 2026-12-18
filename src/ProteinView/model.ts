@@ -1038,6 +1038,11 @@ function stateModelFactory() {
               self.countPaint(1)
               colorQueue = colorQueue
                 .then(async () => {
+                  // a later run is queued behind this one and redraws all of
+                  // it from newer state, so an outdated run does nothing
+                  if (run !== colorRun) {
+                    return
+                  }
                   const keys = await drawOnlyTableResidues({
                     plugin: molstarPluginContext,
                     structures: narrowing.flatMap(
