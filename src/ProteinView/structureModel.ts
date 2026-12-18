@@ -60,7 +60,12 @@ import {
 } from './exons'
 import { complexMembersLabel, fileUniProtMappings } from './fileUniProt'
 import { frameResidues } from './frameSelection'
-import { codonLocus, hoverReadout } from './hoverReadout'
+import {
+  codonLocus,
+  hoverReadout,
+  partnerName,
+  partnerReadout,
+} from './hoverReadout'
 import {
   clickProteinToGenome,
   navigateToProteinPosition,
@@ -145,6 +150,12 @@ function isGenomeView(view: { id: string }): view is LGV {
   return 'assemblyNames' in view
 }
 type MaybePairwiseAlignment = PairwiseAlignment | undefined
+
+interface PartnerResidue {
+  entity: Entity
+  structureSeqPos: number
+  chain: string
+}
 
 function chainAgainstItself(seq: string): PairwiseAlignment {
   const row = { id: 'structure', seq }
@@ -403,6 +414,18 @@ const Structure = types
           source: 'structure' | 'genome' | 'msa'
         }
       | undefined,
+    /**
+     * #volatile
+     * The hovered residue of a chain other than the mapped one, such as a
+     * heterodimer's partner, which the header names; see partnerPosition
+     */
+    partnerHover: undefined as PartnerResidue | undefined,
+    /**
+     * #volatile
+     * The partner chain last clicked, whose gene, which only an AlphaFold DB
+     * complex's file names, the header offers to go to
+     */
+    clickedPartner: undefined as Entity | undefined,
     /**
      * #volatile
      */
@@ -1323,6 +1346,24 @@ const Structure = types
     },
     /**
      * #method
+     * The residue a Mol* hover or click names on a chain of this structure
+     * other than the mapped one, such as a heterodimer's partner, or
+     * undefined when it landed on the mapped chain, another structure, or no
+     * polymer. A homodimer's copies are one entity, so they map instead.
+     */
+    partnerPosition(info: MolstarLocationInfo): PartnerResidue | undefined {
+      const entity =
+        self.molstarModelIds.includes(info.modelId) &&
+        info.entityId !== self.mappedEntity?.entityId
+          ? self.entities?.find(e => e.entityId === info.entityId)
+          : undefined
+      const structureSeqPos = entity?.seqIds.indexOf(info.labelSeqId) ?? -1
+      return entity && structureSeqPos >= 0
+        ? { entity, structureSeqPos, chain: info.chain }
+        : undefined
+    },
+    /**
+     * #method
      * The genome regions structure-residue ranges cover, one per stretch of
      * contiguous coding bases.
      */
@@ -1647,7 +1688,8 @@ const Structure = types
     /**
      * #getter
      * The hovered residue, read out for the header, with its exon while the
-     * view colors by exon; see hoverReadout
+     * view colors by exon; see hoverReadout. A partner chain's residue is
+     * read out by the protein it belongs to; see partnerReadout
      */
     get hoverString() {
       const hover = self.hoverPosition
@@ -1662,6 +1704,7 @@ const Structure = types
         transcriptPosition !== undefined
           ? self.residueExons.get(transcriptPosition)
           : undefined
+      const partner = self.partnerHover
       return hover
         ? hoverReadout({
             hover,
@@ -1671,7 +1714,12 @@ const Structure = types
             locus: self.hoverGenomeLocus,
             exon: exon && exons ? exonLabel(exon, exons.numbering) : undefined,
           })
-        : ''
+        : partner
+          ? partnerReadout({
+              ...partner,
+              name: partnerName(partner.entity, self.uniProtMappings),
+            })
+          : ''
     },
     /**
      * #getter
@@ -2143,6 +2191,31 @@ const Structure = types
       self.setAlignmentHoverRange(undefined)
       self.setSelectedFeatureId(undefined)
       self.setHoveredPosition(undefined)
+      self.partnerHover = undefined
+      self.clickedPartner = undefined
+    },
+    /**
+     * #action
+     * Records a Mol* hover that landed on a partner chain of this structure,
+     * or clears it; unchanged residues write nothing, as setHoveredPosition
+     */
+    setPartnerHover(info?: MolstarLocationInfo) {
+      const next = info && self.partnerPosition(info)
+      const current = self.partnerHover
+      if (
+        next?.entity !== current?.entity ||
+        next?.structureSeqPos !== current?.structureSeqPos ||
+        next?.chain !== current?.chain
+      ) {
+        self.partnerHover = next
+      }
+    },
+    /**
+     * #action
+     * Records which partner chain a Mol* click landed on, or none
+     */
+    setClickedPartner(info?: MolstarLocationInfo) {
+      self.clickedPartner = info && self.partnerPosition(info)?.entity
     },
   }))
   .actions(self => ({

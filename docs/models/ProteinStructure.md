@@ -229,6 +229,15 @@ The biological assemblies the loaded entry lists
 assemblies: new Array<StructureAssembly>()
 ```
 
+#### volatile: clickedPartner
+
+The partner chain last clicked, whose gene, which only an AlphaFold DB complex's
+file names, the header offers to go to
+
+```ts
+clickedPartner: undefined as Entity | undefined
+```
+
 #### volatile: clickedStructureRanges
 
 The persistent selection as sorted, disjoint 0-based half-open
@@ -360,6 +369,15 @@ until the load lands in the current plugin: a load that builds none throws.
 
 ```ts
 molstarStructures: new Array<MolstarStructure>()
+```
+
+#### volatile: partnerHover
+
+The hovered residue of a chain other than the mapped one, such as a
+heterodimer's partner, which the header names; see partnerPosition
+
+```ts
+partnerHover: undefined as PartnerResidue | undefined
 ```
 
 #### volatile: pendingEntityId
@@ -713,7 +731,8 @@ hoverLabelSeqIds: number[]
 #### getter: hoverString
 
 The hovered residue, read out for the header, with its exon while the view
-colors by exon; see hoverReadout
+colors by exon; see hoverReadout. A partner chain's residue is read out by the
+protein it belongs to; see partnerReadout
 
 ```ts
 hoverString: string
@@ -1119,6 +1138,17 @@ none, is no failure: the mark names it in `quietFields` and draws what passes.
 markTable: (mark: FilterMark) => MarkTable
 ```
 
+#### method: partnerPosition
+
+The residue a Mol* hover or click names on a chain of this structure other than
+the mapped one, such as a heterodimer's partner, or undefined when it landed on
+the mapped chain, another structure, or no polymer. A homodimer's copies are one
+entity, so they map instead.
+
+```ts
+partnerPosition: (info: MolstarLocationInfo) => PartnerResidue | undefined
+```
+
 #### method: residueNumber
 
 What the mapped entity's residue at a 0-based position is called: its author
@@ -1336,6 +1366,14 @@ default, the first assembly, is stored as absent.
 setAssembly: (assembly: string) => void
 ```
 
+#### action: setClickedPartner
+
+Records which partner chain a Mol* click landed on, or none
+
+```ts
+setClickedPartner: (info?: MolstarLocationInfo | undefined) => void
+```
+
 #### action: setClickedStructureRanges
 
 ```ts
@@ -1384,6 +1422,15 @@ setLoadError: (error: unknown) => void
 
 ```ts
 setMappedEntityId: (id?: string | undefined) => void
+```
+
+#### action: setPartnerHover
+
+Records a Mol* hover that landed on a partner chain of this structure, or clears
+it; unchanged residues write nothing, as setHoveredPosition
+
+```ts
+setPartnerHover: (info?: MolstarLocationInfo | undefined) => void
 ```
 
 #### action: setResolvedUrl
