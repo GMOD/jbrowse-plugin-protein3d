@@ -944,6 +944,76 @@ export async function failRequests(page: Page, urlPattern: string) {
   }
 }
 
+/**
+ * Answer RCSB's data API as if it had no entry `pdbId`, passing every other
+ * entry of the same answer through. Every four-character id RCSB accepts is
+ * being issued (9XXX, the dialog leg's absent entry, became one), so an absent
+ * entry is the answer edited, not an id chosen. A response-stage
+ * `Fetch.enable` scoped to the GraphQL endpoint alone, as `failRequests` is.
+ */
+export async function hideRcsbEntry(page: Page, pdbId: string) {
+  const client = await page.createCDPSession()
+  const hidden = pdbId.toUpperCase()
+  const kept = (entry: unknown) =>
+    !(
+      typeof entry === 'object' &&
+      entry !== null &&
+      Reflect.get(entry, 'rcsb_id') === hidden
+    )
+  client.on(
+    'Fetch.requestPaused',
+    ({ requestId, request, responseStatusCode, responseHeaders }) => {
+      if (request.method !== 'POST' || responseStatusCode === undefined) {
+        client.send('Fetch.continueRequest', { requestId }).catch(() => {})
+        return
+      }
+      client
+        .send('Fetch.getResponseBody', { requestId })
+        .then(({ body, base64Encoded }) => {
+          const text = base64Encoded
+            ? Buffer.from(body, 'base64').toString('utf8')
+            : body
+          const answer: unknown = JSON.parse(text)
+          const data: unknown =
+            typeof answer === 'object' && answer !== null
+              ? Reflect.get(answer, 'data')
+              : undefined
+          if (typeof data === 'object' && data !== null) {
+            const entries: unknown = Reflect.get(data, 'entries')
+            if (Array.isArray(entries)) {
+              Reflect.set(data, 'entries', entries.filter(kept))
+            }
+            if (!kept(Reflect.get(data, 'entry'))) {
+              Reflect.set(data, 'entry', null)
+            }
+          }
+          return client.send('Fetch.fulfillRequest', {
+            requestId,
+            responseCode: responseStatusCode,
+            responseHeaders: (responseHeaders ?? []).filter(
+              h => h.name.toLowerCase() !== 'content-length',
+            ),
+            body: Buffer.from(JSON.stringify(answer)).toString('base64'),
+          })
+        })
+        .catch(() => {
+          client.send('Fetch.continueRequest', { requestId }).catch(() => {})
+        })
+    },
+  )
+  await client.send('Fetch.enable', {
+    patterns: [
+      { urlPattern: '*data.rcsb.org/graphql*', requestStage: 'Response' },
+    ],
+  })
+  return {
+    stop: async () => {
+      await client.send('Fetch.disable').catch(() => {})
+      await client.detach().catch(() => {})
+    },
+  }
+}
+
 export async function getProteinViewState(page: Page) {
   return page.evaluate(() => {
     const view = window.JBrowseSession?.views?.find(

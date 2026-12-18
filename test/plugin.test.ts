@@ -1,7 +1,15 @@
 import path from 'node:path'
 
 import { waitForFrame, waitForJBrowseReady } from '@jbrowse/capture'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+} from 'vitest'
 
 import {
   DATASET_CONFIG,
@@ -22,6 +30,7 @@ import {
   createJBrowsePage,
   expandStructureSection,
   failRequests,
+  hideRcsbEntry,
   fieldHelperText,
   flushScreenshots,
   getProteinViewState,
@@ -1317,9 +1326,11 @@ describe('Protein3d Plugin E2E', () => {
   // An id typed into the dialog adds an entry the gene's listing never offers,
   // checked beside the default rather than in its place. 1CRN is crambin,
   // which RCSB files under no NRAS accession, so it can only land in the added
-  // section. 9XXX is no entry (data.rcsb.org answered 404 on 2026-11-25; 9ZZZ
-  // is a real one).
+  // section. 9XXX stands for an id RCSB has no entry for: it was one until
+  // 2026-12, so hideRcsbEntry edits it out of RCSB's answers.
   it('adds an entry by PDB ID beside the default, and launches both', async () => {
+    const rcsb = await hideRcsbEntry(page, '9XXX')
+    onTestFinished(() => rcsb.stop())
     await openConfig(page, 'config.json')
     await waitForJBrowseReady(page, { timeout: 120_000 })
     await openFeatureContextMenu(page)
