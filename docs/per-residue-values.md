@@ -602,6 +602,24 @@ colored by AlphaMissense:
   load draws nothing for that mark and names it in a notice above the view.
   [Sessions](sessions.md#view-properties) has the mark's other members.
 
+A `text` mark takes the same filter and writes a field's value on each residue
+it passes. Beside the sticks above, this one writes each pathogenic residue's
+AlphaMissense score, `0.99` or `0.87`, in black:
+
+```jsonc
+{
+  "mark": "text",
+  "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }],
+  "encoding": {
+    "text": { "field": "alphaMissense" },
+    "color": { "value": "black" },
+  },
+}
+```
+
+`{ "field": "residueName" }` writes the residue type, `ARG`, and
+`{ "field": "residue" }` its number in the structure.
+
 ### Color by structure
 
 `structure` is one of the view's own fields. It colors each structure of a view

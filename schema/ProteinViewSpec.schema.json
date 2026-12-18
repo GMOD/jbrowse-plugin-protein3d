@@ -392,7 +392,7 @@
       },
       "additionalProperties": false
     },
-    "FilterMark": {
+    "FilterGeometryMark": {
       "description": "A mark on every residue its `filter` passes, read over the residue table a\nstructure's filter reads, among the residues the structure draws: on every\nstructure of the view, or on `structures[structure]`. Its color is a\nconstant or the view color's own channel over a field, `{ field, scale,\nlegend }`, which keys it in the view's legend.",
       "type": "object",
       "properties": {
@@ -553,6 +553,104 @@
         }
       },
       "required": ["field"],
+      "additionalProperties": false
+    },
+    "FilterTextEncoding": {
+      "description": "A filter text mark's encoding: a site text mark's, its text read per\nresidue.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/TextChannel"
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        "size": {
+          "$ref": "#/$defs/ThicknessChannel"
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "FilterTextEncodingInput": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/ThicknessInput"
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        "text": {
+          "$ref": "#/$defs/TextChannel"
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "FilterTextMark": {
+      "description": "A text mark on every residue its `filter` passes, among the residues its\nstructure draws, as a filter mark draws: `encoding.text.field` writes the\nvalue that field of the residue table or lookup column gives the residue,\na number other than a whole one to two significant digits (valueText), and\n`encoding.text.value` the same text on each. Each label sits where a site\ntext mark at the residue would, in its color on a white ground, a line\n1.7 Å high at size 1, beside the first model of an NMR ensemble.",
+      "type": "object",
+      "properties": {
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilterPredicate"
+          }
+        },
+        "structure": {
+          "type": "number"
+        },
+        "mark": {
+          "const": "text"
+        },
+        "encoding": {
+          "$ref": "#/$defs/FilterTextEncoding"
+        }
+      },
+      "required": ["filter", "mark", "encoding"],
+      "additionalProperties": false
+    },
+    "FilterTextMarkInput": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/MarkTypeInput_text"
+        },
+        "encoding": {
+          "$ref": "#/$defs/FilterTextEncodingInput"
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilterPredicate"
+          }
+        },
+        "structure": {
+          "type": "number"
+        }
+      },
+      "required": ["mark", "encoding", "filter"],
       "additionalProperties": false
     },
     "LineEncoding": {
@@ -938,7 +1036,10 @@
     "ResidueMark": {
       "anyOf": [
         {
-          "$ref": "#/$defs/FilterMark"
+          "$ref": "#/$defs/FilterGeometryMark"
+        },
+        {
+          "$ref": "#/$defs/FilterTextMark"
         },
         {
           "$ref": "#/$defs/SiteMark"
@@ -953,6 +1054,9 @@
       "anyOf": [
         {
           "$ref": "#/$defs/FilterMarkInput"
+        },
+        {
+          "$ref": "#/$defs/FilterTextMarkInput"
         },
         {
           "$ref": "#/$defs/SiteMarkInput"
@@ -1197,8 +1301,33 @@
         "$ref": "#/$defs/FilterPredicate"
       }
     },
+    "TextChannel": {
+      "description": "The text a mark with a filter writes on each residue it passes: a\nconstant, `{ value }`, or `{ field }`, the value a field of the residue\ntable or a lookup column gives the residue, as the color channel reads a\nconstant or a field.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": ["field"],
+          "additionalProperties": false
+        }
+      ]
+    },
     "TextEncoding": {
-      "description": "A text mark's constants: the text it writes, its color, and `size`\nscaling the text.",
+      "description": "A site text mark's constants: the text it writes, its color, and `size`\nscaling the text.",
       "type": "object",
       "properties": {
         "text": {

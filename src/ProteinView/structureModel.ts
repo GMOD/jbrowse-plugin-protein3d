@@ -78,7 +78,7 @@ import {
   liftChains,
   tablePredicates,
 } from './residueFilter'
-import { colorFieldOf, markColumns } from './residueMarks'
+import { colorFieldOf, markColumns, textFieldOf } from './residueMarks'
 import { confidenceCells, hydrophobicityCells, rowScale } from './residueTracks'
 import {
   residueValuesStatus,
@@ -1979,7 +1979,13 @@ const Structure = types
      * in `quietFields` and draws what passes.
      */
     markTable(mark: FilterMark): MarkTable {
-      const tested = tablePredicates(mark.filter).map(p => p.field)
+      // a text mark's field is the text it writes, so one that cannot be
+      // read fails the mark as a field its filter tests does
+      const written = textFieldOf(mark)
+      const tested = [
+        ...tablePredicates(mark.filter).map(p => p.field),
+        ...(written === undefined ? [] : [written]),
+      ]
       const color = colorFieldOf(mark)
       const statuses = [
         ...new Set([

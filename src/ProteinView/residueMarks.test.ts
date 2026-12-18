@@ -21,7 +21,9 @@ import {
   syncResidueMarks,
   unmatchedMarkNotices,
 } from './residueMarks'
+import { residueTexts, residuesPassing } from './residueSelection'
 import { parseSite } from './residueSpec'
+import { residueLabels } from './residueTextRepresentation'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
 import type { FilterMark, MarkTable } from './residueMarks'
@@ -548,5 +550,110 @@ test('a filter mark colored by a field paints each residue through the view colo
         },
       },
     ])
+  })
+})
+
+const named = [
+  {
+    asym: 'A',
+    entity: '1',
+    residues: ['MET', 'ARG', 'GLY', 'ARG', 'TRP'],
+    bFactors: [95, 45.2, 90, 30.7, 91],
+  },
+]
+
+test('a text mark with a filter writes each residue’s value of its field, on the first model of an ensemble', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { structures } = await loadCaOnly(plugin, named, { models: 2 })
+    const filter = [{ field: 'plddt', lt: 70 }]
+    const { notices } = await syncResidueMarks({
+      plugin,
+      structures: [{ molstarStructures: structures, tables: [CONFIDENT] }],
+      marks: [
+        { mark: 'text', filter, encoding: { text: { field: 'residueName' } } },
+      ],
+      labels: false,
+    })
+    expect(notices).toEqual([])
+    const drawnOn = plugin.state.data
+      .select(
+        StateSelection.Generators.root
+          .subtree()
+          .withTag(RESIDUE_MARKS_TAG)
+          .withTransformer(StateTransforms.Model.StructureComponent),
+      )
+      .map(cell => cell.obj?.data.model.id)
+    expect(drawnOn).toEqual([structures[0]?.model.id])
+    expect(markedResidues(plugin)).toEqual({ 'marks[0]': ['A:2', 'A:4'] })
+
+    const first = structures[0]!
+    const passing = await residuesPassing(first, filter, CONFIDENT.table)
+    const written = async (field: string) =>
+      (await residueTexts(first, passing, field, CONFIDENT.table)).map(
+        ([, text]) => text,
+      )
+    expect(await written('residueName')).toEqual(['ARG', 'ARG'])
+    expect(await written('residue')).toEqual(['2', '4'])
+    expect(await written('plddt')).toEqual(['45', '31'])
+  })
+})
+
+test('a text mark whose field gives no residue it passes a value says it writes nothing', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { structures } = await loadCaOnly(plugin, named)
+    const placed = { entityId: '1', byLabelSeqId: new Map([[1, 0.9]]) }
+    const table = {
+      ...CONFIDENT,
+      table: { ...CONFIDENT.table, placed: { af: placed } },
+    }
+    const { notices } = await syncResidueMarks({
+      plugin,
+      structures: [
+        {
+          molstarStructures: structures,
+          tables: [table, table],
+        },
+      ],
+      marks: [
+        {
+          mark: 'text',
+          filter: [{ field: 'residueName', equal: 'ARG' }],
+          encoding: { text: { field: 'af' } },
+        },
+        {
+          mark: 'text',
+          filter: [{ field: 'residueName', equal: 'ARG' }],
+          encoding: { text: { value: 'R' } },
+        },
+      ],
+      labels: false,
+    })
+    expect(notices).toEqual([
+      'marks[0] writes no text: no residue its filter passes has a value of af',
+    ])
+    expect(markedResidues(plugin)).toEqual({ 'marks[1]': ['A:2', 'A:4'] })
+  })
+})
+
+test('a residue’s label sits at its bounding sphere, as a site text mark’s at its site', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { structure } = await loadPocket(plugin)
+    const table = { entityId: '1', confidence: false, placed: {} }
+    const [residue] = await residuesPassing(
+      structure,
+      [
+        { field: 'chain', equal: 'A' },
+        { field: 'residue', equal: 12 },
+      ],
+      table,
+    )
+    const labels = residueLabels(structure, [[residue!, 'C12']])
+    expect(labels).toHaveLength(1)
+    const [label] = labels
+    expect(label?.text).toBe('C12')
+    // CYS's six atoms reach about 2 Å from their middle
+    expect(label?.radius).toBeGreaterThan(1)
+    expect(label?.radius).toBeLessThan(4)
+    expect(residueLabels(structure, [])).toEqual([])
   })
 })

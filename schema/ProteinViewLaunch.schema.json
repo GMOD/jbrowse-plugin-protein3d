@@ -567,6 +567,54 @@
       "required": ["field"],
       "additionalProperties": false
     },
+    "FilterTextEncodingInput": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/ThicknessInput"
+        },
+        "color": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        "text": {
+          "$ref": "#/$defs/TextChannel"
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "FilterTextMarkInput": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "$ref": "#/$defs/MarkTypeInput_text"
+        },
+        "encoding": {
+          "$ref": "#/$defs/FilterTextEncodingInput"
+        },
+        "filter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FilterPredicate"
+          }
+        },
+        "structure": {
+          "type": "number"
+        }
+      },
+      "required": ["mark", "encoding", "filter"],
+      "additionalProperties": false
+    },
     "LineEncodingInput": {
       "type": "object",
       "properties": {
@@ -864,6 +912,9 @@
           "$ref": "#/$defs/FilterMarkInput"
         },
         {
+          "$ref": "#/$defs/FilterTextMarkInput"
+        },
+        {
           "$ref": "#/$defs/SiteMarkInput"
         },
         {
@@ -1085,6 +1136,31 @@
       "items": {
         "$ref": "#/$defs/FilterPredicate"
       }
+    },
+    "TextChannel": {
+      "description": "The text a mark with a filter writes on each residue it passes: a\nconstant, `{ value }`, or `{ field }`, the value a field of the residue\ntable or a lookup column gives the residue, as the color channel reads a\nconstant or a field.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            }
+          },
+          "required": ["field"],
+          "additionalProperties": false
+        }
+      ]
     },
     "TextEncodingInput": {
       "type": "object",

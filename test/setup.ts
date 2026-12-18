@@ -98,7 +98,12 @@ interface MolstarCell {
     ref: string
     parent: string
     tags?: string[]
-    params?: { type?: { params?: { sizeFactor?: number } } }
+    params?: {
+      type?: {
+        name?: string
+        params?: { sizeFactor?: number; texts?: [number, string][] }
+      }
+    }
   }
   obj?: { type: { name: string }; data?: { elementCount?: number } }
   state: { isHidden?: boolean }
@@ -1028,6 +1033,24 @@ export async function residueMarkCells(page: Page) {
       ),
     }
   })
+}
+
+/** The text each residue text representation of the view's marks writes,
+ * once it has drawn. */
+export async function residueMarkTexts(page: Page) {
+  return page.evaluate(() =>
+    [
+      ...(window.JBrowseSession?.views
+        ?.find(v => v.type === 'ProteinView')
+        ?.molstarPluginContext?.state.data.cells.values() ?? []),
+    ].flatMap(cell =>
+      cell.obj && cell.transform.params?.type?.name === 'protein3d-residue-text'
+        ? (cell.transform.params.type.params?.texts ?? []).map(
+            ([, text]) => text,
+          )
+        : [],
+    ),
+  )
 }
 
 // a config's default session, as a fresh visit opens it

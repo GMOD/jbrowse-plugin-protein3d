@@ -52,6 +52,19 @@ A distance as written, a bare number `strokeWidth` included.
 - `filter` (required): `FilterPredicate[]`
 - `structure`: `number`
 
+### FilterTextEncodingInput
+
+- `size`: `ThicknessInput`
+- `color`: `{value, name}`
+- `text` (required): `TextChannel`
+
+### FilterTextMarkInput
+
+- `mark` (required): `MarkTypeInput_text`
+- `encoding` (required): `FilterTextEncodingInput`
+- `filter` (required): `FilterPredicate[]`
+- `structure`: `number`
+
 ### LineEncodingInput
 
 - `strokeWidth`: `ThicknessInput`
@@ -85,7 +98,7 @@ A surface as written, a bare number opacity included.
 A mark as a launch or applyFigure takes it, with the 3.0 shorthands the view
 stores in their full spelling.
 
-`FilterMarkInput | SiteMarkInput | TextMarkInput`
+`FilterMarkInput | FilterTextMarkInput | SiteMarkInput | TextMarkInput`
 
 ### SiteMarkInput
 

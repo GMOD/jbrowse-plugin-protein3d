@@ -34,6 +34,7 @@ import {
   openSessionSpec,
   pageComplaintsSince,
   residueMarkCells,
+  residueMarkTexts,
   setupJBrowse,
   startJBrowseServer,
   stopServer,
@@ -1084,6 +1085,36 @@ describe('Protein3d Plugin E2E', () => {
       )
     await waitForFrame(page)
     await captureScreenshot(page, screenshot('15-figure-at-runtime'))
+
+    // a text on each residue a filter passes, all of them one representation
+    await page.evaluate(() => {
+      window.JBrowseSession!.views!.find(v => v.type === 'ProteinView')!
+        .applyFigure!({
+        marks: [
+          {
+            mark: 'text',
+            filter: [
+              { field: 'moleculeType', equal: 'protein' },
+              { field: 'residue', gte: 200 },
+            ],
+            encoding: { text: { field: 'residueName' } },
+          },
+          {
+            site: 'B:120',
+            mark: 'text',
+            encoding: { text: { value: 'B120' } },
+          },
+        ],
+      })
+    })
+    await expect
+      .poll(() => residueMarkTexts(page), { timeout: 30_000 })
+      .toSatisfy(
+        (texts: string[]) =>
+          texts.length > 200 && texts.every(text => /^[A-Z]{3}$/.test(text)),
+      )
+    await waitForFrame(page)
+    await captureScreenshot(page, screenshot('16-text-per-residue'))
     expect(pageComplaintsSince()).toEqual([])
   }, 300_000)
 

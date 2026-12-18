@@ -328,8 +328,25 @@ structure as a figure without a serialized transcript:
     colors each sphere by its residue's AlphaMissense score, and its key joins
     the view's legend under its own title. A string `legend` beside a field
     color is refused, since `encoding.color.legend` titles that key. A site mark
-    takes `{ value, name }` alone, and a text mark takes no filter: a text per
-    residue needs `encoding.text.field`, which the view does not read yet.
+    and a text mark take `{ value, name }` alone.
+  - A `text` mark with a filter writes on every residue the filter passes. Its
+    `encoding.text` is `{ "value": "*" }`, the same text on each, or
+    `{ "field": "residueName" }`, the value a field of the view or a lookup
+    column gives each residue, never both, as a color is a value or a field:
+    `{ "mark": "text", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "text": { "field": "residueName" } } }`
+    writes `ARG` on each pathogenic arginine. A string writes as it is, a whole
+    number whole, and any other number to two significant digits, keeping every
+    digit before the point: pLDDT 45.2 writes `45`, an AlphaMissense score of
+    0.873 writes `0.87`. `residue` writes the structure's own number, `248`, and
+    `position` the transcript's. A residue the field gives no value writes
+    nothing, and a mark none of whose residues has a value says so in a notice.
+    A site mark refuses `field`. Each label sits where a site text mark at that
+    residue would, in its color on a white ground, beside the first model of an
+    NMR ensemble. A line is 1.7 Å high at `size` 1, the height of Mol\*'s own
+    residue labels, where a site text mark scales its text by its site, large on
+    a chain and small on one residue. A field naming a source adds its lookup,
+    and a column that cannot load names the mark in a notice, as a filter's
+    does.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session

@@ -233,6 +233,19 @@ of the residue table or a lookup column of the view's `transform`.
 - `valid`: `boolean` — `false` passes exactly the values that are missing,
   `true` the rest
 
+### FilterTextEncodingInput
+
+- `size`: `ThicknessInput`
+- `color`: `{value, name}`
+- `text` (required): `TextChannel`
+
+### FilterTextMarkInput
+
+- `mark` (required): `MarkTypeInput_text`
+- `encoding` (required): `FilterTextEncodingInput`
+- `filter` (required): `FilterPredicate[]`
+- `structure`: `number`
+
 ### LineEncodingInput
 
 - `strokeWidth`: `ThicknessInput`
@@ -346,7 +359,7 @@ A surface as written, a bare number opacity included.
 A mark as a launch or applyFigure takes it, with the 3.0 shorthands the view
 stores in their full spelling.
 
-`FilterMarkInput | SiteMarkInput | TextMarkInput`
+`FilterMarkInput | FilterTextMarkInput | SiteMarkInput | TextMarkInput`
 
 ### ResidueValue
 
@@ -414,6 +427,14 @@ track's features do.
 A structure's `filter`: the residues it draws are those every predicate passes.
 
 `FilterPredicate[]`
+
+### TextChannel
+
+The text a mark with a filter writes on each residue it passes: a constant,
+`{ value }`, or `{ field }`, the value a field of the residue table or a lookup
+column gives the residue, as the color channel reads a constant or a field.
+
+`{value} | {field}`
 
 ### TextEncodingInput
 

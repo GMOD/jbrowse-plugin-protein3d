@@ -17,7 +17,7 @@ import { PERSISTED_SETTINGS } from './storedSettings'
 
 import type { ValuesMapLookup } from './color/setting'
 import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
-import type { FilterMark } from './residueMarks'
+import type { FilterMark, FilterTextMark } from './residueMarks'
 import type { PersistedSetting, PersistedSettings } from './storedSettings'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
@@ -1112,6 +1112,29 @@ test('a filter or a mark that names a source lifts its lookup into transform, on
     ],
   })
   expect(view.transform).toEqual([amStep, clinVarStep])
+})
+
+test('a text mark writing a source on each residue its filter passes lifts the lookup, and a saved session reads it back', () => {
+  const amStep = SOURCE_COLORS.alphaMissense.step
+  const clinVarStep = SOURCE_COLORS.clinvarPathogenicCount.step
+  const view = loaded({
+    type: 'ProteinView',
+    structures: [{ url: 'a.cif' }],
+  })
+  const written: FilterTextMark = {
+    mark: 'text',
+    filter: [{ field: 'clinvarPathogenicCount', gte: 1 }],
+    encoding: { text: { field: 'alphaMissense' } },
+  }
+  view.applyFigure({ marks: [written] })
+  expect(view.transform).toEqual([clinVarStep, amStep])
+  expect(view.marks).toEqual([written])
+  expect(getSnapshot(loaded(getSnapshot(view)))).toEqual(getSnapshot(view))
+  expect(() => {
+    view.applyFigure({
+      marks: [{ ...written, encoding: { text: { field: 'gnomad' } } }],
+    })
+  }).toThrow('marks[0].encoding.text.field is a field of the view')
 })
 
 test("3.0's alignmentDomain color lifts to the alignment's two lookups and the mark drawing its sites, after the marks written", () => {

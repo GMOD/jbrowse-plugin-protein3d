@@ -30,10 +30,22 @@ export interface MarkEncoding {
   size?: ThicknessChannel
 }
 
-/** A text mark's constants: the text it writes, its color, and `size`
+/** A site text mark's constants: the text it writes, its color, and `size`
  * scaling the text. */
 export interface TextEncoding extends MarkEncoding {
   text: { value: string }
+}
+
+/** The text a mark with a filter writes on each residue it passes: a
+ * constant, `{ value }`, or `{ field }`, the value a field of the residue
+ * table or a lookup column gives the residue, as the color channel reads a
+ * constant or a field. */
+export type TextChannel = { value: string } | { field: string }
+
+/** A filter text mark's encoding: a site text mark's, its text read per
+ * residue. */
+export interface FilterTextEncoding extends MarkEncoding {
+  text: TextChannel
 }
 
 /** A distance line's constants: its color, and `strokeWidth` scaling it. */
@@ -46,6 +58,13 @@ export interface MarkEncodingInput extends Omit<MarkEncoding, 'size'> {
 }
 
 export interface TextEncodingInput extends Omit<TextEncoding, 'size'> {
+  size?: ThicknessInput
+}
+
+export interface FilterTextEncodingInput extends Omit<
+  FilterTextEncoding,
+  'size'
+> {
   size?: ThicknessInput
 }
 
@@ -110,4 +129,29 @@ export function encodedColor(
 export function encodedThickness(channel: ThicknessChannel | undefined) {
   const value = channel?.value
   return isThickness(value) ? value : 1
+}
+
+/**
+ * The text a residue's value writes: a string as it is, a whole number whole,
+ * and any other number to two significant digits without rounding off a
+ * digit before the point, so pLDDT 45.2 writes 45, an AlphaMissense score
+ * 0.873 writes 0.87 and a BRCA1 SGE score -1.328 writes -1.3. No value, a
+ * blank string included, writes nothing.
+ */
+export function valueText(value: unknown) {
+  return typeof value === 'string'
+    ? value.trim() === ''
+      ? undefined
+      : value
+    : typeof value === 'number' && Number.isFinite(value)
+      ? Number.isInteger(value)
+        ? String(value)
+        : String(
+            Number(
+              value.toPrecision(
+                Math.max(2, String(Math.trunc(Math.abs(value))).length),
+              ),
+            ),
+          )
+      : undefined
 }

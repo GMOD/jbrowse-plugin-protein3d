@@ -57,8 +57,10 @@ export function fieldsRead({
           isRecord(mark)
             ? [
                 ...predicateFields(mark.filter),
-                ...(isRecord(mark.encoding) && isRecord(mark.encoding.color)
-                  ? [mark.encoding.color.field]
+                ...(isRecord(mark.encoding)
+                  ? [mark.encoding.color, mark.encoding.text].flatMap(channel =>
+                      isRecord(channel) ? [channel.field] : [],
+                    )
                   : []),
               ]
             : [],

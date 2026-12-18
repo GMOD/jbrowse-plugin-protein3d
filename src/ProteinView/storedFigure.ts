@@ -76,43 +76,66 @@ function storedMarkOf(entry: Record<string, unknown>): ResidueMark[] {
   const mark = markDef(entry.mark)
   const geometry = mark === undefined ? {} : { mark }
   const text = isRecord(encoding.text) ? encoding.text.value : undefined
-  return Array.isArray(entry.filter) && entry.filter.every(isFieldPredicate)
-    ? [
-        {
-          filter: entry.filter,
-          ...placed,
-          ...geometry,
-          ...withEncoding({
-            ...(isFieldColor(encoding.color)
-              ? { color: encoding.color }
-              : color
-                ? { color }
-                : {}),
-            ...(size ? { size } : {}),
-          }),
-        },
-      ]
-    : typeof entry.site !== 'string'
-      ? []
-      : entry.mark === 'text'
-        ? typeof text === 'string'
-          ? [
+  const field = isRecord(encoding.text) ? encoding.text.field : undefined
+  // a mark with a filter writes a field or a value, a site mark a value
+  const written =
+    typeof field === 'string'
+      ? { field }
+      : typeof text === 'string'
+        ? { value: text }
+        : undefined
+  const filter =
+    Array.isArray(entry.filter) && entry.filter.every(isFieldPredicate)
+      ? entry.filter
+      : undefined
+  return filter && entry.mark === 'text'
+    ? written
+      ? [
+          {
+            filter,
+            ...placed,
+            mark: 'text',
+            encoding: { text: written, ...constant },
+          },
+        ]
+      : []
+    : filter
+      ? [
+          {
+            filter,
+            ...placed,
+            ...geometry,
+            ...withEncoding({
+              ...(isFieldColor(encoding.color)
+                ? { color: encoding.color }
+                : color
+                  ? { color }
+                  : {}),
+              ...(size ? { size } : {}),
+            }),
+          },
+        ]
+      : typeof entry.site !== 'string'
+        ? []
+        : entry.mark === 'text'
+          ? typeof text === 'string'
+            ? [
+                {
+                  site: entry.site,
+                  ...placed,
+                  mark: 'text',
+                  encoding: { text: { value: text }, ...constant },
+                },
+              ]
+            : []
+          : [
               {
                 site: entry.site,
                 ...placed,
-                mark: 'text',
-                encoding: { text: { value: text }, ...constant },
+                ...geometry,
+                ...withEncoding(constant),
               },
             ]
-          : []
-        : [
-            {
-              site: entry.site,
-              ...placed,
-              ...geometry,
-              ...withEncoding(constant),
-            },
-          ]
 }
 
 function storedDistanceOf(

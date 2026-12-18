@@ -153,7 +153,7 @@ it.
 
 - `show`: `boolean`
 
-### FilterMark
+### FilterGeometryMark
 
 A mark on every residue its `filter` passes, read over the residue table a
 structure's filter reads, among the residues the structure draws: on every
@@ -186,6 +186,29 @@ of the residue table or a lookup column of the view's `transform`.
 - `noneOf`: `(string | number)[]`
 - `valid`: `boolean` — `false` passes exactly the values that are missing,
   `true` the rest
+
+### FilterTextEncoding
+
+A filter text mark's encoding: a site text mark's, its text read per residue.
+
+- `text` (required): `TextChannel`
+- `color`: `{value, name}`
+- `size`: `ThicknessChannel`
+
+### FilterTextMark
+
+A text mark on every residue its `filter` passes, among the residues its
+structure draws, as a filter mark draws: `encoding.text.field` writes the value
+that field of the residue table or lookup column gives the residue, a number
+other than a whole one to two significant digits (valueText), and
+`encoding.text.value` the same text on each. Each label sits where a site text
+mark at the residue would, in its color on a white ground, a line 1.7 Å high at
+size 1, beside the first model of an NMR ensemble.
+
+- `filter` (required): `FilterPredicate[]`
+- `structure`: `number`
+- `mark` (required): `"text"`
+- `encoding` (required): `FilterTextEncoding`
 
 ### LineEncoding
 
@@ -301,7 +324,7 @@ of its settings, as a host display's part does.
 
 ### ResidueMark
 
-`FilterMark | SiteMark | TextMark`
+`FilterGeometryMark | FilterTextMark | SiteMark | TextMark`
 
 ### ResidueValue
 
@@ -383,10 +406,18 @@ A structure's `filter`: the residues it draws are those every predicate passes.
 
 `FilterPredicate[]`
 
+### TextChannel
+
+The text a mark with a filter writes on each residue it passes: a constant,
+`{ value }`, or `{ field }`, the value a field of the residue table or a lookup
+column gives the residue, as the color channel reads a constant or a field.
+
+`{value} | {field}`
+
 ### TextEncoding
 
-A text mark's constants: the text it writes, its color, and `size` scaling the
-text.
+A site text mark's constants: the text it writes, its color, and `size` scaling
+the text.
 
 - `text` (required): `{value}`
 - `color`: `{value, name}`
