@@ -657,10 +657,7 @@ function stepColumns(step: unknown) {
   const ops = isRecord(step) && Array.isArray(step.ops) ? step.ops : []
   const fields = isRecord(step) && Array.isArray(step.fields) ? step.fields : []
   const compact =
-    isRecord(step) &&
-    isRecord(step.from) &&
-    isRecord(step.from.values) &&
-    !Array.isArray(step.from.values)
+    isRecord(step) && isRecord(step.from) && isRecord(step.from.values)
   return [
     ...ops.map(op => (isRecord(op) && typeof op.as === 'string' ? op.as : '')),
     ...(compact ? [] : fields.filter(field => typeof field === 'string')),

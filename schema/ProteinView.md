@@ -253,7 +253,8 @@ hydrates — no imperative post-creation setup.
 - `feature`: `SimpleFeatureSerialized` — the transcript feature the
   genome-to-protein mapping follows
 - `userProvidedTranscriptSequence`: `string` — the protein sequence to align
-  against; '' or absent aligns the structure's own
+  against; '' aligns the structure's own, as absent does in a snapshot, where in
+  a launch absent takes the launch's
 - `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
   as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
 - `initialResidues`: `ResidueRanges` — residues selected on load, named by

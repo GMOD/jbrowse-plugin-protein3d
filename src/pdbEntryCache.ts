@@ -13,7 +13,9 @@ export function loadPdbEntry(pdbId: string) {
   const pending = entries.get(key) ?? fetchPdbEntry(pdbId)
   entries.set(key, pending)
   pending.catch(() => {
-    entries.delete(key)
+    if (entries.get(key) === pending) {
+      entries.delete(key)
+    }
   })
   return pending
 }

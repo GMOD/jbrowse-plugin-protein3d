@@ -51,8 +51,10 @@ export interface ProteinStructureSpec {
   connectedViewId?: string
   /** the transcript feature the genome-to-protein mapping follows */
   feature?: SimpleFeatureSerialized
-  /** the protein sequence to align against; '' or absent aligns the
-   * structure's own */
+  /**
+   * the protein sequence to align against; '' aligns the structure's own, as
+   * absent does in a snapshot, where in a launch absent takes the launch's
+   */
   userProvidedTranscriptSequence?: string
   /**
    * residues selected on load as if clicked, as 0-based half-open

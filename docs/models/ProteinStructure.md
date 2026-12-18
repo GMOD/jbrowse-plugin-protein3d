@@ -424,6 +424,14 @@ resolves late is dropped rather than overruling them.
 selectionTouched: false
 ```
 
+#### volatile: siftsAttempt
+
+Bumped by retrySifts; a failed SIFTS request stands until it changes
+
+```ts
+siftsAttempt: 0
+```
+
 #### volatile: structureConfidence
 
 Per-entity B-factor / pLDDT keyed by label_seq_id. Drives the confidence feature
@@ -970,6 +978,15 @@ structure, undefined while it reads none or one is on its way
 residueTable: ResidueTable | undefined
 ```
 
+#### getter: retryTarget
+
+What the header's Retry asks again for: the structure after a failed load, else
+SIFTS after a failed request when no other error shows
+
+```ts
+retryTarget: "load" | "sifts" | undefined
+```
+
 #### getter: seededSelection
 
 Whether a spec declares a selection. An empty array declares none.
@@ -1325,6 +1342,12 @@ resizeTracks: (distance: number) => void
 
 ```ts
 retryLoad: () => void
+```
+
+#### action: retrySifts
+
+```ts
+retrySifts: () => void
 ```
 
 #### action: runAlignment

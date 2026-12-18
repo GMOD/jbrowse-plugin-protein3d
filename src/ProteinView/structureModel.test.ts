@@ -1727,12 +1727,15 @@ test('a SIFTS request that failed is asked again on Retry, and says so until the
         ),
     ),
   )
-  s.retryLoad()
+  expect(s.retryTarget).toBe('sifts')
+  s.retrySifts()
+  expect(s.loadAttempt).toBe(0)
   await vi.waitFor(() => {
     expect(s.uniProtMappings).toEqual([])
   })
   expect(s.uniProtMappingsError).toBeUndefined()
   expect(s.statusMessage).toBeUndefined()
+  expect(s.retryTarget).toBeUndefined()
 })
 
 async function standalone1tup() {

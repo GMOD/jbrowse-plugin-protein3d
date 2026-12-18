@@ -570,6 +570,11 @@ const Structure = types
     loadAttempt: 0,
     /**
      * #volatile
+     * Bumped by retrySifts; a failed SIFTS request stands until it changes
+     */
+    siftsAttempt: 0,
+    /**
+     * #volatile
      * The AlphaFold file an attempt is loading, kept as `url` only once it
      * loads, so a 404 is asked about again rather than saved
      */
@@ -581,6 +586,12 @@ const Structure = types
      */
     retryLoad() {
       self.loadAttempt += 1
+    },
+    /**
+     * #action
+     */
+    retrySifts() {
+      self.siftsAttempt += 1
     },
     /**
      * #action
@@ -1994,18 +2005,31 @@ const Structure = types
       const filtered = Object.values(self.filterFieldStatuses).find(
         c => c.message !== undefined,
       )
+      // a SIFTS failure leads the notes, so the Retry beside it is its own
       return error === undefined
-        ? (note(filtered?.message, filtered?.severity) ??
+        ? (note(
+            self.uniProtMappingsError === undefined
+              ? undefined
+              : `SIFTS did not answer, so the chain's UniProt entry is unknown: ${errorMessage(self.uniProtMappingsError)}`,
+            'error',
+          ) ??
+            note(filtered?.message, filtered?.severity) ??
             note(self.alignmentSkipped) ??
             note(self.plddtMissing) ??
-            note(color?.message, color?.severity) ??
-            note(
-              self.uniProtMappingsError === undefined
-                ? undefined
-                : `SIFTS did not answer, so the chain's UniProt entry is unknown: ${errorMessage(self.uniProtMappingsError)}`,
-              'error',
-            ))
+            note(color?.message, color?.severity))
         : { message: errorMessage(error), severity: 'error' }
+    },
+    /**
+     * #getter
+     * What the header's Retry asks again for: the structure after a failed
+     * load, else SIFTS after a failed request when no other error shows
+     */
+    get retryTarget(): 'load' | 'sifts' | undefined {
+      return self.loadFailed
+        ? 'load'
+        : self.error === undefined && self.uniProtMappingsError !== undefined
+          ? 'sifts'
+          : undefined
     },
   }))
   .views(self => ({
@@ -2408,18 +2432,18 @@ const Structure = types
           loader.cancel()
         }
       })
-      // SIFTS for a PDB entry. Retry (loadAttempt) asks again after a failure,
+      // SIFTS for a PDB entry. Retry (siftsAttempt) asks again after a failure,
       // which otherwise stood for the session and left the chain's UniProt
       // entry, its fusion unmapping and AlphaMissense unresolved
       if (pdbId) {
         addDisposer(
           self,
           autorun(() => {
-            const attempt = self.loadAttempt
+            const attempt = self.siftsAttempt
             if (self.uniProtMappings !== undefined) {
               return
             }
-            const current = () => isAlive(self) && self.loadAttempt === attempt
+            const current = () => isAlive(self) && self.siftsAttempt === attempt
             self.setUniProtMappings(undefined, undefined)
             loadPdbEntry(pdbId).then(
               entry => {

@@ -9,11 +9,15 @@
       "const": "ProteinView"
     },
     "structures": {
-      "description": "the structures the view shows, each with the transcript feature it\nconnects to and their pairwise alignment",
+      "description": "the structures to open, each taking the launch's transcript (`feature`,\n`userProvidedTranscriptSequence`, `connectedViewId`) unless it names its\nown; absent, the launch's own structure members name one",
       "type": "array",
       "items": {
         "$ref": "#/$defs/ProteinStructureSpec"
       }
+    },
+    "userProvidedTranscriptSequence": {
+      "description": "the protein sequence to align against; absent, the translation of the\ntranscript the launch finds through `transcriptId`, `gene` or `feature`",
+      "type": "string"
     },
     "gene": {
       "description": "a gene name, looked up in the assembly's text search index; alone it\nlaunches the gene's AlphaFold model beside a genome view on the gene",
@@ -192,10 +196,6 @@
     "feature": {
       "description": "the transcript feature the genome-to-protein mapping follows",
       "$ref": "#/$defs/SimpleFeatureSerialized"
-    },
-    "userProvidedTranscriptSequence": {
-      "description": "the protein sequence to align against; '' or absent aligns the\nstructure's own",
-      "type": "string"
     },
     "initialSelection": {
       "description": "residues selected on load as if clicked, as 0-based half-open\nstructure-residue ranges `{ start, end }`, one or a list",
@@ -770,7 +770,7 @@
           "$ref": "#/$defs/SimpleFeatureSerialized"
         },
         "userProvidedTranscriptSequence": {
-          "description": "the protein sequence to align against; '' or absent aligns the\nstructure's own",
+          "description": "the protein sequence to align against; '' aligns the structure's own, as\nabsent does in a snapshot, where in a launch absent takes the launch's",
           "type": "string"
         },
         "initialSelection": {

@@ -17,8 +17,13 @@ comment. A type name refers to a section under Types.
 ## Members
 
 - `type` (required): `"ProteinView"` — the view type
-- `structures`: `ProteinStructureSpec[]` — the structures the view shows, each
-  with the transcript feature it connects to and their pairwise alignment
+- `structures`: `ProteinStructureSpec[]` — the structures to open, each taking
+  the launch's transcript (`feature`, `userProvidedTranscriptSequence`,
+  `connectedViewId`) unless it names its own; absent, the launch's own structure
+  members name one
+- `userProvidedTranscriptSequence`: `string` — the protein sequence to align
+  against; absent, the translation of the transcript the launch finds through
+  `transcriptId`, `gene` or `feature`
 - `gene`: `string` — a gene name, looked up in the assembly's text search index;
   alone it launches the gene's AlphaFold model beside a genome view on the gene
 - `datasetId`: `string` — a dataset of the config's protein3d.datasets, whose
@@ -91,8 +96,6 @@ comment. A type name refers to a section under Types.
   residues and codons against
 - `feature`: `SimpleFeatureSerialized` — the transcript feature the
   genome-to-protein mapping follows
-- `userProvidedTranscriptSequence`: `string` — the protein sequence to align
-  against; '' or absent aligns the structure's own
 - `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
   as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
 - `initialResidues`: `ResidueRanges` — residues selected on load, named by
@@ -295,7 +298,8 @@ hydrates — no imperative post-creation setup.
 - `feature`: `SimpleFeatureSerialized` — the transcript feature the
   genome-to-protein mapping follows
 - `userProvidedTranscriptSequence`: `string` — the protein sequence to align
-  against; '' or absent aligns the structure's own
+  against; '' aligns the structure's own, as absent does in a snapshot, where in
+  a launch absent takes the launch's
 - `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
   as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
 - `initialResidues`: `ResidueRanges` — residues selected on load, named by

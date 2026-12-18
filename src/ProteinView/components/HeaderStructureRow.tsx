@@ -184,11 +184,15 @@ const StructureRow = observer(function StructureRow({
           {statusMessage}
         </Typography>
       ) : null}
-      {structure.loadFailed || structure.uniProtMappingsError !== undefined ? (
+      {structure.retryTarget ? (
         <Button
           size="small"
           onClick={() => {
-            structure.retryLoad()
+            if (structure.retryTarget === 'load') {
+              structure.retryLoad()
+            } else {
+              structure.retrySifts()
+            }
           }}
           sx={{ minWidth: 0, py: 0 }}
         >

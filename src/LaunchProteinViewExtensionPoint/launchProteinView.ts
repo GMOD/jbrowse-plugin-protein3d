@@ -63,7 +63,17 @@ export function launchViewSettings({
 // `connectedViewId` the defaults every entry of `structures` shares.
 export interface LaunchArgs extends LaunchViewSettings, ProteinStructureSpec {
   session: AbstractSessionModel
+  /**
+   * the structures to open, each taking the launch's transcript (`feature`,
+   * `userProvidedTranscriptSequence`, `connectedViewId`) unless it names its
+   * own; absent, the launch's own structure members name one
+   */
   structures?: LaunchStructure[]
+  /**
+   * the protein sequence to align against; absent, the translation of the
+   * transcript the launch finds through `transcriptId`, `gene` or `feature`
+   */
+  userProvidedTranscriptSequence?: string
   /**
    * a gene name, looked up in the assembly's text search index; alone it
    * launches the gene's AlphaFold model beside a genome view on the gene

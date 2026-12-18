@@ -624,7 +624,7 @@
           "$ref": "#/$defs/SimpleFeatureSerialized"
         },
         "userProvidedTranscriptSequence": {
-          "description": "the protein sequence to align against; '' or absent aligns the\nstructure's own",
+          "description": "the protein sequence to align against; '' aligns the structure's own, as\nabsent does in a snapshot, where in a launch absent takes the launch's",
           "type": "string"
         },
         "initialSelection": {
