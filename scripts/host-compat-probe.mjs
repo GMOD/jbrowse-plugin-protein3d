@@ -353,7 +353,12 @@ async function probeOne(browser, version) {
 
 const browser = await puppeteer.launch({
   headless: true,
-  args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  // see check-demos.mjs: Chrome 160 needs software WebGL asked for
+  args: [
+    '--no-sandbox',
+    '--disable-setuid-sandbox',
+    '--enable-unsafe-swiftshader',
+  ],
   defaultViewport: { width: 1400, height: 900 },
 })
 

@@ -140,7 +140,12 @@ try {
   await ensureServer()
   browser = await puppeteer.launch({
     headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    // see check-demos.mjs: Chrome 160 needs software WebGL asked for
+    args: [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--enable-unsafe-swiftshader',
+    ],
   })
 
   // 1. standalone structure

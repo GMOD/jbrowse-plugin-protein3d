@@ -489,6 +489,9 @@ export async function launchBrowser(headless = true): Promise<Browser> {
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
+      // Chrome 160 no longer falls back to software WebGL on a machine with
+      // no GPU unless asked, and every Mol* canvas then fails to start
+      '--enable-unsafe-swiftshader',
       `--user-agent=${USER_AGENT}`,
     ],
   })

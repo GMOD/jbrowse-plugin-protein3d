@@ -215,10 +215,12 @@ function readView() {
       models: s.molstarStructures?.length,
       superposedBy: s.superposition?.method,
       selected: s.clickedStructureRanges,
-      colored: s.placedVariantEffects?.byLabelSeqId.size ?? 0,
-      nonZero: [
-        ...(s.placedVariantEffects?.byLabelSeqId.values() ?? []),
-      ].filter(v => v > 0).length,
+      // what the view's color field placed; placedVariantEffects, which this
+      // read until 2026-12, is gone, and the demos read 0 colored
+      colored: s.placedValues?.byLabelSeqId.size ?? 0,
+      nonZero: [...(s.placedValues?.byLabelSeqId.values() ?? [])].filter(
+        v => typeof v === 'number' && v > 0,
+      ).length,
     })),
   }
 }
@@ -446,6 +448,9 @@ const browser = await puppeteer.launch({
   args: [
     '--no-sandbox',
     '--disable-setuid-sandbox',
+    // Chrome 160 no longer falls back to software WebGL on a machine with no
+    // GPU unless asked, and every Mol* canvas then fails to start
+    '--enable-unsafe-swiftshader',
     `--user-agent=${USER_AGENT}`,
   ],
   defaultViewport: { width: 1400, height: 900 },
