@@ -199,9 +199,7 @@ Measured 2026-09-13: 97 → 85 → 62 → 39 → 16 → 10 over five one-second 
 
 `npx jbrowse` does not resolve in a worktree; use
 `npx -y @jbrowse/cli create .test-jbrowse-nightly --nightly`, or copy the
-primary checkout's `.test-jbrowse-nightly`. puppeteer looks for the Chrome its
-lockfile pins, so a worktree on another lockfile needs
-`npx puppeteer browsers install chrome` first. A regenerated dialog capture
+primary checkout's `.test-jbrowse-nightly`. A regenerated dialog capture
 (`test-screenshots/*/05-dialog-ready.png`, `09-structure-list-checked.png`) can
 catch the dialog mid-fade; don't commit that version.
 

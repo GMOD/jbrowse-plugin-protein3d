@@ -14,11 +14,6 @@ structure for BRCA1 where both had 33, and PDBe's best_structures timed out on
 HBB. The remaining EBI reads are AlphaFold DB (models, AlphaMissense csv),
 UniProt, and the Antigen track, which has no other source.
 
-The aim is no EBI dependency at all, after EBI's proteins API 503'd and failed
-the 4.0.0 release's e2e: before adding a fetch, look for an NCBI, RCSB or static
-range-readable source, and proxy NCBI where CORS blocks it. Meanwhile an e2e
-failure on an EBI track is known flake.
-
 The ClinVar track reads NCBI's VCF through the linked transcript
 (`clinVarTrackSource.ts`): it needs the transcript, a genome on hg38 or hg19,
 and the transcript's alignment to the entry, so it is built after the view opens

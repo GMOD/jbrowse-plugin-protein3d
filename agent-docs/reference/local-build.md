@@ -22,7 +22,3 @@ Outside the window a cold `pnpm install --frozen-lockfile` followed by
 (esbuild needs only runtime modules, and the `@jbrowse/core` import in
 `mappings.ts` is type-only); the ways out are bypassing `minimumReleaseAge` or
 linking `@jbrowse/*` to a local `~/src/jbrowse-components` workspace.
-
-pnpm records "up to date" in `node_modules/.pnpm-workspace-state-v1.json`, so a
-package deleted from `node_modules` by hand stays gone through every install,
-`--force` included, until that file is removed.
