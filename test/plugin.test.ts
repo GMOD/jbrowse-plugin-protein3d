@@ -430,6 +430,17 @@ describe('Protein3d Plugin E2E', () => {
       lowSimilarity: false,
       fusionPartnerResiduesUnmapped: 0,
     })
+    // 1TUP's p53 core lies on the model by the rigid core of its transcript
+    // pairs, 193 of 196 within 3 Å; 1YCR's 13-residue peptide is fit whole
+    expect(located.report.structures[1]?.superposition?.method).toBe(
+      'residue-core',
+    )
+    expect(
+      located.report.structures[1]?.superposition?.pairs?.core.count,
+    ).toBeGreaterThan(180)
+    expect(located.report.structures[2]?.superposition?.method).toBe(
+      'residue-pairs',
+    )
     expect(located.r248).toMatchObject({
       position: 154,
       residue: 248,
@@ -467,9 +478,8 @@ describe('Protein3d Plugin E2E', () => {
       const view = window.JBrowseSession!.views!.find(
         v => v.type === 'ProteinView',
       )!
-      view.menuItems!().find(
-        item => item.label === 'Re-superpose structures (TM-align)',
-      )!.onClick!()
+      view.menuItems!().find(item => item.label === 'Re-superpose structures')!
+        .onClick!()
       return view.superposedCount
     })
     expect(resetTo).toBe(0)

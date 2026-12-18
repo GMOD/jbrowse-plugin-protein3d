@@ -200,9 +200,9 @@ written flat; [launch parameters](#connectedview) has the details.
 
 ### Several structures in one launch
 
-`structures` opens one view holding several structures, superposed with TM-align
-and each mapped to the same transcript — what the view's **Add structure...**
-dialog builds by hand, and what the launch dialog opens when several rows of its
+`structures` opens one view holding several structures, superposed and each
+mapped to the same transcript — what the view's **Add structure...** dialog
+builds by hand, and what the launch dialog opens when several rows of its
 structure list are checked (a dataset's structure, else the AlphaFold model,
 first, so the rest are placed on it; a short fragment opens on its own). Each
 entry takes `url`, `data`, `uniprotId`, `pdbId` or `datasetId`, and may carry
@@ -220,19 +220,27 @@ covers how a residue number in a spec becomes a position in the file.
 https://jbrowse.org/code/jb2/main/?config=/ucsc/hg38/config.json&session=spec-{"views":[{"type":"ProteinView","structures":[{"uniprotId":"P04637"},{"pdbId":"1TUP"}],"transcriptId":"NM_000546.6","connectedView":{"assembly":"hg38","loc":"chr17:7,668,421-7,687,550","tracks":["hg38-ncbiRefSeqCurated","hg38-clinvarMain"]}}]}
 ```
 
-Each structure is superposed on the first by one copy of the chain its
-transcript maps to: the first copy drawn, the one its highlight labels sit on. A
-binding partner, the second copy of a homodimer and a DNA strand take no part in
-the fit, so the gene's own chain lands on the gene's own chain. TM-align places
-it, unless the shorter of the two chains has fewer than 30 traced residues or
-TM-align scores the pair under 0.5 (normalised by the shorter chain). Then the
-structure is fit on the residues the two chains align to the same transcript
-positions, or left where its file puts it when there are fewer than five of
-those or under half of them are the same amino acid, and its row in the header
-carries a chip saying which, with the numbers in its tooltip. Mol\*'s log has
-one line per structure either way. A structure with no transcript is aligned
-whole, and picking another chain in a row's chain picker superposes that
-structure again by the new chain.
+Each structure is superposed by one copy of the chain its transcript maps to:
+the first copy drawn, the one its highlight labels sit on. A binding partner,
+the second copy of a homodimer and a DNA strand take no part in the fit, so the
+gene's own chain lands on the gene's own chain. The first structure stays put,
+and each other lies on the structure already placed that shares the most
+transcript positions with it, so a peptide outside the first structure's span
+lies on a full-length model loaded after it. Two chains with at least 30
+residues aligned to the same transcript positions, half of them the same amino
+acid, lie on the rigid core of those residues: the largest part that keeps its
+shape, found the way TM-score finds it, so a hinge-moving protein lays one
+domain residue on residue and a disordered tail does not drag the fit. Its row
+in the header carries a chip, **fit on 36 of 144 residues**, when under half of
+them lie within 3 Å. Any other chain is placed by TM-align, unless the shorter
+of the two chains has fewer than 30 traced residues or TM-align scores the pair
+under 0.5 (normalised by the shorter chain). Then the structure is fit on all
+the residues the two chains align to the same transcript positions, or left
+where its file puts it when there are fewer than five of those or under half of
+them are the same amino acid, and its row carries a chip saying which, with the
+numbers in its tooltip. Mol\*'s log has one line per structure either way. A
+structure with no transcript is aligned whole, and picking another chain in a
+row's chain picker superposes that structure again by the new chain.
 
 ## Your own predicted structures
 
@@ -387,9 +395,9 @@ as a novel isoform you folded from your own annotation.
 
 #### Comparing your model with AlphaFold DB or the PDB
 
-`structures` opens several structures in one view, superposed with TM-align and
-each mapped to the same transcript, so a prediction sits directly on the
-reference model or the crystal structure:
+`structures` opens several structures in one view, superposed and each mapped to
+the same transcript, so a prediction sits directly on the reference model or the
+crystal structure:
 
 ```js
 {
@@ -405,9 +413,9 @@ reference model or the crystal structure:
 ```
 
 In the running view, **Add structure...** does the same by hand. The fit uses
-only the chain each structure maps to the transcript, and a chain too short or
-too unlike the first structure's for TM-align is fit on its transcript-matched
-residues instead, with a chip on its header row; see
+only the chain each structure maps to the transcript, on the rigid core of its
+transcript-matched residues, and a chip on its header row says when that core is
+under half of them; see
 [several structures in one launch](#several-structures-in-one-launch).
 
 ### What carries over from AlphaFold DB, and what does not
@@ -1195,15 +1203,18 @@ return view.report
   `lowSimilarity` is the verdict behind the header's warning chip.
   `fusionPartnerResiduesUnmapped` counts residues the alignment paired but RCSB
   assigns to a protein fused to the transcript's, which the view unmaps.
-- `superposition` says how a structure after the first was placed on it:
-  `method` is `tm-align`, `residue-pairs` (a chain too short or too unlike the
-  first's for TM-align, fit on its transcript-matched residues) or `unmoved`
-  (too few of those, or under half of them identical, to be the same protein's).
-  `structure` and `pivot` name the chain copies aligned; `tmScore`, `rmsd` and
-  `alignedLength` are TM-align's over those chains, and `pairs` counts the
-  residues aligned to the same transcript position, with their `identity` and,
-  once placed, their `rmsd`. `description` is the header chip's tooltip and the
-  line in Mol\*'s log. Absent for the first structure and a lone one.
+- `superposition` says how a structure after the first was placed: `method` is
+  `residue-core` (the same protein's chain, fit on the rigid core of its
+  transcript-matched residues), `tm-align`, `residue-pairs` (a chain too short
+  or too unlike for TM-align, fit on all its transcript-matched residues) or
+  `unmoved` (too few of those, or under half of them identical, to be the same
+  protein's). `structure` names the chain copy aligned and `pivot` the placed
+  structure's it lay on; `tmScore`, `rmsd` and `alignedLength` are TM-align's
+  over those chains, and `pairs` counts the residues aligned to the same
+  transcript position, with their `identity` and, once placed, their `rmsd` and
+  their `core`: the `count` within 3 Å of each other and its `rmsd`.
+  `description` is the header chip's tooltip and the line in Mol\*'s log. Absent
+  for the first structure and a lone one.
 
 ### Locating a residue
 

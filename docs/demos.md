@@ -193,11 +193,12 @@ without interior stops.
 ## Two species superposed
 
 This link opens the AlphaFold models of human p53 and mouse p53 (P02340) in one
-view. TM-align superposes the mouse model on the human one, and the plugin maps
-both to the human transcript, the mouse at about 79% identity. Every AlphaFold
-model is entity 1 of its file, so hovering mouse residue 100 used to light human
-residue 100 and its codon as well. The plugin now tells the two apart by Mol\*
-model id, and a hover on either lights only that model's own residue and codon.
+view. Both map to the human transcript, the mouse at about 79% identity, and the
+mouse model is superposed on the human one by the rigid core of the residues the
+two align to the same transcript positions. Every AlphaFold model is entity 1 of
+its file, so hovering mouse residue 100 used to light human residue 100 and its
+codon as well. The plugin now tells the two apart by Mol\* model id, and a hover
+on either lights only that model's own residue and codon.
 
 [TP53 on human and mouse AlphaFold](https://jbrowse.org/code/jb2/main/?config=%2Fucsc%2Fhg38%2Fconfig.json&session=spec-%7B%22views%22%3A%5B%7B%22type%22%3A%22ProteinView%22%2C%22structures%22%3A%5B%7B%22uniprotId%22%3A%22P04637%22%7D%2C%7B%22uniprotId%22%3A%22P02340%22%7D%5D%2C%22transcriptId%22%3A%22NM_000546.6%22%2C%22connectedView%22%3A%7B%22assembly%22%3A%22hg38%22%2C%22loc%22%3A%22chr17%3A7%2C668%2C421-7%2C687%2C550%22%2C%22tracks%22%3A%5B%22hg38-ncbiRefSeqCurated%22%5D%7D%7D%5D%7D)
 
@@ -246,18 +247,18 @@ models take noticeably longer to load than one crystal structure.
 ## A predicted model and a crystal superposed
 
 This link opens the AlphaFold model of human p53 beside 1TUP, the p53 core bound
-to DNA. TM-align superposes the crystal's chain A on the model, and both map to
-the same transcript. The DNA strands and the other two p53 copies take no part
+to DNA. Both map to the same transcript, and the crystal's chain A is superposed
+on the model by the rigid core of the residues the two align to the same
+transcript positions. The DNA strands and the other two p53 copies take no part
 in the fit: until 2026-11-05 TM-align read all of them as one chain and put copy
 C on the model instead, at a logged RMSD of 38 Å for a 0.9 Å fit. Each
 structure's row in the view header has an eye button: hide 1TUP to see the
-model's full chain underneath it, then use **Re-superpose structures
-(TM-align)** in the view menu; the superposition runs again and 1TUP stays
-hidden until you show it.
+model's full chain underneath it, then use **Re-superpose structures** in the
+view menu; the superposition runs again and 1TUP stays hidden until you show it.
 
 [TP53 on AlphaFold and 1TUP](https://jbrowse.org/code/jb2/main/?config=%2Fucsc%2Fhg38%2Fconfig.json&session=spec-%7B%22views%22%3A%5B%7B%22type%22%3A%22ProteinView%22%2C%22structures%22%3A%5B%7B%22uniprotId%22%3A%22P04637%22%7D%2C%7B%22pdbId%22%3A%221TUP%22%7D%5D%2C%22transcriptId%22%3A%22NM_000546.6%22%2C%22connectedView%22%3A%7B%22assembly%22%3A%22hg38%22%2C%22loc%22%3A%22chr17%3A7%2C668%2C421-7%2C687%2C550%22%2C%22tracks%22%3A%5B%22hg38-ncbiRefSeqCurated%22%5D%7D%7D%5D%7D)
 
-<!-- expect {"superposed":2,"structures":[{"chain":"A","minIdentity":0.99,"minAligned":390},{"chain":"A","minIdentity":0.95,"superposedBy":"tm-align"}]} -->
+<!-- expect {"superposed":2,"structures":[{"chain":"A","minIdentity":0.99,"minAligned":390},{"chain":"A","minIdentity":0.95,"superposedBy":"residue-core"}]} -->
 
 ## A peptide placed by its residues
 

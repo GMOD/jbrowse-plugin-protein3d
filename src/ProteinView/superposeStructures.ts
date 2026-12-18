@@ -1,7 +1,9 @@
+import { coreFit, placedPairs } from './coreFit'
 import loadMolstar from './loadMolstar'
 import { serialPerPlugin } from './serialPerPlugin'
 import { structureRootCell } from './structureCells'
 import {
+  coreCorresponds,
   describeSuperposition,
   dissimilarFold,
   pairsCorrespond,
@@ -43,7 +45,8 @@ export interface SuperposedLoad {
 }
 
 /**
- * Superpose every load onto the first, one load per structure of the view. A
+ * Superpose every load onto the first, directly or through the load it shares
+ * most transcript positions with, one load per structure of the view. A
  * load's first model decides its transform and all its models take the same
  * one, so an NMR ensemble moves as a unit and keeps its spread. The loads come
  * from the view rather than `hierarchy.current.structures`, which lists an
@@ -207,21 +210,12 @@ function pairStats(pairs: Pairs): ResiduePairs {
   }
 }
 
-function placedRmsd(
-  { Vec3 }: Molstar,
+function placedFit(
+  molstar: Molstar,
   pairs: Pairs,
   transform: Mat4,
 ): ResiduePairFit {
-  const sum = pairs.reduce(
-    (acc, { a, b }) =>
-      acc +
-      Vec3.squaredDistance(
-        Vec3.create(a.x, a.y, a.z),
-        Vec3.transformMat4(Vec3(), Vec3.create(b.x, b.y, b.z), transform),
-      ),
-    0,
-  )
-  return { ...pairStats(pairs), rmsd: Math.sqrt(sum / pairs.length) }
+  return { ...pairStats(pairs), ...placedPairs(molstar, pairs, transform) }
 }
 
 function fitPairs({ MinimizeRmsd }: Molstar, pairs: Pairs) {
@@ -233,35 +227,37 @@ function fitPairs({ MinimizeRmsd }: Molstar, pairs: Pairs) {
   return MinimizeRmsd.compute({
     a: side(pairs.map(p => p.a)),
     b: side(pairs.map(p => p.b)),
-  })
+  }).bTransform
 }
 
 type Trace = NonNullable<ReturnType<typeof loadTrace>>
 
 /**
- * Where `mobile` goes: TM-align's placement, unless both chains map to the
- * transcript and the shorter is too short to have a fold or TM-align finds
- * none, in which case the residues aligned to the same transcript positions
- * decide; with too few of them, or too few identical to be the same
- * protein's, it stays where its file places it.
+ * Where `mobile` goes to lie on `pivot`, as placed by its file. Two chains of
+ * one protein, mapped to the transcript, lie on the rigid core of the
+ * residues aligned to the same transcript positions (`coreFit`). Any other
+ * pair takes TM-align's placement, unless both chains map to the transcript
+ * and the shorter is too short to have a fold or TM-align finds none, in which
+ * case all those residues decide; with too few of them, or too few identical
+ * to be the same protein's, it stays where its file places it.
  */
 function place(molstar: Molstar, pivot: Trace, mobile: Trace) {
   const mapped = !!pivot.trace && !!mobile.trace
   const pairs =
     pivot.trace && mobile.trace ? residuePairs(pivot.trace, mobile.trace) : []
+  const stats = pairStats(pairs)
   const ends = { structure: mobile.chain, pivot: pivot.chain }
 
   const fallBack = (reason: FallbackReason) => {
-    const stats = pairStats(pairs)
     const fit = pairsCorrespond(stats) ? fitPairs(molstar, pairs) : undefined
     return fit
       ? {
-          transform: fit.bTransform,
+          transform: fit,
           outcome: {
             method: 'residue-pairs',
             ...ends,
             reason,
-            pairs: { ...stats, rmsd: fit.rmsd },
+            pairs: placedFit(molstar, pairs, fit),
           } satisfies SuperpositionOutcome,
         }
       : {
@@ -290,12 +286,23 @@ function place(molstar: Molstar, pivot: Trace, mobile: Trace) {
             rmsd: tm.rmsd,
             alignedLength: tm.alignedLength,
             pairs: pairs.length
-              ? placedRmsd(molstar, pairs, tm.bTransform)
+              ? placedFit(molstar, pairs, tm.bTransform)
               : undefined,
           } satisfies SuperpositionOutcome,
         }
   }
 
+  if (coreCorresponds(stats)) {
+    const { transform } = coreFit(molstar, pairs)
+    return {
+      transform,
+      outcome: {
+        method: 'residue-core',
+        ...ends,
+        pairs: placedFit(molstar, pairs, transform),
+      } satisfies SuperpositionOutcome,
+    }
+  }
   const short = mapped
     ? shortChain(
         { ...pivot.chain, residues: pivot.residues },
@@ -305,6 +312,44 @@ function place(molstar: Molstar, pivot: Trace, mobile: Trace) {
   return short
     ? fallBack(short)
     : tmAligned(molstar.tmAlign(pivot.loci, mobile.loci))
+}
+
+function sharedPositions(a: Trace, b: Trace) {
+  const { trace } = b
+  return a.trace && trace
+    ? [...a.trace.keys()].filter(t => trace.has(t)).length
+    : 0
+}
+
+/**
+ * The order the mobile traces are placed in, each with the placed trace it
+ * lies on: of those waiting, the one sharing the most transcript positions
+ * with one already placed goes next, onto that one. One sharing none with any
+ * goes onto the first, in view order. So 1YCR's p53 peptide, sharing nothing
+ * with 1TUP's DNA-binding domain, lies on the AlphaFold model loaded after it
+ * rather than staying where its file put it. `placed` grows as the caller
+ * places each.
+ */
+function* placementOrder<M extends Trace, P extends { trace: Trace }>(
+  placed: readonly P[],
+  mobile: readonly M[],
+) {
+  const waiting = [...mobile]
+  while (waiting.length > 0) {
+    let next = { i: 0, onto: placed[0], shared: 0 }
+    waiting.forEach((trace, i) => {
+      for (const onto of placed) {
+        const shared = sharedPositions(trace, onto.trace)
+        if (shared > next.shared) {
+          next = { i, onto, shared }
+        }
+      }
+    })
+    const [trace] = waiting.splice(next.i, 1)
+    if (trace && next.onto) {
+      yield { trace, onto: next.onto }
+    }
+  }
 }
 
 async function superpose(
@@ -336,14 +381,24 @@ async function superpose(
     )[0]
     const coordinateSystem = pivotTransform?.obj?.data.coordinateSystem
 
-    for (const trace of mobile) {
-      const { transform, outcome } = place(molstar, pivot, trace)
+    const placed = [{ trace: pivot, transform: undefined as Mat4 | undefined }]
+    for (const { trace, onto } of placementOrder(placed, mobile)) {
+      const { transform, outcome } = place(molstar, onto.trace, trace)
+      // the transform lays it on `onto` as its file places it, and `onto`
+      // has moved by its own
+      const moved =
+        transform && onto.transform
+          ? molstar.Mat4.mul(molstar.Mat4(), onto.transform, transform)
+          : transform
+      if (moved) {
+        placed.push({ trace, transform: moved })
+      }
       for (const cell of trace.cells) {
-        await applyTransform(molstar, plugin, cell, transform, coordinateSystem)
+        await applyTransform(molstar, plugin, cell, moved, coordinateSystem)
       }
       outcomes.set(trace.index, outcome)
       const line = describeSuperposition(outcome)
-      if (outcome.method === 'tm-align') {
+      if (outcome.method === 'tm-align' || outcome.method === 'residue-core') {
         plugin.log.info(line)
       } else {
         plugin.log.warn(line)

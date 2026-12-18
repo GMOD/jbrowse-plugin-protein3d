@@ -1,3 +1,5 @@
+import { CORE_CUTOFF } from './coreFit'
+
 /** Fewer traced residues than this and TM-align has too little fold to place
  * a chain by: a 10-residue peptide on an MHC groove scored 0.27. */
 export const MIN_TM_ALIGN_RESIDUES = 30
@@ -9,6 +11,10 @@ export const MIN_TM_SCORE = 0.5
 
 /** The fewest residue pairs a fit by transcript position is trusted on. */
 export const MIN_RESIDUE_PAIRS = 5
+
+/** The fewest corresponding pairs a fit on their rigid core is made from;
+ * fewer, a peptide's, are fit whole. */
+export const MIN_CORE_PAIRS = 30
 
 /** Identity over those pairs below which they are chance, not the same
  * protein: NRAS's transcript re-mapped to 9BTM's SHOC2 pairs 48 residues at
@@ -33,7 +39,10 @@ export interface ResiduePairs {
 }
 
 export interface ResiduePairFit extends ResiduePairs {
+  /** over every pair, as placed */
   rmsd: number
+  /** the pairs within `CORE_CUTOFF` of each other as placed, and their RMSD */
+  core: { count: number; rmsd: number }
 }
 
 export type SuperpositionOutcome =
@@ -45,6 +54,12 @@ export type SuperpositionOutcome =
       rmsd: number
       alignedLength: number
       pairs?: ResiduePairFit
+    }
+  | {
+      method: 'residue-core'
+      structure: SuperposedChain
+      pivot: SuperposedChain
+      pairs: ResiduePairFit
     }
   | {
       method: 'residue-pairs'
@@ -89,6 +104,11 @@ export function pairsCorrespond({ count, identity }: ResiduePairs) {
   return count >= MIN_RESIDUE_PAIRS && identity >= MIN_PAIR_IDENTITY
 }
 
+/** Pairs enough, and alike enough, to place a structure by their core. */
+export function coreCorresponds(pairs: ResiduePairs) {
+  return pairs.count >= MIN_CORE_PAIRS && pairsCorrespond(pairs)
+}
+
 export function chainName({ label, chain }: SuperposedChain) {
   return chain ? `${label} chain ${chain}` : label
 }
@@ -113,6 +133,10 @@ export function describeSuperposition(outcome: SuperpositionOutcome) {
         : ''
     }.`
   }
+  if (outcome.method === 'residue-core') {
+    const { count, rmsd, core } = outcome.pairs
+    return `Superposed ${mobile} on ${pivot} by the rigid core of the ${count} residues aligned to the same transcript positions: ${core.count} lie within ${CORE_CUTOFF} Å (RMSD ${core.rmsd.toFixed(2)} Å), all ${count} at RMSD ${rmsd.toFixed(2)} Å.`
+  }
   if (outcome.method === 'residue-pairs') {
     const { reason, pairs } = outcome
     return `${reasonText(reason)}, so ${mobile} was superposed on ${pivot} by the ${pairs.count} residues aligned to the same transcript positions (RMSD ${pairs.rmsd.toFixed(2)} Å).`
@@ -125,11 +149,16 @@ export function describeSuperposition(outcome: SuperpositionOutcome) {
   return `${reasonText(outcome.reason)}, and ${why}, so ${mobile} was left where its file places it.`
 }
 
-/** The header chip's text, for a superposition the reader should know of. */
+/** The header chip's text, for a superposition the reader should know of: a
+ * core fit earns one when under half its pairs lie on each other, a hinge or
+ * a fold the two do not share. */
 export function superpositionChip(outcome: SuperpositionOutcome | undefined) {
   return outcome?.method === 'residue-pairs'
     ? `fit on ${outcome.pairs.count} residues`
-    : outcome?.method === 'unmoved'
-      ? 'not superposed'
-      : undefined
+    : outcome?.method === 'residue-core' &&
+        outcome.pairs.core.count < outcome.pairs.count / 2
+      ? `fit on ${outcome.pairs.core.count} of ${outcome.pairs.count} residues`
+      : outcome?.method === 'unmoved'
+        ? 'not superposed'
+        : undefined
 }

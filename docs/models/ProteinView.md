@@ -338,7 +338,7 @@ paintsPending: 0
 
 #### volatile: superposedKeys
 
-the loads the last TM-align superposition covered, see makeStructureSuperposer
+the loads the last superposition covered, see makeStructureSuperposer
 
 ```ts
 superposedKeys: [] as readonly SuperpositionKey[]
@@ -346,7 +346,7 @@ superposedKeys: [] as readonly SuperpositionKey[]
 
 #### volatile: superposing
 
-a TM-align superposition is under way in the current plugin
+a superposition is under way in the current plugin
 
 ```ts
 superposing: false

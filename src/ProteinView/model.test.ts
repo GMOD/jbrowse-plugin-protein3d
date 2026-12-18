@@ -232,7 +232,7 @@ test('the view menu carries actions and the Tune menu carries toggles', () => {
     'Go to residue...',
     'Clear selection',
     'Import manual alignment...',
-    'Re-superpose structures (TM-align)',
+    'Re-superpose structures',
     'Restore hidden feature tracks',
   ])
 
@@ -275,7 +275,7 @@ test('a view-menu action is disabled until there is something for it to do', () 
   view.removeStructure(second!)
   expect(disabledMenuItems(view)).toEqual([
     'Clear selection',
-    'Re-superpose structures (TM-align)',
+    'Re-superpose structures',
   ])
 })
 

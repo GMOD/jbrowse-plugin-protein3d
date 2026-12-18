@@ -64,6 +64,7 @@ interface ProteinViewStructure {
       lowSimilarity: boolean
       fusionPartnerResiduesUnmapped: number
     }
+    superposition?: { method: string; pairs?: { core: { count: number } } }
   }
   genomeNaming?: { canonicalRefName: (refName: string) => string }
   locateResidues?: (target: {

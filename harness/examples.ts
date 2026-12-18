@@ -71,7 +71,7 @@ export const EXAMPLES: Example[] = [
     launch: { ...TP53, superpose: ['P02340'] },
     expect: 'CLEAN',
     expectSeverity: 'ok',
-    note: 'The JBrowse link superposes the mouse AlphaFold model on the human one with TM-align and maps both to the human transcript, the mouse at about 79% identity. AlphaFold models are all entity 1, so hovering one must not light the other.',
+    note: 'The JBrowse link superposes the mouse AlphaFold model on the human one by the core of their transcript-matched residues and maps both to the human transcript, the mouse at about 79% identity. AlphaFold models are all entity 1, so hovering one must not light the other.',
   },
   {
     label: '4HHB → hemoglobin β',

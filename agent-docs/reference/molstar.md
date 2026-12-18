@@ -75,7 +75,7 @@ kept 224 chance pairs. `docs/how-it-works.md` has the rest.
 
 The `all-models` preset turns an NMR ensemble into one Mol\* structure per
 model, so a structure of the view holds `molstarStructures`, all of them. Color,
-highlight and selection address every one; superposition TM-aligns the first and
+highlight and selection address every one; superposition places the first and
 moves the rest with it; removal goes by the trajectory. Keeping only the first
 colored 1 of 1D3Z's ten models.
 
@@ -131,11 +131,44 @@ Measured thresholds:
 - **The TM-score gate is normalised by the shorter chain, not the pivot.** By
   the pivot, 1TUP's 196-residue core on the 393-residue p53 model scores 0.49
   for a 1.06 Å fit; by the shorter chain, 0.98.
-- **TM-align stays the main method.** A fit on transcript-matched pairs
-  everywhere was worse on full domains: NRAS's disordered tail (170–189) pulls a
-  plain fit of the AF NRAS/SOS1 complex to 4.00 Å, where TM-align's core fit is
-  3.14. Pairs are the fallback, for a chain under 30 traced residues or a
-  TM-score under 0.5, and the header row and Mol\*'s log say so.
+- **The same protein's chains lie on the rigid core of their transcript pairs,
+  not on TM-align.** With 30 or more pairs at 50% identity, `coreFit` searches
+  as TM-score does (windows of consecutive pairs, Kabsch, keep pairs within the
+  search cutoff, refit, best TM-score over all pairs, then tighten at 4, 3 and 2
+  Å). Measured 2026-12-18 on CA traces mapped to UniProt through the plugin's
+  own parse and alignment; TM is the TM-score over the transcript pairs as
+  placed, core the pairs within 3 Å and their RMSD:
+
+  | pivot / mobile (pairs)             | before: method, TM, core                         | plain pair fit | core fit         |
+  | ---------------------------------- | ------------------------------------------------ | -------------- | ---------------- |
+  | AF-P01111 / AF NRAS-SOS1 (189)     | TM-align .893, 164 @ .64                         | .831, 154      | .893, 164 @ .64  |
+  | 4AKE / 1AKE adenylate kin. (214)   | TM-align .684, 129 @ 1.41                        | .566, 59       | .684, 130 @ 1.43 |
+  | AF-P69441 / 1AKE (214)             | TM-align .984, 211 @ .63                         | .984, 211      | .984, 211 @ .62  |
+  | 1CLL / 1CFD calmodulin (144)       | pairs .250, 5 @ 2.48 (TM-align .42, so fallback) | .250, 5        | .379, 35 @ 1.93  |
+  | AF-P0DP23 / 1CFD (148)             | TM-align .504, 38 @ 2.05                         | .496, 32       | .504, 39 @ 1.98  |
+  | 1TUP / AF-P04637, either way (196) | TM-align .981, 193 @ .54                         | .980, 194      | .981, 193 @ .54  |
+  | 1OMP / 1ANF maltose-binding (370)  | TM-align .800, 188 @ 2.07                        | .798, 146      | .801, 174 @ 2.06 |
+
+  The core fit scores at least TM-align's TM-score on every case, and finds the
+  fold the fallback missed on calmodulin, whose apo and calcium-bound lobes
+  TM-align scores under 0.5. Its 3 Å core is smaller only on maltose-binding
+  protein (174 against 188), where it places more within 5 Å (303 against 296).
+  The old note's "plain fit 4.00 Å against TM-align's 3.14" on NRAS compared a
+  plain fit's all-pair RMSD with TM-align's own over its aligned residues; over
+  the transcript pairs TM-align now reads 4.39 Å, the core fit 4.38, both 164
+  pairs at 0.64 Å with the tail (170–189) left off. It costs 15–80 ms here,
+  where TM-align took 25–130; at most 100 windows of each length keep 2000 pairs
+  to about 0.2 s, 3 s with every window. TM-align stays for a structure with no
+  transcript and a homolog under 50% identity; a peptide under 30 pairs (7OW4,
+  1YCR) keeps the plain fit on all its pairs.
+
+- **The header chip shows a core under half the pairs.** Calmodulin's 35 of 144
+  earns "fit on 35 of 144 residues"; adenylate kinase's 130 of 214 does not.
+  `view.report` carries `pairs.core` for every fit.
+- **Each structure lies on the placed one it shares most transcript positions
+  with.** Fit to the first only, 1YCR's p53 peptide (17–29) shared nothing with
+  1TUP's core (94–312) and stayed where its file put it; it now lies on the
+  AlphaFold model loaded after it (13 pairs, 1.74 Å) and moves with it.
 - **A pair fit is gated on identity over the pairs (50%), not on RMSD.** 9BTM
   re-mapped to SHOC2 paired 48 chance residues at 27% identity and put a
   leucine-rich repeat on a GTPase at 10.9 Å; it now stays unmoved. An RMSD

@@ -8,6 +8,8 @@ import {
   superpositionChip,
 } from './superpositionOutcome'
 
+import type { SuperpositionOutcome } from './superpositionOutcome'
+
 const pivot = { label: 'AF-P01111-F1', chain: 'A' }
 const peptide = { label: '7OW4', chain: 'C' }
 
@@ -31,7 +33,12 @@ test('a fit on residue pairs says why and on how many', () => {
     structure: peptide,
     pivot,
     reason: { kind: 'short', residues: 8, of: peptide },
-    pairs: { count: 8, identity: 1, rmsd: 4.62 },
+    pairs: {
+      count: 8,
+      identity: 1,
+      rmsd: 4.62,
+      core: { count: 3, rmsd: 2.1 },
+    },
   } as const
   expect(describeSuperposition(outcome)).toBe(
     '7OW4 chain C has 8 traced residues, too few for TM-align to place it, so 7OW4 chain C was superposed on AF-P01111-F1 chain A by the 8 residues aligned to the same transcript positions (RMSD 4.62 Å).',
@@ -47,12 +54,47 @@ test('a TM-align placement reads its numbers and earns no chip', () => {
     tmScore: 0.94,
     rmsd: 0.79,
     alignedLength: 168,
-    pairs: { count: 168, identity: 0.99, rmsd: 0.8 },
+    pairs: {
+      count: 168,
+      identity: 0.99,
+      rmsd: 0.8,
+      core: { count: 166, rmsd: 0.7 },
+    },
   } as const
   expect(describeSuperposition(outcome)).toBe(
     'Superposed 9BTM chain A on AF-P01111-F1 chain A by TM-align: TM-score 0.94, RMSD 0.79 Å over 168 aligned residues; 168 residues aligned to the same transcript position sit 0.80 Å apart.',
   )
   expect(superpositionChip(outcome)).toBeUndefined()
+})
+
+// 1AKE closed on 4AKE open: the core is the CORE domain and some, and a
+// reader should know the rest does not lie on it
+const hinge = {
+  method: 'residue-core',
+  structure: { label: '1AKE', chain: 'A' },
+  pivot: { label: '4AKE', chain: 'A' },
+  pairs: {
+    count: 214,
+    identity: 1,
+    rmsd: 8.04,
+    core: { count: 129, rmsd: 1.41 },
+  },
+} satisfies SuperpositionOutcome
+
+test('a core fit reads its core and the whole', () => {
+  expect(describeSuperposition(hinge)).toBe(
+    'Superposed 1AKE chain A on 4AKE chain A by the rigid core of the 214 residues aligned to the same transcript positions: 129 lie within 3 Å (RMSD 1.41 Å), all 214 at RMSD 8.04 Å.',
+  )
+})
+
+test('a core fit earns a chip only when its core is under half the pairs', () => {
+  expect(superpositionChip(hinge)).toBeUndefined()
+  expect(
+    superpositionChip({
+      ...hinge,
+      pairs: { ...hinge.pairs, core: { count: 36, rmsd: 1.99 }, count: 144 },
+    }),
+  ).toBe('fit on 36 of 144 residues')
 })
 
 test('an unmoved structure says whether its pairs were too few or too unalike', () => {

@@ -531,13 +531,13 @@ function stateModelFactory() {
       molstarPluginContext: undefined as PluginContext | undefined,
       /**
        * #volatile
-       * the loads the last TM-align superposition covered, see
+       * the loads the last superposition covered, see
        * makeStructureSuperposer
        */
       superposedKeys: [] as readonly SuperpositionKey[],
       /**
        * #volatile
-       * a TM-align superposition is under way in the current plugin
+       * a superposition is under way in the current plugin
        */
       superposing: false,
       /**
@@ -1232,7 +1232,7 @@ function stateModelFactory() {
         // synchronous and how it guards against duplicate/stale loads.
         addDisposer(self, autorun(makeStructureLoader(self)))
 
-        // Superpose (TM-align) whenever the set of loaded structures grows past
+        // Superpose whenever the set of loaded structures grows past
         // one. Keeping this reactive means adding a structure only pushes it and
         // lets the loader load it; see makeStructureSuperposer.
         addDisposer(self, autorun(makeStructureSuperposer(self)))
@@ -1675,7 +1675,7 @@ function stateModelFactory() {
             },
           },
           {
-            label: 'Re-superpose structures (TM-align)',
+            label: 'Re-superpose structures',
             disabled: self.structures.length < 2,
             onClick: () => {
               self.setSuperposedKeys([])

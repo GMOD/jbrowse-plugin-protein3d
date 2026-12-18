@@ -25,7 +25,7 @@
 // A view of several structures takes `structures`, one such object per
 // structure in order, and `superposed`, how many the superposition must
 // cover; a structure's `superposedBy` names how it was placed on the first,
-// `tm-align`, `residue-pairs` or `unmoved`. A demo
+// `residue-core`, `tm-align`, `residue-pairs` or `unmoved`. A demo
 // with an MsaView takes `msa: { minRows }`: the alignment loads with at least
 // that many rows, without error, mapped through the transcript to the genome. A
 // demo of a 1D protein view takes `annotation: { uniprotId, residue }` in place
