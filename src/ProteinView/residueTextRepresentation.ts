@@ -20,6 +20,8 @@ import {
 import { MarkerAction } from 'molstar/lib/mol-util/marker-action'
 import { ParamDefinition as PD } from 'molstar/lib/mol-util/param-definition'
 
+import { READABLE_TEXT_SCALE } from './markEncoding'
+
 import type { Text } from 'molstar/lib/mol-geo/geometry/text/text'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
@@ -99,14 +101,6 @@ export function residueLabels(
   return labels
 }
 
-/**
- * A residue label's line height over the text size: at a text mark's size of
- * 0.14 a line is 1.7 Å, a carbon's radius, the height Mol*'s own residue
- * labels take. A site text mark scales its text by its site's radius instead,
- * which reads on a chain and is a fraction of an ångström on one residue.
- */
-const RESIDUE_TEXT_SCALE = 12
-
 const ResidueTextParams = {
   ...ComplexTextParams,
   texts: PD.Value<readonly ResidueText[]>([], { isHidden: true }),
@@ -131,7 +125,7 @@ function createResidueText(
   // in front of the residue as a site text mark's label is, at one size
   for (const { text, center, radius, group } of labels) {
     const [x = 0, y = 0, z = 0] = center
-    builder.add(text, x, y, z, radius / 0.9, RESIDUE_TEXT_SCALE, group)
+    builder.add(text, x, y, z, radius / 0.9, READABLE_TEXT_SCALE, group)
   }
   return builder.getText()
 }

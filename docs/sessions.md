@@ -272,11 +272,15 @@ structure as a figure without a serialized transcript:
   beside the site, in its color on a white ground, such as a gene's name on its
   chain,
   `{ "site": "A:*", "mark": "text", "encoding": { "text": { "value": "VHL" } } }`,
-  the mark display's spelling of text. It needs its text, a non-blank string,
-  and a `sphere`, `stick` or `cartoon` mark refuses `encoding.text`: to name a
-  residue drawn as spheres, write a sphere mark and a text mark at the same
-  site. A constant color's `name` is the mark's entry in the view's key, as a
-  scale's `names` name its colors: one entry for each distinct name, such as
+  the mark display's spelling of text. The text grows with its site, so a
+  chain's name reads at a whole protein's zoom, and is never smaller than a 1.7
+  Å line at `size` 1, so
+  `{ "site": "A:248", "mark": "text", "encoding": { "text": { "value": "R248Q" } } }`
+  reads on its residue. It needs its text, a non-blank string, and a `sphere`,
+  `stick` or `cartoon` mark refuses `encoding.text`: to name a residue drawn as
+  spheres, write a sphere mark and a text mark at the same site. A constant
+  color's `name` is the mark's entry in the view's key, as a scale's `names`
+  name its colors: one entry for each distinct name, such as
   `"color": { "value": "#d62728", "name": "hotspots" }` on every mark of an
   active site. A launch or `applyFigure` refuses a name written on two colors,
   which the one entry could not show; a saved session draws it in the first
@@ -343,10 +347,8 @@ structure as a figure without a serialized transcript:
     A site mark refuses `field`. Each label sits where a site text mark at that
     residue would, in its color on a white ground, beside the first model of an
     NMR ensemble. A line is 1.7 Å high at `size` 1, the height of Mol\*'s own
-    residue labels, where a site text mark scales its text by its site, large on
-    a chain and small on one residue. A field naming a source adds its lookup,
-    and a column that cannot load names the mark in a notice, as a filter's
-    does.
+    residue labels. A field naming a source adds its lookup, and a column that
+    cannot load names the mark in a notice, as a filter's does.
   - `encoding.size.value` scales a mark's geometry: spheres, sticks or a
     cartoon. It is a unitless multiple of the default thickness, not px as a
     host display's `size` is, so 1, the default, draws the mark as a session

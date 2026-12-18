@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { encodedColor, valueText } from './markEncoding'
+import { encodedColor, siteTextSize, valueText } from './markEncoding'
 
 test('a CSS color paints as the opaque hex Mol* reads', () => {
   expect(encodedColor({ color: { value: 'crimson' } }, '#000000')).toBe(
@@ -45,4 +45,15 @@ test('a residue writes a string as it is, a whole number whole, and any other to
     undefined,
     undefined,
   ])
+})
+
+test('a site text reads on a chain as before, and on a residue or an atom in a 1.7 Å line', () => {
+  const line = (radius: number) => siteTextSize(radius) * Math.max(1, radius)
+  // a partner protein's chain, 25 Å across its middle
+  expect(siteTextSize(25)).toBeCloseTo(0.14)
+  expect(line(25)).toBeCloseTo(3.5)
+  // a residue, an atom
+  expect(line(3)).toBeCloseTo(1.68)
+  expect(line(0)).toBeCloseTo(1.68)
+  expect(line(12)).toBeCloseTo(1.68)
 })

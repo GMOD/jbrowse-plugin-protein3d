@@ -155,3 +155,27 @@ export function valueText(value: unknown) {
           )
       : undefined
 }
+
+/** A text mark's text size at `size` 1, a line's height over the scale its
+ * label is drawn at. */
+export const TEXT_SIZE = 0.14
+
+/**
+ * The least scale a text is drawn at: at TEXT_SIZE a line 1.7 Å high, a
+ * carbon's radius, the height Mol*'s own residue labels take, which reads on
+ * a domain framed whole.
+ */
+export const READABLE_TEXT_SCALE = 12
+
+/**
+ * The text size of a site text mark's label at `size` 1. Mol*'s measurement
+ * label scales its text by its site's radius, at least 1, which reads on a
+ * chain and is a fraction of an ångström on a residue: here a line is
+ * TEXT_SIZE times the radius or the readable scale, whichever is larger, so
+ * a chain's label is as before and a residue's or an atom's is 1.7 Å.
+ */
+export function siteTextSize(radius: number) {
+  return (
+    (TEXT_SIZE * Math.max(READABLE_TEXT_SCALE, radius)) / Math.max(1, radius)
+  )
+}

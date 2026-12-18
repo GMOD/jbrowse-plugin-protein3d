@@ -2,7 +2,12 @@ import { proteinColorThemeParams } from './applyColorTheme'
 import { colorKeyOf, resolvedColor } from './color/resolve'
 import { proteinColorThemeOf } from './color/themeNames'
 import loadMolstar from './loadMolstar'
-import { encodedColor, encodedThickness } from './markEncoding'
+import {
+  TEXT_SIZE,
+  encodedColor,
+  encodedThickness,
+  siteTextSize,
+} from './markEncoding'
 import { markPlacedKey } from './placedValueRegistry'
 import { filterColumns, residueKeyTest } from './residueFilter'
 import { parseSite, siteExpression } from './residueSpec'
@@ -202,10 +207,8 @@ function markRepresentation(mark: MarkGeometry | undefined, size: number) {
 }
 export const DEFAULT_MARK_COLOR = '#f28e2b'
 
-// a text mark's size at size 1, and the white ground it is written on, the
-// same at a site and on each residue a filter passes
-const TEXT_SIZE = 0.14
-
+// the white ground a text mark is written on, the same at a site and on each
+// residue a filter passes
 const TEXT_LOOK = {
   borderWidth: 0,
   offsetZ: 4,
@@ -342,6 +345,7 @@ export function syncResidueMarks({
     const molstar = await loadMolstar()
     const {
       Color,
+      Loci,
       MolScriptBuilder: MS,
       Script,
       StateSelection,
@@ -676,7 +680,9 @@ export function syncResidueMarks({
             textColor: Color.fromHexStyle(
               encodedColor(mark.encoding, DEFAULT_MARK_COLOR),
             ),
-            textSize: TEXT_SIZE * encodedThickness(mark.encoding.size),
+            textSize:
+              siteTextSize(Loci.getBoundingSphere(loci)?.radius ?? 0) *
+              encodedThickness(mark.encoding.size),
             ...TEXT_LOOK,
             backgroundColor: Color.fromHexStyle('#ffffff'),
           },
