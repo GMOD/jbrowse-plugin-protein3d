@@ -71,7 +71,7 @@ function makeView(settings: PersistedSettings = {}) {
 
 type View = ReturnType<typeof makeView>
 
-function toggleOf(view: View, key: PersistedSetting) {
+function toggleOf(view: View, key: PersistedSetting | 'alignmentZoom') {
   const toggle = view.displayToggles.find(t => t.key === key)
   if (!toggle) {
     throw new Error(`no ${key} toggle`)
@@ -524,7 +524,11 @@ test('the compact toggle reads the lane height, not the flag under it', () => {
 })
 
 const TRACK_TOGGLES = ['showAllFeatureTracks', 'compactTracks'] as const
-const PANEL_TOGGLES = ['showProteinTracks', 'autoScrollAlignment'] as const
+const PANEL_TOGGLES = [
+  'showProteinTracks',
+  'autoScrollAlignment',
+  'alignmentZoom',
+] as const
 
 function disabledKeys(view: View) {
   return view.displayToggles.filter(t => t.disabled).map(t => t.key)
@@ -637,8 +641,22 @@ test('a disabled toggle changes nothing and stores nothing', () => {
 
 test('the Tune menu offers exactly the remembered settings', () => {
   expect(new Set(makeView().displayToggles.map(t => t.key))).toEqual(
-    new Set(PERSISTED_SETTINGS),
+    new Set([...PERSISTED_SETTINGS, 'alignmentZoom']),
   )
+})
+
+test('the fit toggle switches alignmentZoom and remembers it for the next view', () => {
+  const stored = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+  })
+  const view = makeView()
+  toggleOf(view, 'alignmentZoom').toggle()
+  expect(view.alignmentZoom).toBe('fit')
+  expect(makeView().alignmentZoom).toBe('fit')
+  expect(makeView({ alignmentZoom: 'residues' }).alignmentZoom).toBe('residues')
+  vi.unstubAllGlobals()
 })
 
 // The tutorial links open a multi-chain entry with the panel hidden, where no

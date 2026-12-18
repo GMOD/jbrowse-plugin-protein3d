@@ -420,7 +420,7 @@ is off, when it would change nothing on screen, and a panel toggle while the
 view has no panel to draw (see noPanelReason).
 
 ```ts
-displayToggles: {…}[]
+displayToggles: ({…} | { key: "alignmentZoom"; label: string; checked: boolean; disabled: boolean; toggle: () => void; })[]
 ```
 
 #### getter: loadingMessages
@@ -706,6 +706,15 @@ setMolstarPluginContext: (p?: PluginContext | undefined) => void
 
 ```ts
 setPaintedColor: (color: PaintedColor | undefined) => void
+```
+
+#### action: toggleAlignmentFit
+
+The Tune menu's fit toggle, remembered for views opened later as the other panel
+toggles are
+
+```ts
+toggleAlignmentFit: () => void
 ```
 
 #### action: toggleAlignmentSites

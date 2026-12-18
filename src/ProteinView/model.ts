@@ -966,6 +966,16 @@ function stateModelFactory() {
       },
       /**
        * #action
+       * The Tune menu's fit toggle, remembered for views opened later as the
+       * other panel toggles are
+       */
+      toggleAlignmentFit() {
+        const zoom = self.alignmentZoom === 'fit' ? 'residues' : 'fit'
+        self.alignmentZoom = zoom
+        storeSetting('alignmentZoom', zoom)
+      },
+      /**
+       * #action
        * What a menu or dialog sets the color through: a setting the view
        * refuses goes to the session's notifications, naming the reason.
        */
@@ -1569,24 +1579,42 @@ function stateModelFactory() {
        * noPanelReason).
        */
       get displayToggles() {
-        return DISPLAY_SETTINGS.map(({ key, label, requires = [] }) => {
-          const disabled =
-            (!!self.noPanelReason &&
-              (key === 'showAlignment' ||
-                requires.includes('showAlignment'))) ||
-            requires.some(required => !self[required])
-          return {
-            key,
-            label,
-            checked: key === 'compactTracks' ? self.tracksCompact : self[key],
-            disabled,
-            toggle: () => {
-              if (!disabled) {
-                self.toggleSetting(key)
-              }
-            },
-          }
-        })
+        const toggles = DISPLAY_SETTINGS.map(
+          ({ key, label, requires = [] }) => {
+            const disabled =
+              (!!self.noPanelReason &&
+                (key === 'showAlignment' ||
+                  requires.includes('showAlignment'))) ||
+              requires.some(required => !self[required])
+            return {
+              key,
+              label,
+              checked: key === 'compactTracks' ? self.tracksCompact : self[key],
+              disabled,
+              toggle: () => {
+                if (!disabled) {
+                  self.toggleSetting(key)
+                }
+              },
+            }
+          },
+        )
+        // the one remembered setting that is not on or off, offered as the
+        // toggle between its two values, among the panel's toggles
+        const panelOff = !!self.noPanelReason || !self.showAlignment
+        const fit = {
+          key: 'alignmentZoom' as const,
+          label: 'Fit the whole alignment to the panel',
+          checked: self.alignmentZoom === 'fit',
+          disabled: panelOff,
+          toggle: () => {
+            if (!panelOff) {
+              self.toggleAlignmentFit()
+            }
+          },
+        }
+        const at = toggles.findIndex(t => t.key === 'autoScrollAlignment') + 1
+        return [...toggles.slice(0, at), fit, ...toggles.slice(at)]
       },
       /**
        * #getter

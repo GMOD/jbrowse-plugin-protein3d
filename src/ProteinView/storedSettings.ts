@@ -1,5 +1,7 @@
 import { readStoredJson, writeStorage } from '../storage'
 
+import type { AlignmentZoom } from './proteinViewSpec'
+
 const SETTINGS_KEY = 'proteinView-settings'
 
 /**
@@ -20,7 +22,17 @@ export const PERSISTED_SETTINGS = [
 
 export type PersistedSetting = (typeof PERSISTED_SETTINGS)[number]
 
-export type PersistedSettings = Partial<Record<PersistedSetting, boolean>>
+/** The one remembered setting that is not on or off: how the panel spends
+ * its width */
+export interface PersistedSettings extends Partial<
+  Record<PersistedSetting, boolean>
+> {
+  alignmentZoom?: AlignmentZoom
+}
+
+function isAlignmentZoom(value: unknown): value is AlignmentZoom {
+  return value === 'residues' || value === 'fit'
+}
 
 /**
  * A stored preference fills in only what the snapshot leaves unsaid. Comparing
@@ -42,13 +54,16 @@ export function withStoredSettings<T extends PersistedSettings>(
       filled[key] = stored[key]
     }
   }
+  if (filled.alignmentZoom === undefined && stored.alignmentZoom) {
+    filled.alignmentZoom = stored.alignmentZoom
+  }
   return filled
 }
 
 /**
- * The stored settings that are booleans. Anything else in storage (an older
- * format, a hand edit) is dropped: copied into the snapshot it fails MST's
- * type check and the view never opens.
+ * The stored settings of the type each takes. Anything else in storage (an
+ * older format, a hand edit) is dropped: copied into the snapshot it fails
+ * MST's type check and the view never opens.
  */
 export function readStoredSettings(): PersistedSettings | undefined {
   const stored: unknown = readStoredJson(SETTINGS_KEY)
@@ -62,11 +77,18 @@ export function readStoredSettings(): PersistedSettings | undefined {
       settings[key] = value
     }
   }
+  const zoom: unknown = Reflect.get(stored, 'alignmentZoom')
+  if (isAlignmentZoom(zoom)) {
+    settings.alignmentZoom = zoom
+  }
   return settings
 }
 
 /** Remembers one choice, leaving the other stored settings as they were. */
-export function storeSetting(key: PersistedSetting, value: boolean) {
+export function storeSetting<K extends keyof PersistedSettings>(
+  key: K,
+  value: NonNullable<PersistedSettings[K]>,
+) {
   writeStorage(
     SETTINGS_KEY,
     JSON.stringify({ ...readStoredSettings(), [key]: value }),
