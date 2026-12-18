@@ -41,6 +41,14 @@ runbooks: `agent-docs/reference/`.
   name (`1`) while a transcript's `g2p` keys on the annotation file's (`chr1`),
   and a raw comparison lights nothing with no error.
 
+## State models
+
+- **Reach a sibling view or action through `self`, never `this`.** An extension
+  captures a view (`const superX = self.x`) and calls it detached, so `this` is
+  undefined; a unit test calling `model.x()` supplies the receiver and stays
+  green. Define the getter in an earlier `.views()` block when TypeScript's
+  circular inference complains, and call a capture as `superX.call(self)`.
+
 ## Checking in a browser
 
 - **Serve a local build through CDP `Fetch.enable` scoped to
