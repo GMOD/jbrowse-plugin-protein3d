@@ -197,11 +197,21 @@ test('the readback takes only keys the launch schema lists', async () => {
   )
 })
 
-test('a view at the defaults reads back as its structures alone', async () => {
+test("a view at the defaults reads back as its structures and the remembered settings, which a reader's preference would otherwise fill", async () => {
   const { entry } = await entryOf(
     created([{ url: 'https://example.org/a.cif' }]),
   )
-  expect(definedKeys(entry!)).toEqual(['type', 'structures'])
+  expect(definedKeys(entry!)).toEqual([
+    'type',
+    'structures',
+    'showControls',
+    'showAlignment',
+    'showProteinTracks',
+    'compactTracks',
+    'showAllFeatureTracks',
+    'autoScrollAlignment',
+    'alignmentZoom',
+  ])
   expect(entry!.structures).toEqual([{ url: 'https://example.org/a.cif' }])
 })
 
@@ -224,6 +234,7 @@ test('every member of the view is read back or is not a launch argument', () => 
     'encoding',
     'transform',
     'camera',
+    'superposeOn',
     'surface',
     'distances',
     'marks',

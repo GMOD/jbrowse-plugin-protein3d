@@ -13,6 +13,7 @@ import {
   sameValue,
 } from './color/expandedColor'
 import { defaultDisplayName } from './proteinViewSpec'
+import { PERSISTED_SETTINGS } from './storedSettings'
 
 import type { LaunchArgs } from '../LaunchProteinViewExtensionPoint/launchProteinView'
 import type {
@@ -26,6 +27,7 @@ import type { AlignmentZoom, ProteinStructureSpec } from './proteinViewSpec'
 import type { StructureFilter } from './residueFilter'
 import type { ResidueMark } from './residueMarks'
 import type { SavedCamera } from './savedCamera'
+import type { SuperposeOn } from './superposeOn'
 import type { ProteinSurface } from './surface'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type { PairwiseAlignment, ResidueRanges } from 'p2s_mapper'
@@ -97,6 +99,7 @@ interface ReadView extends Record<SettingKey, string | number | boolean> {
   encoding: { color?: ColorChannel }
   transform: readonly LookupStep[]
   camera?: SavedCamera
+  superposeOn?: SuperposeOn
   surface?: ProteinSurface
   distances?: DistanceMeasurement[]
   marks?: ResidueMark[]
@@ -248,10 +251,18 @@ function structureEntry(
   }
 }
 
+// A remembered Tune-menu setting left out of a launch takes the stored
+// preference of whoever opens it, so the readback names each one, at its
+// default too, and the link opens the same for every reader
+const REMEMBERED: ReadonlySet<string> = new Set([
+  ...PERSISTED_SETTINGS,
+  'alignmentZoom',
+])
+
 function changedSettings(view: ReadView) {
   const changed: Partial<ProteinViewLaunchEntry> = {}
   for (const key of SETTING_KEYS) {
-    if (view[key] !== SETTING_DEFAULTS[key]) {
+    if (REMEMBERED.has(key) || view[key] !== SETTING_DEFAULTS[key]) {
       Object.assign(changed, { [key]: view[key] })
     }
   }
@@ -341,6 +352,7 @@ export async function readLaunchSpec(view: ReadView, lookUp: TranscriptLookup) {
     encoding: color.encoding,
     transform: color.transform,
     camera: view.camera,
+    superposeOn: view.superposeOn,
     surface: view.surface,
     marks: color.marks.length > 0 ? color.marks : undefined,
     distances: distances.length > 0 ? distances : undefined,
