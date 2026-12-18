@@ -251,8 +251,8 @@ https://jbrowse.org/code/jb2/main/?config=/ucsc/hg38/config.json&session=spec-{"
 ```
 
 A structure with fewer than 30 residues aligned to the same transcript positions
-inside it is placed as without it, with a notice that names the region, and one
-no transcript maps is placed by TM-align either way
+inside it is placed as without it, its superposition line naming the region, and
+one no transcript maps is placed by TM-align either way
 ([figures](sessions.md#view-properties) has the rest).
 
 ## Your own predicted structures
@@ -1325,6 +1325,8 @@ the same in a few.
   `initialSelection`.
 - The camera is the fixed `camera`, if any; to keep the one on screen, first
   `view.applyFigure({ camera: view.currentCamera() })`.
+- Which structure's alignment panel is open is not carried: a re-launch opens
+  the first's, or the one a selection seeds.
 
 The example is the e2e leg `opens several structures from one spec`, read back
 after its launch, the spec it was opened from but for the chains and the locus

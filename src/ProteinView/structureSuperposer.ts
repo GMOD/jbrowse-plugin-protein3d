@@ -4,7 +4,6 @@ import { reportPluginFailure } from './reportPluginFailure'
 import { drawsChain } from './residueFilter'
 import { superposeOnKey } from './superposeOn'
 import { superposeStructures } from './superposeStructures'
-import { superposeOnUnused } from './superpositionOutcome'
 
 import type { StructureFilter } from './residueFilter'
 import type { SuperposeOn } from './superposeOn'
@@ -215,12 +214,6 @@ export function makeStructureSuperposer(host: StructureSuperposerHost) {
                 s.setSuperposition(outcomes[i])
               }
             })
-            for (const outcome of outcomes) {
-              const unused = outcome && superposeOnUnused(outcome)
-              if (unused && isAlive(host)) {
-                host.addNotice(unused)
-              }
-            }
           }
         })
         .catch(reportPluginFailure(host, plugin))

@@ -379,12 +379,13 @@ structure as a figure without a serialized transcript:
   in every structure whatever its numbering. Each structure is fit on the rigid
   core of the residues it and the structure it lies on align to the same
   transcript positions inside the region. One with fewer than 30 of those, or
-  under half of them identical, is placed as with no region, and a notice above
-  the view names the region and says why. A structure no transcript maps is
-  placed by TM-align, region or not. Changing it superposes every structure
-  again, and its header chip reads **fit on transcript residues 118–160**. A
-  member other than `transcriptResidues`, an empty list, a range starting below
-  1 or ending before it starts is refused by name.
+  under half of them identical, is placed as with no region, and its
+  superposition line (the header chip's tooltip and `view.report`) names the
+  region and says why. A structure no transcript maps is placed by TM-align,
+  region or not. Changing it superposes every structure again, and its header
+  chip reads **fit on transcript residues 118–160**. A member other than
+  `transcriptResidues`, an empty list, a range starting below 1 or ending before
+  it starts is refused by name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same

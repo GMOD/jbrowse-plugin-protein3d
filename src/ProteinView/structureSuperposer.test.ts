@@ -462,7 +462,9 @@ test('a new superposeOn superposes again on it, the same one does not', async ()
   dispose()
 })
 
-test('a structure that leaves superposeOn unused says so in a notice', async () => {
+// the region left unused is said in the structure's own superposition line,
+// current whatever region comes next, never as a banner notice that outlives it
+test('a structure that leaves superposeOn unused adds no banner notice', async () => {
   const outcome = {
     method: 'residue-core',
     structure: { label: '2ECK', chain: 'A' },
@@ -475,7 +477,5 @@ test('a structure that leaves superposeOn unused says so in a notice', async () 
   host.setSuperposeOn(LID)
   run()
   await tick()
-  expect(host.errors).toEqual([
-    "superposeOn's transcript residues 118–160 hold only 0 residues aligned to the same transcript positions as 4AKE chain A's, under the 30 a fit is made from, so 2ECK chain A was placed as with no region.",
-  ])
+  expect(host.errors).toEqual([])
 })

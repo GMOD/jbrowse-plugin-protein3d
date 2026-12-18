@@ -278,16 +278,25 @@ function colorMembers(
   structures: readonly ProteinStructureSpec[],
   marks: readonly ResidueMark[],
 ) {
+  const fields = fieldsRead({ structures, marks })
   const added = expandedColor(
     { encoding: view.encoding, transform: [] },
-    fieldsRead({ structures, marks }),
+    fields,
   )
-  const addsSites = (added.marks ?? []).some(isAlignmentSitesMark)
+  const transform = sameValue(added.transform ?? [], view.transform)
+    ? undefined
+    : view.transform
+  // the sites mark goes only where the launch adds it again from what is
+  // written: a transform of the view's own that already gives the column
+  // adds none, and the view's mark must stay
+  const relaunched = expandedColor(
+    { encoding: view.encoding, transform: transform ?? [] },
+    fields,
+  )
+  const addsSites = (relaunched.marks ?? []).some(isAlignmentSitesMark)
   return {
     encoding: view.encoding.color ? view.encoding : undefined,
-    transform: sameValue(added.transform ?? [], view.transform)
-      ? undefined
-      : view.transform,
+    transform,
     marks: marks.filter(mark => !(addsSites && isAlignmentSitesMark(mark))),
   }
 }

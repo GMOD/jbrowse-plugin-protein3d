@@ -39,7 +39,9 @@ function isAlignmentZoom(value: unknown): value is AlignmentZoom {
  * against the property defaults instead, as this used to, cannot tell a spec
  * that declares the default value from one that says nothing, so a stored
  * `showAlignment: false` overrode a spec's explicit `true`. A re-hydrated
- * session snapshot names every setting, so it keeps exactly what it saved.
+ * session snapshot names every setting it was saved with, so it keeps those;
+ * one added since (`alignmentZoom`, for a session saved before it) takes the
+ * reader's preference, which changes the panel's layout and no figure.
  */
 export function withStoredSettings<T extends PersistedSettings>(
   snapshot: T,

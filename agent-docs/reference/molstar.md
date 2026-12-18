@@ -164,8 +164,9 @@ Measured thresholds:
 
 - **`superposeOn` restricts the pairs, not the method.** The core fit runs on
   the pairs inside the region; under 30 there, or under 50% identity, the
-  structure is placed as with no region and a notice names the region. On the
-  fixture's CA traces, LID (118–160) alone lays its 43 pairs at 0.60 Å where the
+  structure is placed as with no region and its superposition line names the
+  region; no banner notice, which outlived the region it named. On the fixture's
+  CA traces, LID (118–160) alone lays its 43 pairs at 0.60 Å where the
   whole-chain core leaves them at 15.2; NMP (30–67) 32 of 38 within 3 Å against
   3; CORE alone differs from the whole-chain core by under 0.1 Å, since that
   core is CORE. The region joins every superposition key by value.
