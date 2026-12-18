@@ -3,7 +3,7 @@ export { MAQualityAssessment } from 'molstar/lib/extensions/model-archive/qualit
 export { Canvas3DParams } from 'molstar/lib/mol-canvas3d/canvas3d'
 export { OrderedSet } from 'molstar/lib/mol-data/int'
 export { Loci } from 'molstar/lib/mol-model/loci'
-export { Mat4, Vec3 } from 'molstar/lib/mol-math/linear-algebra'
+export { Mat4, Vec2, Vec3, Vec4 } from 'molstar/lib/mol-math/linear-algebra'
 export { MinimizeRmsd } from 'molstar/lib/mol-math/linear-algebra/3d/minimize-rmsd'
 export {
   QueryContext,
