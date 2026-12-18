@@ -73,6 +73,31 @@ names:
 - Other chains and ligands are not part of the field. They keep a fixed grey
   that `range` does not change, and the key has no row for them.
 
+### The short form: color `residueCitation`
+
+When each residue takes its own color and the structure numbers residues as the
+paper does, color the residues as cited, with no step:
+
+```jsonc
+"encoding": {
+  "color": {
+    "field": "residueCitation",
+    "scale": {
+      "domain": ["R248", "R273"],
+      "range": ["#d1007a", "#0072b2"],
+      "unknown": "#d9dde3",
+    },
+    "legend": { "title": "p53 hotspots" },
+  },
+}
+```
+
+- `unknown` paints every residue the domain leaves out, and the key gives them
+  one row, `Other`.
+- `residueCitation` reads the structure's own author numbering. A crystal
+  numbered apart from the protein, or several residues under one name such as
+  `Switch II`, needs the `lookup` above, which counts on the transcript.
+
 Leave `default` out to mark the residues alone: a residue of the mapped chain
 with no value then takes `scale.invalid`, and the key ends in a row for it that
 `legend.invalid` names: the scale gives those residues their color and the
