@@ -48,11 +48,6 @@ declined is a sentence at the code that would re-try it (`LOOKUP_OPS`,
 - `atoms` (`MARK_ATOMS`, `src/ProteinView/residueMarks.ts`) offers `all` and
   `sidechain`; `backbone`, the atoms `ProteinBackboneAtoms` names, is the third
   selection Mol\* makes and no mark has asked for it.
-- Cited residue label: a filter text mark writes one field per residue, so
-  `residueName` writes `ARG` and `residue` `248`, and `R248`, the one-letter
-  code and number a paper cites, is no field (`valueText` in
-  `src/ProteinView/markEncoding.ts`). A field for it would serve text alone,
-  since a color or a filter reads the two parts apart.
 - Colour menu: `residue` and `position` color from a launch, a session or
   `setColor`, but the header's palette menu lists `PROTEIN_FIELDS` alone
   (`src/ProteinView/components/ProteinViewHeader.tsx`), so neither has an entry

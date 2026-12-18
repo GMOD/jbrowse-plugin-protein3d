@@ -221,7 +221,7 @@ describe('colorNotices', () => {
   it('- names a field that is no protein field or lookup column', () => {
     const s = setting({ field: 'mean_score' })
     expect(colorNotices(s, viewPresets(s))[0]).toMatch(
-      /"mean_score" is none of the view's fields \(plddt, .*, exon, residue, position, alphaMissense, clinvarPathogenicCount, alignmentDomain, alignmentSite\)/,
+      /"mean_score" is none of the view's fields \(plddt, .*, exon, residue, residueCitation, position, alphaMissense, clinvarPathogenicCount, alignmentDomain, alignmentSite\)/,
     )
   })
 

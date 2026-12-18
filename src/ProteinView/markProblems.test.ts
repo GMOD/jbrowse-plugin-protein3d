@@ -572,10 +572,10 @@ test('a mark’s filter reads the residue table a structure’s filter reads, co
     { mark: 'stick', filter: [{ field: 'structure', equal: 'x' }] },
   ]
   expect(markProblems(marks, [{}], { columns: ['af'] })).toEqual([
-    'marks[2].filter[0].field is one of plddt, chain, secondaryStructure, hydrophobicity, residueName, bFactor, moleculeType, mappedChain, exon, residue, position or a lookup column (af), not "structure": structure is a color field: a structure\'s filter reads its own residues, and a mark names its structure with structure',
+    'marks[2].filter[0].field is one of plddt, chain, secondaryStructure, hydrophobicity, residueName, bFactor, moleculeType, mappedChain, exon, residue, residueCitation, position or a lookup column (af), not "structure": structure is a color field: a structure\'s filter reads its own residues, and a mark names its structure with structure',
   ])
   expect(markProblems(marks.slice(0, 2), [{}], { columns: [] })).toEqual([
-    'marks[1].filter[0].field is one of plddt, chain, secondaryStructure, hydrophobicity, residueName, bFactor, moleculeType, mappedChain, exon, residue, position, not "af"',
+    'marks[1].filter[0].field is one of plddt, chain, secondaryStructure, hydrophobicity, residueName, bFactor, moleculeType, mappedChain, exon, residue, residueCitation, position, not "af"',
   ])
   // before the view lifts its color, a launch's columns are not known yet
   expect(markProblems(marks.slice(0, 2), [{}])).toEqual([])

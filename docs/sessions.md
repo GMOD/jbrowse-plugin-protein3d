@@ -338,7 +338,8 @@ structure as a figure without a serialized transcript:
     `{ "field": "residueName" }`, the value a field of the view or a lookup
     column gives each residue, never both, as a color is a value or a field:
     `{ "mark": "text", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "text": { "field": "residueName" } } }`
-    writes `ARG` on each pathogenic arginine. A string writes as it is, a whole
+    writes `ARG` on each pathogenic arginine, and `residueCitation` writes
+    `R248`, the residue as a paper cites it. A string writes as it is, a whole
     number whole, and any other number to two significant digits, keeping every
     digit before the point: pLDDT 45.2 writes `45`, an AlphaMissense score of
     0.873 writes `0.87`. `residue` writes the structure's own number, `248`, and
@@ -451,6 +452,12 @@ view.applyFigure({
     - `residue`, the author residue number (`auth_seq_id`) a paper cites and
       `marks` address, and `chain`, the author chain id (`auth_asym_id`)
       `chains` lists;
+    - `residueCitation`, a protein residue as a paper cites it, its one-letter
+      code and author number, `R248`, a modified residue by its parent's letter
+      (selenomethionine is `M`):
+      `{ "field": "residueCitation", "oneOf": ["R175", "R248", "R273"] }` draws
+      p53's hotspots, and a text mark writes it as each residue's label. A field
+      of names, it says nothing of a ligand, DNA or water;
     - the residue's own properties, on every chain: `plddt`, `bFactor`,
       `hydrophobicity`, `residueName`, `secondaryStructure` and `moleculeType`,
       valued as the color reads them: `secondaryStructure` as `alphaHelix`,
@@ -489,18 +496,18 @@ view.applyFigure({
     `oneOf`, `noneOf` (every value it does not list, a missing one included),
     and `valid`: `false` draws the residues the field describes but gives no
     value, `true` those it gives one. A field of names (`chain`, `residueName`,
-    `secondaryStructure`, `moleculeType`, `mappedChain`) takes `equal`, `oneOf`
-    and `noneOf` alone. `valid` is refused where it would not ask what it seems
-    to: on `residue`, `chain`, `residueName`, `secondaryStructure`,
-    `moleculeType` and `mappedChain`, which are never missing where they say
-    anything, on a values column with a `default`, which fills every residue,
-    and on a `count` or `distinct`, which reads 0 where nothing falls, so only a
-    residue outside the alignment lacks a value (test `equal: 0` instead). It
-    reads on `plddt`, `bFactor`, `hydrophobicity` (an unknown residue has none),
-    `exon` and `position` (a residue off the alignment has none) and the other
-    columns. A values lookup naming residues, with
-    `{ "field": "hide", "valid": false }`, draws the mapped chain without them,
-    such as the residues an exon skip removes.
+    `residueCitation`, `secondaryStructure`, `moleculeType`, `mappedChain`)
+    takes `equal`, `oneOf` and `noneOf` alone. `valid` is refused where it would
+    not ask what it seems to: on `residue`, `chain`, `residueName`,
+    `residueCitation`, `secondaryStructure`, `moleculeType` and `mappedChain`,
+    which are never missing where they say anything, on a values column with a
+    `default`, which fills every residue, and on a `count` or `distinct`, which
+    reads 0 where nothing falls, so only a residue outside the alignment lacks a
+    value (test `equal: 0` instead). It reads on `plddt`, `bFactor`,
+    `hydrophobicity` (an unknown residue has none), `exon` and `position` (a
+    residue off the alignment has none) and the other columns. A values lookup
+    naming residues, with `{ "field": "hide", "valid": false }`, draws the
+    mapped chain without them, such as the residues an exon skip removes.
   - A structure draws the residues every predicate passes: `chains: ["B"]` with
     `{ field: "residue", lte: 184 }` draws residues 1-184 of B and nothing else.
     Within one predicate every operator must pass too, so `equal` beside `oneOf`

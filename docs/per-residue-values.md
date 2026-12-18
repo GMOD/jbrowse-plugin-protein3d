@@ -468,10 +468,11 @@ color or a structure's `filter` reads:
 
 The color's fields and the lookup columns are one residue table, and a
 structure's `filter` reads it the way the color does: every field but
-`structure`, plus `residue`, the author residue number, and `position`, the
-1-based transcript position a `values` lookup keys on. A filter and the color
-read the same value off each residue, so a residue the color paints in the
-pLDDT's "Very low" band is the one `{ "lt": 50 }` passes.
+`structure`, plus `residue`, the author residue number, `residueCitation`, the
+residue as a paper cites it (`R248`), and `position`, the 1-based transcript
+position a `values` lookup keys on. A filter and the color read the same value
+off each residue, so a residue the color paints in the pLDDT's "Very low" band
+is the one `{ "lt": 50 }` passes.
 
 The common case is an AlphaFold model drawn without its low-confidence residues,
 which leaves the folded domains and drops the disordered linkers that otherwise
@@ -617,7 +618,8 @@ AlphaMissense score, `0.99` or `0.87`, in black:
 }
 ```
 
-`{ "field": "residueName" }` writes the residue type, `ARG`, and
+`{ "field": "residueCitation" }` writes each residue as a paper cites it,
+`R248`, `{ "field": "residueName" }` its type, `ARG`, and
 `{ "field": "residue" }` its number in the structure.
 
 ### Color by structure
