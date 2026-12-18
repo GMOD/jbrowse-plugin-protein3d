@@ -96,10 +96,10 @@ import { type MolstarLocationInfo } from './subscribeMolstarInteraction'
 import { assemblyNaming, errorMessage } from './util'
 import { makeVariantEffectLoader } from './variantEffectLoader'
 import {
-  alphaMissenseAsk,
   clinVarAsk,
   fetchVariantEffects,
   genomeTrackAsk,
+  uniProtSourceAsk,
 } from './variantEffectSource'
 import { variantEffectStatus } from './variantEffectStatus'
 
@@ -1539,20 +1539,25 @@ const Structure = types
             aggregate: column.aggregate,
             filter: column.step.from.filter,
           }
+          const { source } = column.step.from
           asks[column.name] =
-            column.step.from.source === 'alphaMissense'
-              ? alphaMissenseAsk(self.uniProtEntry, read)
-              : clinVarAsk(
-                  {
-                    feature: self.feature,
-                    assemblyName,
-                    assemblyNames: [
-                      ...(assemblyName ? [assemblyName] : []),
-                      ...(assembly ? [assembly.name, ...assembly.aliases] : []),
-                    ],
-                  },
-                  read,
-                )
+            source === 'uniprot'
+              ? uniProtSourceAsk('uniprot', self.uniProtEntry, read)
+              : source === 'alphaMissense'
+                ? uniProtSourceAsk('alphamissense', self.uniProtEntry, read)
+                : clinVarAsk(
+                    {
+                      feature: self.feature,
+                      assemblyName,
+                      assemblyNames: [
+                        ...(assemblyName ? [assemblyName] : []),
+                        ...(assembly
+                          ? [assembly.name, ...assembly.aliases]
+                          : []),
+                      ],
+                    },
+                    read,
+                  )
         }
       }
       return asks

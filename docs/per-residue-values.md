@@ -7,9 +7,9 @@ properties (`plddt`, `hydrophobicity`, `chain`, ...; see
 [launching](launching.md#encoding-and-transform)) or a column that a `transform`
 joined onto the residues.
 
-- **In:** a genome track under each residue's codon, ClinVar's or
-  AlphaMissense's records, the features a connected MSA view draws, or values a
-  session gives per residue, joined by a `lookup` step
+- **In:** a genome track under each residue's codon, ClinVar's, AlphaMissense's
+  or the UniProt entry's records, the features a connected MSA view draws, or
+  values a session gives per residue, joined by a `lookup` step
 - **Out:** the cartoon colored by one value per residue, with a legend
 
 The `lookup` step is this plugin's own. It is not Vega-Lite's `lookup`, which
@@ -231,14 +231,16 @@ A lookup column's legend is titled by what a residue shows, such as
 records take `filter` and `ops` as a track's features do, and a `count` or
 `distinct` column reads 0 where no record passes.
 
-| `source`        | One record per                                                                  | Fields                                                                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `clinvar`       | missense substitution ClinVar classifies, placed on the transcript's own codons | `category`, the gravest classification (`pathogenic`, `likely pathogenic`, `conflicting`, `uncertain`, `likely benign`, `benign`, `other`); `substitution`, such as `R248Q`                  |
-| `alphaMissense` | substitution in AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`         | `score`, 0 to 1; `am_class`, as the file spells it (`LPath`, `Amb`, `LBen`); `substitution`, such as `V600E`                                                                                 |
-| `msa`           | feature the connected MSA view draws on its query row, one per accession        | `accession`; `name`, as the alignment's key names it; `kind`, `domain` or `site`; and each other field the alignment's marks read, such as `type`, as a name, from msaview 5.23.0's `fields` |
+| `source`        | One record per                                                                                      | Fields                                                                                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clinvar`       | missense substitution ClinVar classifies, placed on the transcript's own codons                     | `category`, the gravest classification (`pathogenic`, `likely pathogenic`, `conflicting`, `uncertain`, `likely benign`, `benign`, `other`); `substitution`, such as `R248Q`                              |
+| `alphaMissense` | substitution in AlphaFold DB's `AF-<accession>-F1-aa-substitutions.csv`                             | `score`, 0 to 1; `am_class`, as the file spells it (`LPath`, `Amb`, `LBen`); `substitution`, such as `V600E`                                                                                             |
+| `uniprot`       | residue a feature of the UniProt entry's GFF covers, a disulfide bond or cross-link on its two ends | `type`, UniProt's feature type as the entry page names it (`Active site`, `Binding site`, `Natural variant`, `Domain`, ...); `description`, its note, such as `In AMYLD5. I->T`, empty where it has none |
+| `msa`           | feature the connected MSA view draws on its query row, one per accession                            | `accession`; `name`, as the alignment's key names it; `kind`, `domain` or `site`; and each other field the alignment's marks read, such as `type`, as a name, from msaview 5.23.0's `fields`             |
 
 - A field the source does not yield is refused, and the message lists the ones
-  it does. So is a value of `category` or `am_class` the source never writes.
+  it does. So is a value of `category`, `am_class` or `type` the source never
+  writes: `Active Site` is refused and the message lists `Active site`.
 - `mean`, `max` and `min` read a number, so they take `score` alone. `count`
   counts records and reads no field. `distinct` counts the different values of
   its `field`: ClinVar's Met to Ile has three codon routes, three records but
@@ -248,8 +250,9 @@ records take `filter` and `ops` as a track's features do, and a `count` or
   `count` or `distinct` column, which reads 0 where no record passes.
 - Where the records come from, and when a structure cannot take them, is in
   [launching](launching.md#encoding-and-transform): ClinVar through the
-  transcript and the connected genome view's assembly, AlphaMissense through the
-  UniProt entry.
+  transcript and the connected genome view's assembly, AlphaMissense and
+  `uniprot` through the UniProt entry. The `uniprot` records come from the
+  download the alignment panel's feature tracks draw, made once a page.
 - A column of a source is titled by what it reads, such as
   `AlphaMissense (max score per residue where am_class = LPath)`, and a `mean`,
   `max` or `min` of `score` takes AlphaMissense's blue-white-red scale over 0 to
@@ -258,6 +261,18 @@ records take `filter` and `ops` as a track's features do, and a `count` or
 - A filter on the column fails closed when the source cannot be read, as a
   track's does:
   `The filter on pathogenic draws nothing: Could not fetch ClinVar variants for NM_000546.6: HTTP 503`.
+
+This colors lysozyme by how many natural variants UniProt lists at each residue,
+`uniprotVariantCount`, a `count` of the `uniprot` records whose `type` is
+`Natural variant`, pale for none to dark purple for ten or more:
+
+```jsonc
+{
+  "type": "ProteinView",
+  "uniprotId": "P61626",
+  "encoding": { "color": { "field": "uniprotVariantCount" } },
+}
+```
 
 `msa` reads the features of the first MSA view
 ([jbrowse-plugin-msaview](https://github.com/GMOD/jbrowse-plugin-msaview))
@@ -595,10 +610,33 @@ colored by AlphaMissense:
 }
 ```
 
-- `clinvarPathogenicCount` and `alphaMissense` name sources, so the view adds
-  their lookups to `transform`, as it does for the color's field, and a session
-  saved afterwards carries them. Each column keeps its field's title and scale,
-  and the mark's key joins the view's legend.
+A step of the session's own names any other column. This one draws sticks on
+every active and binding site the UniProt entry lists:
+
+```jsonc
+{
+  "type": "ProteinView",
+  "uniprotId": "P61626",
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "source": "uniprot",
+        "filter": [
+          { "field": "type", "oneOf": ["Active site", "Binding site"] },
+        ],
+      },
+      "ops": [{ "op": "distinct", "field": "type", "as": "site" }],
+    },
+  ],
+  "marks": [{ "mark": "stick", "filter": [{ "field": "site", "gte": 1 }] }],
+}
+```
+
+- `clinvarPathogenicCount`, `uniprotVariantCount` and `alphaMissense` name
+  sources, so the view adds their lookups to `transform`, as it does for the
+  color's field, and a session saved afterwards carries them. Each column keeps
+  its field's title and scale, and the mark's key joins the view's legend.
 - The columns a mark reads are fetched with the rest, and a column that cannot
   load draws nothing for that mark and names it in a notice above the view.
   [Sessions](sessions.md#view-properties) has the mark's other members.

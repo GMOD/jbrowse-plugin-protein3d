@@ -1275,7 +1275,7 @@
           "type": "object",
           "properties": {
             "source": {
-              "enum": ["alphaMissense", "clinvar"]
+              "enum": ["alphaMissense", "clinvar", "uniprot"]
             },
             "filter": {
               "$ref": "#/$defs/FeatureFilter"

@@ -15,7 +15,7 @@ import { proteinViewSnapshot } from './proteinViewSpec'
 import { removeMolstarStructure } from './removeStructure'
 import { PERSISTED_SETTINGS } from './storedSettings'
 
-import type { ValuesMapLookup } from './color/setting'
+import type { SourceLookup, ValuesMapLookup } from './color/setting'
 import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
 import type { FilterMark, FilterTextMark } from './residueMarks'
 import type { PersistedSetting, PersistedSettings } from './storedSettings'
@@ -757,6 +757,46 @@ test('a session coloring by a field that names a source loads its lookup, and a 
       encoding: { color: { field: 'alphaMissense' } },
     }),
   ).not.toThrow()
+})
+
+test("a session colors by UniProt's natural variants and marks residues by the entry's features, all declared", () => {
+  const sites: SourceLookup = {
+    type: 'lookup',
+    from: {
+      source: 'uniprot',
+      filter: [{ field: 'type', oneOf: ['Active site', 'Binding site'] }],
+    },
+    ops: [{ op: 'distinct', field: 'type', as: 'site' }],
+  }
+  const view = loaded({
+    type: 'ProteinView',
+    // a file names no UniProt entry, so nothing is fetched here
+    structures: [{ url: 'a.cif' }],
+    transform: [sites],
+    encoding: { color: { field: 'uniprotVariantCount' } },
+    marks: [
+      { mark: 'stick', filter: [{ field: 'site', gte: 1 }] },
+      { mark: 'sphere', filter: [{ field: 'uniprotVariantCount', gte: 5 }] },
+    ],
+  })
+  expect(view.transform).toEqual([
+    sites,
+    SOURCE_COLORS.uniprotVariantCount.step,
+  ])
+  expect(getSnapshot(loaded(getSnapshot(view))).transform).toEqual(
+    view.transform,
+  )
+  expect(resolvedColor(view.colorSetting, view.colorPresets)).toMatchObject({
+    title: 'UniProt natural variants',
+    paint: {
+      type: 'threshold',
+      names: ['0', '1', '2 to 4', '5 to 9', '10 or more'],
+    },
+  })
+  expect(Object.keys(view.structures[0]!.variantEffectAsks)).toEqual([
+    'uniprotVariantCount',
+    'site',
+  ])
 })
 
 test('the palette menu writes a source field by name, and it lifts as a saved one does', () => {

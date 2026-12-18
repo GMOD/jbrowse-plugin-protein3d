@@ -305,7 +305,9 @@ structure as a figure without a serialized transcript:
     `filter` is the field predicates a structure's `filter` takes, over the same
     residue table, and the mark draws on every residue they pass:
     `{ "mark": "stick", "filter": [{ "field": "clinvarPathogenicCount", "gte": 1 }], "encoding": { "color": { "value": "#d62728" } } }`
-    draws sticks on every residue with a pathogenic ClinVar substitution; a
+    draws sticks on every residue with a pathogenic ClinVar substitution, and
+    `{ "mark": "sphere", "filter": [{ "field": "uniprotVariantCount", "gte": 5 }] }`
+    spheres on every residue UniProt lists five natural variants or more at; a
     field that names a source adds its lookup to `transform`, as the color's
     does (see
     [per-residue values](per-residue-values.md#mark-the-residues-the-table-selects)).
@@ -475,9 +477,9 @@ view.applyFigure({
       by the transcript's numbering whatever the structure's author numbers are;
     - any column a `lookup` step in the view's `transform` makes, such as
       `{ "field": "af", "gte": 0.01 }`, and `alphaMissense`,
-      `clinvarPathogenicCount`, `alignmentDomain` or `alignmentSite`, whose
-      lookups the view adds to `transform` when no step gives a column of that
-      name, as it does for the color.
+      `clinvarPathogenicCount`, `uniprotVariantCount`, `alignmentDomain` or
+      `alignmentSite`, whose lookups the view adds to `transform` when no step
+      gives a column of that name, as it does for the color.
 
     `structure` is a color field alone and is refused: a structure's filter
     reads its own residues. `residue` and `chain` narrow the structure as it

@@ -677,6 +677,7 @@ colors a residue, a `scale` that turns its values into colors, and a `legend`.
 | `mappedChain`            | The chain the transcript maps to, the rest grey    |
 | `alphaMissense`          | Mean AlphaMissense pathogenicity, a lookup (below) |
 | `clinvarPathogenicCount` | ClinVar's pathogenic substitutions, a lookup       |
+| `uniprotVariantCount`    | UniProt's natural variants per residue, a lookup   |
 | `alignmentDomain`        | The domains a connected MSA view draws, a lookup   |
 | `exon`                   | The exon of the transcript a residue's codon is in |
 
@@ -686,8 +687,8 @@ the 1-based position on the transcript's protein a `values` lookup keys on,
 which paints the residues the alignment places N to C by the transcript's
 numbering, or the name of a column a `transform` step made. `transform` is a
 list of `lookup` steps, this plugin's own, that join a genome track's features
-under each codon, ClinVar's or AlphaMissense's records, or values the session
-gives per residue, onto the structure's residues;
+under each codon, ClinVar's, AlphaMissense's or UniProt's records, or values the
+session gives per residue, onto the structure's residues;
 [per-residue values](per-residue-values.md) is the reference, with the
 highlighter idiom and worked examples. Several steps may feed one view. These
 fields and columns are one residue table: a structure's `filter` reads the same
@@ -708,9 +709,9 @@ JBrowse display:
 }
 ```
 
-- `plddt`, `clinvarPathogenicCount`: a threshold scale. `domain` is the cuts,
-  `range` one color more than cuts, a ramp `scheme` the intervals `range` leaves
-  out, and `names` the intervals.
+- `plddt`, `clinvarPathogenicCount`, `uniprotVariantCount`: a threshold scale.
+  `domain` is the cuts, `range` one color more than cuts, a ramp `scheme` the
+  intervals `range` leaves out, and `names` the intervals.
 - `hydrophobicity`, `alphaMissense`, `bFactor`, `residue`, `position`: a linear
   scale. `range`, `scheme`, `domainMin`, `domainMax`, `domainMid` and `names`
   (the two ends) override it.
@@ -733,8 +734,8 @@ a `scale` or `legend` does not take, and an `encoding` channel other than
 `color`, are refused with a message naming them; the host's softer rules show as
 notices in the view's banner.
 
-`alphaMissense` and `clinvarPathogenicCount` color by variant effect, one value
-per residue. Each names a lookup of a
+`alphaMissense`, `clinvarPathogenicCount` and `uniprotVariantCount` color by
+variant effect, one value per residue. Each names a lookup of a
 [named source](per-residue-values.md#the-lookup-step-a-named-source): the view
 adds the step when no step gives a column of that name, and the column keeps the
 field's name, title and scale. The same records take other reductions and
@@ -755,13 +756,16 @@ and a structure's `filter` can test either column.
   classification does not count. Each one is translated on the transcript's own
   codon, so a variant that is synonymous, nonsense or non-coding on this
   transcript drops out.
+- `uniprotVariantCount`: how many natural variants the UniProt entry lists at
+  the residue (`count` of its features whose `type` is `Natural variant`), pale
+  for none to dark purple for ten or more. p53 has up to 11 at a residue.
 
-AlphaMissense numbers a UniProt entry, so its values land the way the UniProt
-feature tracks do: one to one on an AlphaFold model of the entry, through SIFTS
-on a PDB entry. Every residue of an AlphaFold isoform model stays grey, since
-the scores do not number it, as does a structure with no UniProt entry, and a
-model mapped one to one whose chain spells the entry differently (a model folded
-from an older revision).
+AlphaMissense and UniProt's features number a UniProt entry, so their values
+land the way the UniProt feature tracks do: one to one on an AlphaFold model of
+the entry, through SIFTS on a PDB entry. Every residue of an AlphaFold isoform
+model stays grey, since the scores do not number it, as does a structure with no
+UniProt entry, and, under AlphaMissense, a model mapped one to one whose chain
+spells the entry differently (a model folded from an older revision).
 
 ClinVar is read off the genome, so its values land through the structure's
 alignment to the transcript, as a genome hover does. A structure stays grey when
