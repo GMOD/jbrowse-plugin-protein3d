@@ -16,6 +16,7 @@ import { residuesOf } from '../test_data/molstarStructure'
 import { PROTEIN_COLOR_THEME_PROVIDERS } from './color/proteinColorTheme'
 import { viewPresets } from './color/resolve'
 import { registerColorThemes } from './colorThemes'
+import loadMolstar from './loadMolstar'
 import {
   RESIDUE_MARKS_TAG,
   syncResidueMarks,
@@ -24,6 +25,7 @@ import {
 import { residueTexts, residuesPassing } from './residueSelection'
 import { parseSite } from './residueSpec'
 import { residueLabels } from './residueTextRepresentation'
+import { structureRootCell } from './structureCells'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
 import type { FilterMark, MarkTable } from './residueMarks'
@@ -655,5 +657,54 @@ test('a residue’s label sits at its bounding sphere, as a site text mark’s a
     expect(label?.radius).toBeGreaterThan(1)
     expect(label?.radius).toBeLessThan(4)
     expect(residueLabels(structure, [])).toEqual([])
+  })
+})
+
+// superposition inserts a TransformStructureConformation under the root, so a
+// mark added afterwards must hang below it to draw where the structure is
+test('a mark on a superposed structure draws on the moved atoms', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const molstar = await loadMolstar()
+    const { structure } = await loadPocket(plugin)
+    const root = structureRootCell(plugin, molstar, structure)!
+    const fileX = structure.units[0]!.conformation.x(
+      structure.units[0]!.elements[0]!,
+    )
+    await plugin.runTask(
+      plugin.state.data.updateTree(
+        plugin.state.data
+          .build()
+          .to(root)
+          .insert(StateTransforms.Model.TransformStructureConformation, {
+            transform: {
+              name: 'matrix',
+              params: {
+                data: molstar.Mat4.fromTranslation(
+                  molstar.Mat4(),
+                  molstar.Vec3.create(100, 0, 0),
+                ),
+                transpose: false,
+              },
+            },
+          }),
+      ),
+    )
+    await syncResidueMarks({
+      plugin,
+      structures: [{ molstarStructures: [structure] }],
+      marks: [{ site: 'A:*', mark: 'sphere' }],
+      labels: false,
+    })
+    const [component] = plugin.state.data.select(
+      StateSelection.Generators.root
+        .subtree()
+        .withTag(RESIDUE_MARKS_TAG)
+        .withTransformer(StateTransforms.Model.StructureComponent),
+    )
+    const drawn = component?.obj?.data
+    const unit = drawn?.units[0]
+    expect(unit && unit.conformation.x(unit.elements[0]!)).toBeCloseTo(
+      fileX + 100,
+    )
   })
 })
