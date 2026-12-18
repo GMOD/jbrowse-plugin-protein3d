@@ -367,6 +367,24 @@ structure as a figure without a serialized transcript:
     3, likely written as px, draws and adds a line to the banner saying it is a
     multiple. A mark reads `color`, `size` and, on a text mark, `text`, so
     `strokeWidth`, `opacity` or any other channel is refused by name.
+- `superposeOn`: the residues every structure of the transcript's protein is
+  superposed on, in place of the rigid core the view finds itself, such as one
+  domain of a hinge-moving protein:
+  `{ "transcriptResidues": { "start": 118, "end": 160 } }` lays adenylate
+  kinase's LID domain residue on residue in its open and closed structures, 0.6
+  Å apart, where the automatic fit lays the CORE domain and leaves the LID 15 Å
+  off. `transcriptResidues` is `{ start, end }` or a list of them, 1-based
+  inclusive residues of the transcript's translation, as
+  `initialTranscriptResidues` takes them, so one region names the same residues
+  in every structure whatever its numbering. Each structure is fit on the rigid
+  core of the residues it and the structure it lies on align to the same
+  transcript positions inside the region. One with fewer than 30 of those, or
+  under half of them identical, is placed as with no region, and a notice above
+  the view names the region and says why. A structure no transcript maps is
+  placed by TM-align, region or not. Changing it superposes every structure
+  again, and its header chip reads **fit on transcript residues 118–160**. A
+  member other than `transcriptResidues`, an empty list, a range starting below
+  1 or ending before it starts is refused by name.
 - `distances`: a dashed line between the nearest atoms of two sites, labelled in
   Å, with an optional `encoding.color.value`.
   - `encoding.strokeWidth.value` scales the line's thickness. It is the same
@@ -412,14 +430,19 @@ view.applyFigure({
 ```
 
 - `applyFigure` takes any of `camera`, `surface`, `marks`, `distances`,
-  `silhouettes` and `occlusion`, spelled as above, and leaves the ones it does
-  not name. A key given as `undefined` clears it: `{ marks: undefined }` draws
-  no marks, `{ silhouettes: undefined }` turns the outlines off.
+  `silhouettes`, `occlusion` and `superposeOn`, spelled as above, and leaves the
+  ones it does not name. `superposeOn` sits among them because it decides where
+  every structure after the first lies, which a camera and marks are composed
+  around; the first structure never moves, so a camera kept with
+  `currentCamera()` still frames it. `view.setSuperposeOn(region)` sets it
+  alone, and `undefined` returns to the automatic fit. A key given as
+  `undefined` clears it: `{ marks: undefined }` draws no marks,
+  `{ silhouettes: undefined }` turns the outlines off.
 - The change is checked the way a snapshot is, and refused whole, naming every
   reason, if any of it does not read: a mark site that does not parse, a size or
   strokeWidth that is not above 0 and at most 10, a camera point that is not
-  three numbers, a surface opacity outside 0 to 1, a key that is not one of the
-  six.
+  three numbers, a surface opacity outside 0 to 1, a superposeOn range ending
+  before it starts, a key that is not one of the seven.
 - Each property is a session property, so a change is saved with the session,
   shared in its link, and undone like any other edit.
 - The camera moves when `camera` changes, not only at load, and Reset Zoom

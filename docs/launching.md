@@ -242,6 +242,19 @@ numbers in its tooltip. Mol\*'s log has one line per structure either way. A
 structure with no transcript is aligned whole, and picking another chain in a
 row's chain picker superposes that structure again by the new chain.
 
+`superposeOn` fits the same protein's chains on chosen transcript residues
+instead of the core the view finds, such as one domain of a protein whose
+domains move; here p53's DNA-binding domain, 94–292:
+
+```
+https://jbrowse.org/code/jb2/main/?config=/ucsc/hg38/config.json&session=spec-{"views":[{"type":"ProteinView","structures":[{"uniprotId":"P04637"},{"pdbId":"1TUP"}],"superposeOn":{"transcriptResidues":{"start":94,"end":292}},"transcriptId":"NM_000546.6","connectedView":{"assembly":"hg38","loc":"chr17:7,668,421-7,687,550"}}]}
+```
+
+A structure with fewer than 30 residues aligned to the same transcript positions
+inside it is placed as without it, with a notice that names the region, and one
+no transcript maps is placed by TM-align either way
+([figures](sessions.md#view-properties) has the rest).
+
 ## Your own predicted structures
 
 The plugin looks up AlphaFold DB and the PDB by default, but it maps any protein
@@ -571,6 +584,7 @@ spec entry or from code.
 | `distances`                      | No       | Dashed distances between two sites, with `encoding` color and strokeWidth (a unitless multiple of the default line; the host's strokeWidth is px), such as `[{ "a": "A:46", "b": "A:80" }]`                                                                   |
 | `silhouettes`                    | No       | Outlines around every object, `{ show }`                                                                                                                                                                                                                      |
 | `occlusion`                      | No       | Ambient occlusion, `{ show }`                                                                                                                                                                                                                                 |
+| `superposeOn`                    | No       | `{ "transcriptResidues": { start, end } }` or a list of ranges: 1-based transcript residues every same-protein superposition is fit on, such as one domain; see [figures](sessions.md#view-properties)                                                        |
 
 \* Provide `gene` alone, a structure (`url`, `data`, `uniprotId`,
 `alphaFoldComplexId`, `pdbId`, `datasetId` or `structures`), or both. `gene`
@@ -1217,9 +1231,15 @@ return view.report
   structure's it lay on; `tmScore`, `rmsd` and `alignedLength` are TM-align's
   over those chains, and `pairs` counts the residues aligned to the same
   transcript position, with their `identity` and, once placed, their `rmsd` and
-  their `core`: the `count` within 3 Å of each other and its `rmsd`.
-  `description` is the header chip's tooltip and the line in Mol\*'s log. Absent
-  for the first structure and a lone one.
+  their `core`: the `count` within 3 Å of each other and its `rmsd`. With the
+  view's `superposeOn`, a structure mapped to the transcript carries
+  `superposeOn`: its `transcriptResidues`, `use` (`fit` when the placement was
+  made on the region's residues, `unused` when they were too few or too unlike
+  and it was placed as without one) and the region's `pairs`, placed when `fit`;
+  `pairs` beside it still covers every residue, so the two show how far the rest
+  of the chain lies from the region. `description` is the header chip's tooltip
+  and the line in Mol\*'s log, and names the region. Absent for the first
+  structure and a lone one.
 
 ### Locating a residue
 
@@ -1288,5 +1308,7 @@ alignment and g2p_mapper's genome mapping.
 ### Changing what the view draws
 
 To change what the view draws rather than read it, `view.applyFigure` sets the
-camera, marks, distances, surface and style, and `view.currentCamera()` reads
-the camera back; see [figure properties](sessions.md#figures).
+camera, marks, distances, surface, style and the residues structures are
+superposed on (`superposeOn`, also `view.setSuperposeOn`), and
+`view.currentCamera()` reads the camera back; see
+[figure properties](sessions.md#figures).

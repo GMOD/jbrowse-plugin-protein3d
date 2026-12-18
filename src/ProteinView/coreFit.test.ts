@@ -4,8 +4,10 @@ import { expect, test } from 'vitest'
 
 import { ADK_CLOSED_1AKE, ADK_OPEN_4AKE } from '../test_data/adenylateKinase'
 import { CORE_CUTOFF, coreFit, placedPairs } from './coreFit'
+import { inSuperposeOn } from './superposeOn'
 
 import type { PositionPair } from './coreFit'
+import type { ResidueRanges } from 'p2s_mapper'
 
 const deps = { MinimizeRmsd, Vec3 }
 
@@ -76,4 +78,41 @@ test('the core counts the pairs within the cutoff as placed', () => {
     rmsd: (CORE_CUTOFF + 1) / 2,
     core: { count: 3, rmsd: 0 },
   })
+})
+
+// superposeOn's restriction on the same pairs: each residue's transcript
+// position is its index, so the domains are E. coli adenylate kinase's own
+// residues. The whole-chain core is the CORE domain, which the LID and NMP
+// domains swing shut over; a fit on either of those lays it residue on residue
+// where the whole-chain core leaves it 10 to 15 Å off
+test('a fit on one domain lays that domain, not the rigid core', () => {
+  const pairs = pairsOf(ADK_OPEN_4AKE, ADK_CLOSED_1AKE)
+  const within = (transcriptResidues: ResidueRanges) =>
+    pairs.filter((_, i) => inSuperposeOn({ transcriptResidues }, i))
+  const whole = coreFit(deps, pairs).transform
+
+  const lid = within({ start: 118, end: 160 })
+  expect(lid).toHaveLength(43)
+  const onLid = placedPairs(deps, lid, coreFit(deps, lid).transform)
+  expect(onLid.rmsd).toBeLessThan(1)
+  expect(onLid.core.count).toBe(43)
+  expect(placedPairs(deps, lid, whole).rmsd).toBeGreaterThan(12)
+
+  const nmp = within({ start: 30, end: 67 })
+  const onNmp = placedPairs(deps, nmp, coreFit(deps, nmp).transform)
+  expect(onNmp.core.count).toBeGreaterThan(30)
+  expect(onNmp.core.rmsd).toBeLessThan(1.5)
+  expect(placedPairs(deps, nmp, whole).core.count).toBeLessThan(5)
+
+  // the CORE domain is what the whole-chain fit found, so fitting on it
+  // alone lays it no better
+  const core = within([
+    { start: 1, end: 29 },
+    { start: 68, end: 117 },
+    { start: 161, end: 214 },
+  ])
+  const onCore = placedPairs(deps, core, coreFit(deps, core).transform)
+  const coreByWhole = placedPairs(deps, core, whole)
+  expect(Math.abs(onCore.rmsd - coreByWhole.rmsd)).toBeLessThan(0.2)
+  expect(onCore.core.count).toBeGreaterThan(120)
 })

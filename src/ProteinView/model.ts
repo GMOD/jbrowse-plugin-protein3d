@@ -92,6 +92,7 @@ import Structure from './structureModel'
 import { drawOnlyTableResidues } from './structurePipeline'
 import { makeStructureSuperposer } from './structureSuperposer'
 import { setStructuresHidden } from './structureVisibility'
+import { superposeOnProblems } from './superposeOn'
 import { syncSurfaces } from './surface'
 import { upgradeSnapshot } from './upgradeSnapshot'
 import { errorMessage } from './util'
@@ -111,6 +112,7 @@ import type { FilterMark, MarkColorKey, ResidueMark } from './residueMarks'
 import type { SavedCamera } from './savedCamera'
 import type { JBrowsePluginProteinStructureModel } from './structureModel'
 import type { SuperpositionKey } from './structureSuperposer'
+import type { SuperposeOn } from './superposeOn'
 import type { ProteinSurface } from './surface'
 import type { Instance } from '@jbrowse/mobx-state-tree'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
@@ -165,6 +167,7 @@ function bareView({
   surface: _surface,
   silhouettes: _silhouettes,
   occlusion: _occlusion,
+  superposeOn: _superposeOn,
   structures,
   ...rest
 }: Record<string, unknown>) {
@@ -422,6 +425,14 @@ function stateModelFactory() {
          * applyFigureStyle)
          */
         occlusion: types.frozen<FigurePart | undefined>(),
+        /**
+         * #property
+         * the residues every fit of two chains of the transcript's protein is
+         * made on (see SuperposeOn), in place of the rigid core of all their
+         * pairs; absent fits on that core. A structure with too few pairs
+         * there is placed as with no region, and says so in a notice
+         */
+        superposeOn: types.frozen<SuperposeOn | undefined>(),
         /**
          * #property
          * show the alignment panel of transcript and structure sequences under
@@ -840,6 +851,22 @@ function stateModelFactory() {
         if (Object.hasOwn(figure, 'occlusion')) {
           self.occlusion = figure.occlusion
         }
+        if (Object.hasOwn(figure, 'superposeOn')) {
+          self.superposeOn = figure.superposeOn
+        }
+      },
+      /**
+       * #action
+       * Fits every same-protein superposition on `superposeOn`'s residues,
+       * or with undefined on each pair's rigid core, and superposes again;
+       * throws, naming every reason, on a region that does not read.
+       */
+      setSuperposeOn(superposeOn: SuperposeOn | undefined) {
+        const problems = superposeOnProblems(superposeOn)
+        if (problems.length > 0) {
+          throw new Error(problems.join('; '))
+        }
+        self.superposeOn = superposeOn
       },
     }))
     .views(self => ({

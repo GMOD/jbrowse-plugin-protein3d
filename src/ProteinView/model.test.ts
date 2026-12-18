@@ -1659,7 +1659,7 @@ test('applyFigure names a key that is not a figure property', () => {
     // @ts-expect-error a misspelled key, which is the refusal
     view.applyFigure({ marcs: [] })
   }).toThrow(
-    'a figure sets camera, surface, marks, distances, silhouettes, occlusion, not marcs',
+    'a figure sets camera, surface, marks, distances, silhouettes, occlusion, superposeOn, not marcs',
   )
 })
 
@@ -1789,4 +1789,26 @@ test('removing the last structure clears what the key shows', () => {
     view.removeStructure(structure)
   }
   expect(view.paintedColor).toBeUndefined()
+})
+
+test('superposeOn is set by its action or applyFigure, saved, and refused by name', () => {
+  const view = makeView()
+  const lid = { transcriptResidues: { start: 118, end: 160 } }
+  view.setSuperposeOn(lid)
+  expect(getSnapshot(view).superposeOn).toEqual(lid)
+  expect(() => {
+    view.setSuperposeOn({ transcriptResidues: { start: 160, end: 118 } })
+  }).toThrow('superposeOn.transcriptResidues ends before it starts (160–118)')
+  expect(view.superposeOn).toEqual(lid)
+  view.applyFigure({ superposeOn: undefined })
+  expect(view.superposeOn).toBeUndefined()
+  view.applyFigure({ superposeOn: lid })
+  expect(view.superposeOn).toEqual(lid)
+  expect(loaded({ ...getSnapshot(view) }).superposeOn).toEqual(lid)
+  expect(() =>
+    proteinViewSnapshot({
+      structures: [{ url: 'a.cif' }],
+      superposeOn: { transcriptResidues: [] },
+    }),
+  ).toThrow('superposeOn.transcriptResidues is { start, end } numbers')
 })

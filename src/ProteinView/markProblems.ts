@@ -17,6 +17,7 @@ import {
 import { DEFAULT_MARK_COLOR, MARK_ATOMS } from './residueMarks'
 import { parseSite } from './residueSpec'
 import { storedFigureOf } from './storedFigure'
+import { superposeOnProblems } from './superposeOn'
 
 import type { FilterPredicate } from './residueFilter'
 
@@ -747,6 +748,7 @@ export const FIGURE_KEYS = [
   'distances',
   'silhouettes',
   'occlusion',
+  'superposeOn',
 ] as const
 
 const FIGURE_KEY_SET: ReadonlySet<string> = new Set(FIGURE_KEYS)
@@ -811,6 +813,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
     distances: writtenDistances,
     silhouettes,
     occlusion,
+    superposeOn,
     ...rest
   } = snapshot
   const marks = expandedList(writtenMarks)
@@ -825,6 +828,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
     ...cameraProblems(camera),
     ...surfaceProblems(surface),
     ...FIGURE_PARTS.flatMap(key => partProblems(key, snapshot[key])),
+    ...superposeOnProblems(superposeOn),
   ]
   if (problems.length > 0) {
     throw new Error(problems.join('; '))
@@ -839,6 +843,7 @@ export function checkedFigure<T extends Record<string, unknown>>(
       ...(has('distances') ? { distances } : {}),
       ...(has('silhouettes') ? { silhouettes } : {}),
       ...(has('occlusion') ? { occlusion } : {}),
+      ...(has('superposeOn') ? { superposeOn } : {}),
     }),
   }
 }

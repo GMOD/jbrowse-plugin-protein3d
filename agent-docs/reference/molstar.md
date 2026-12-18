@@ -162,6 +162,13 @@ Measured thresholds:
   transcript and a homolog under 50% identity; a peptide under 30 pairs (7OW4,
   1YCR) keeps the plain fit on all its pairs.
 
+- **`superposeOn` restricts the pairs, not the method.** The core fit runs on
+  the pairs inside the region; under 30 there, or under 50% identity, the
+  structure is placed as with no region and a notice names the region. On the
+  fixture's CA traces, LID (118–160) alone lays its 43 pairs at 0.60 Å where the
+  whole-chain core leaves them at 15.2; NMP (30–67) 32 of 38 within 3 Å against
+  3; CORE alone differs from the whole-chain core by under 0.1 Å, since that
+  core is CORE. The region joins every superposition key by value.
 - **The header chip shows a core under half the pairs.** Calmodulin's 35 of 144
   earns "fit on 35 of 144 residues"; adenylate kinase's 130 of 214 does not.
   `view.report` carries `pairs.core` for every fit.

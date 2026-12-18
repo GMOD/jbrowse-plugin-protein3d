@@ -60,6 +60,10 @@ comment. A type name refers to a section under Types.
   FigurePart, applyFigureStyle)
 - `occlusion`: `FigurePart` — ambient occlusion, darkening crevices and folds, a
   part (see applyFigureStyle)
+- `superposeOn`: `SuperposeOn` — the residues every fit of two chains of the
+  transcript's protein is made on (see SuperposeOn), in place of the rigid core
+  of all their pairs; absent fits on that core. A structure with too few pairs
+  there is placed as with no region, and says so in a notice
 - `showAlignment`: `boolean`, default `true` — show the alignment panel of
   transcript and structure sequences under the 3D view
 - `showProteinTracks`: `boolean`, default `true` — show the feature tracks under
@@ -405,6 +409,15 @@ track's features do.
 A structure's `filter`: the residues it draws are those every predicate passes.
 
 `FilterPredicate[]`
+
+### SuperposeOn
+
+The residues every fit of the same protein's chains is made on, in place of the
+rigid core of all their pairs: 1-based inclusive residues of the transcript's
+own translation, as `initialTranscriptResidues` names them, so one domain lies
+residue on residue in every structure whatever its numbering.
+
+- `transcriptResidues` (required): `ResidueRanges`
 
 ### TextChannel
 

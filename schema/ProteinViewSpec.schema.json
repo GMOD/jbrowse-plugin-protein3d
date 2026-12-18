@@ -154,6 +154,10 @@
         }
       ]
     },
+    "superposeOn": {
+      "description": "the residues every fit of two chains of the transcript's protein is\nmade on (see SuperposeOn), in place of the rigid core of all their\npairs; absent fits on that core. A structure with too few pairs\nthere is placed as with no region, and says so in a notice",
+      "$ref": "#/$defs/SuperposeOn"
+    },
     "showAlignment": {
       "description": "show the alignment panel of transcript and structure sequences under\nthe 3D view",
       "type": "boolean",
@@ -1300,6 +1304,17 @@
       "items": {
         "$ref": "#/$defs/FilterPredicate"
       }
+    },
+    "SuperposeOn": {
+      "description": "The residues every fit of the same protein's chains is made on, in place of\nthe rigid core of all their pairs: 1-based inclusive residues of the\ntranscript's own translation, as `initialTranscriptResidues` names them, so\none domain lies residue on residue in every structure whatever its\nnumbering.",
+      "type": "object",
+      "properties": {
+        "transcriptResidues": {
+          "title": "ResidueRanges"
+        }
+      },
+      "required": ["transcriptResidues"],
+      "additionalProperties": false
     },
     "TextChannel": {
       "description": "The text a mark with a filter writes on each residue it passes: a\nconstant, `{ value }`, or `{ field }`, the value a field of the residue\ntable or a lookup column gives the residue, as the color channel reads a\nconstant or a field.",

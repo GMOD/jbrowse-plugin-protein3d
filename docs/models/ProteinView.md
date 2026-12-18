@@ -204,6 +204,17 @@ and their pairwise alignment
 structures: types.array(Structure)
 ```
 
+#### property: superposeOn
+
+the residues every fit of two chains of the transcript's protein is made on (see
+SuperposeOn), in place of the rigid core of all their pairs; absent fits on that
+core. A structure with too few pairs there is placed as with no region, and says
+so in a notice
+
+```ts
+superposeOn: types.frozen<SuperposeOn | undefined>()
+```
+
 #### property: surface
 
 a translucent molecular surface over each structure's polymer (see
@@ -706,6 +717,16 @@ setMolstarPluginContext: (p?: PluginContext | undefined) => void
 
 ```ts
 setPaintedColor: (color: PaintedColor | undefined) => void
+```
+
+#### action: setSuperposeOn
+
+Fits every same-protein superposition on `superposeOn`'s residues, or with
+undefined on each pair's rigid core, and superposes again; throws, naming every
+reason, on a region that does not read.
+
+```ts
+setSuperposeOn: (superposeOn: SuperposeOn | undefined) => void
 ```
 
 #### action: toggleAlignmentFit

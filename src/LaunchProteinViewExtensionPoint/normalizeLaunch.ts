@@ -9,6 +9,7 @@ import {
   liftSurface,
   surfaceProblems,
 } from '../ProteinView/markProblems'
+import { isSuperposeOn, superposeOnProblems } from '../ProteinView/superposeOn'
 import { VARIANT_SPELLING, parseLaunchVariant } from './launchVariant'
 
 import type { DistanceMeasurement } from '../ProteinView/measurements'
@@ -366,6 +367,7 @@ function readViewSettings(
       part => partProblems('occlusion', part),
       liftPart,
     ),
+    superposeOn: readLayer('superposeOn', isSuperposeOn, superposeOnProblems),
   } satisfies Record<keyof LaunchViewSettings, unknown>
 }
 

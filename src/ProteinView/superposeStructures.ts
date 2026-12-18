@@ -2,6 +2,7 @@ import { coreFit, placedPairs } from './coreFit'
 import loadMolstar from './loadMolstar'
 import { serialPerPlugin } from './serialPerPlugin'
 import { structureRootCell } from './structureCells'
+import { inSuperposeOn } from './superposeOn'
 import {
   coreCorresponds,
   describeSuperposition,
@@ -11,6 +12,7 @@ import {
 } from './superpositionOutcome'
 
 import type * as MolstarExports from './molstarExports'
+import type { SuperposeOn } from './superposeOn'
 import type {
   FallbackReason,
   ResiduePairFit,
@@ -57,13 +59,17 @@ export interface SuperposedLoad {
  * as its highlight labels are placed: TM-align flattens every chain it is
  * given into one with no breaks, so a partner, a second copy or a DNA strand
  * steered the fit, and a peptide's partner landed where the peptide should.
+ * With `superposeOn`, two mapped chains are fit on their pairs inside it
+ * instead, when they have enough there to place by.
+ *
  * Resolves to each load's outcome, the pivot's undefined.
  */
 export function superposeStructures(
   plugin: PluginContext,
   loads: readonly SuperposedLoad[],
+  superposeOn?: SuperposeOn,
 ) {
-  return serialPerPlugin(plugin, () => superpose(plugin, loads))
+  return serialPerPlugin(plugin, () => superpose(plugin, loads, superposeOn))
 }
 
 function primaryCopy(
@@ -195,7 +201,7 @@ function residuePairs(
 ) {
   return [...mobile].flatMap(([t, b]) => {
     const a = pivot.get(t)
-    return a ? [{ a, b }] : []
+    return a ? [{ a, b, transcript: t }] : []
   })
 }
 
@@ -241,10 +247,13 @@ type Trace = NonNullable<ReturnType<typeof loadTrace>>
  * case all those residues decide; with too few of them, or too few identical
  * to be the same protein's, it stays where its file places it.
  */
-function place(molstar: Molstar, pivot: Trace, mobile: Trace) {
+function placeOnAll(
+  molstar: Molstar,
+  pivot: Trace,
+  mobile: Trace,
+  pairs: Pairs,
+) {
   const mapped = !!pivot.trace && !!mobile.trace
-  const pairs =
-    pivot.trace && mobile.trace ? residuePairs(pivot.trace, mobile.trace) : []
   const stats = pairStats(pairs)
   const ends = { structure: mobile.chain, pivot: pivot.chain }
 
@@ -314,6 +323,59 @@ function place(molstar: Molstar, pivot: Trace, mobile: Trace) {
     : tmAligned(molstar.tmAlign(pivot.loci, mobile.loci))
 }
 
+/**
+ * `placeOnAll`, unless `superposeOn` names a region both chains have enough
+ * pairs in, alike enough, to lie on its rigid core instead. A chain no
+ * transcript maps has no pairs and ignores the region.
+ */
+function place(
+  molstar: Molstar,
+  pivot: Trace,
+  mobile: Trace,
+  superposeOn: SuperposeOn | undefined,
+): { transform: Mat4 | undefined; outcome: SuperpositionOutcome } {
+  const pairs =
+    pivot.trace && mobile.trace ? residuePairs(pivot.trace, mobile.trace) : []
+  const region =
+    superposeOn && pivot.trace && mobile.trace
+      ? {
+          transcriptResidues: superposeOn.transcriptResidues,
+          pairs: pairs.filter(p => inSuperposeOn(superposeOn, p.transcript)),
+        }
+      : undefined
+  if (region && coreCorresponds(pairStats(region.pairs))) {
+    const { transform } = coreFit(molstar, region.pairs)
+    return {
+      transform,
+      outcome: {
+        method: 'residue-core',
+        structure: mobile.chain,
+        pivot: pivot.chain,
+        pairs: placedFit(molstar, pairs, transform),
+        superposeOn: {
+          transcriptResidues: region.transcriptResidues,
+          use: 'fit',
+          pairs: placedFit(molstar, region.pairs, transform),
+        },
+      } satisfies SuperpositionOutcome,
+    }
+  }
+  const placed = placeOnAll(molstar, pivot, mobile, pairs)
+  return region
+    ? {
+        transform: placed.transform,
+        outcome: {
+          ...placed.outcome,
+          superposeOn: {
+            transcriptResidues: region.transcriptResidues,
+            use: 'unused',
+            pairs: pairStats(region.pairs),
+          },
+        } satisfies SuperpositionOutcome,
+      }
+    : placed
+}
+
 function sharedPositions(a: Trace, b: Trace) {
   const { trace } = b
   return a.trace && trace
@@ -355,6 +417,7 @@ function* placementOrder<M extends Trace, P extends { trace: Trace }>(
 async function superpose(
   plugin: PluginContext,
   loads: readonly SuperposedLoad[],
+  superposeOn: SuperposeOn | undefined,
 ) {
   const molstar = await loadMolstar()
   const { PluginCommands, StateTransforms } = molstar
@@ -383,7 +446,12 @@ async function superpose(
 
     const placed = [{ trace: pivot, transform: undefined as Mat4 | undefined }]
     for (const { trace, onto } of placementOrder(placed, mobile)) {
-      const { transform, outcome } = place(molstar, onto.trace, trace)
+      const { transform, outcome } = place(
+        molstar,
+        onto.trace,
+        trace,
+        superposeOn,
+      )
       // the transform lays it on `onto` as its file places it, and `onto`
       // has moved by its own
       const moved =
@@ -398,7 +466,10 @@ async function superpose(
       }
       outcomes.set(trace.index, outcome)
       const line = describeSuperposition(outcome)
-      if (outcome.method === 'tm-align' || outcome.method === 'residue-core') {
+      if (
+        (outcome.method === 'tm-align' || outcome.method === 'residue-core') &&
+        outcome.superposeOn?.use !== 'unused'
+      ) {
         plugin.log.info(line)
       } else {
         plugin.log.warn(line)

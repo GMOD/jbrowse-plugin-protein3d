@@ -493,3 +493,26 @@ test('alignmentZoom takes residues or fit, and anything else is dropped by name'
     "`alignmentZoom` is not 'residues' or 'fit' and was ignored",
   ])
 })
+
+test('superposeOn passes through, and one that does not read is dropped by name', () => {
+  const on = { transcriptResidues: [{ start: 1, end: 29 }] }
+  expect(accepted({ gene: 'TP53', superposeOn: on }).settings.superposeOn).toBe(
+    on,
+  )
+  const { settings, warnings } = accepted({
+    gene: 'TP53',
+    superposeOn: { residues: { start: 94, end: 312 } },
+  })
+  expect(settings.superposeOn).toBeUndefined()
+  expect(warnings).toEqual([
+    '`superposeOn` was ignored: superposeOn takes transcriptResidues, not residues; superposeOn needs transcriptResidues',
+  ])
+  expect(
+    accepted({
+      gene: 'TP53',
+      superposeOn: { transcriptResidues: { start: 312, end: 94 } },
+    }).warnings,
+  ).toEqual([
+    '`superposeOn` was ignored: superposeOn.transcriptResidues ends before it starts (312–94)',
+  ])
+})

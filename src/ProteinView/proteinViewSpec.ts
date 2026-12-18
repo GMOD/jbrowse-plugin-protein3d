@@ -13,6 +13,7 @@ import type { DistanceMeasurementInput } from './measurements'
 import type { StructureFilter } from './residueFilter'
 import type { ResidueMarkInput } from './residueMarks'
 import type { SavedCamera } from './savedCamera'
+import type { SuperposeOn } from './superposeOn'
 import type { ProteinSurfaceInput } from './surface'
 import type { SimpleFeatureSerialized } from '@jbrowse/core/util'
 import type {
@@ -146,6 +147,7 @@ export interface ProteinViewSpec {
   marks?: ResidueMarkInput[]
   silhouettes?: FigurePart | boolean
   occlusion?: FigurePart | boolean
+  superposeOn?: SuperposeOn
 }
 
 /** The figure properties of a view, which applyFigure sets at runtime. */

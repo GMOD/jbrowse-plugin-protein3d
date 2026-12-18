@@ -1,12 +1,14 @@
 import { isRecord } from '../LaunchProteinView/utils/isRecord'
 import { settingRefusals } from './color/setting'
 import { isFieldPredicate } from './fieldPredicates'
+import { isSuperposeOn } from './superposeOn'
 
 import type { ColorChannel } from './color/setting'
 import type { FigurePart } from './markProblems'
 import type { DistanceMeasurement } from './measurements'
 import type { MarkDef, ResidueMark } from './residueMarks'
 import type { SavedCamera } from './savedCamera'
+import type { SuperposeOn } from './superposeOn'
 import type { ProteinSurface } from './surface'
 
 /** The figure properties as the view stores them. */
@@ -18,6 +20,7 @@ export type StoredFigure = {
   distances?: DistanceMeasurement[]
   silhouettes?: FigurePart
   occlusion?: FigurePart
+  superposeOn?: SuperposeOn
 }
 
 function isFiniteNumber(x: unknown): x is number {
@@ -231,5 +234,12 @@ export function storedFigureOf(figure: Record<string, unknown>): StoredFigure {
       ? { silhouettes: storedPartOf(figure.silhouettes) }
       : {}),
     ...(has('occlusion') ? { occlusion: storedPartOf(figure.occlusion) } : {}),
+    ...(has('superposeOn')
+      ? {
+          superposeOn: isSuperposeOn(figure.superposeOn)
+            ? figure.superposeOn
+            : undefined,
+        }
+      : {}),
   }
 }

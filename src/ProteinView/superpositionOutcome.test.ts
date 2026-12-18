@@ -113,3 +113,55 @@ test('an unmoved structure says whether its pairs were too few or too unalike', 
   expect(pairsCorrespond({ count: 8, identity: 1 })).toBe(true)
   expect(pairsCorrespond({ count: 48, identity: 0.27 })).toBe(false)
 })
+
+const adk = { label: '4AKE', chain: 'A' }
+const closed = { label: '1AKE', chain: 'A' }
+const LID = { transcriptResidues: { start: 118, end: 160 } }
+
+test('a fit on superposeOn names the region and the whole chain as placed', () => {
+  const outcome = {
+    method: 'residue-core',
+    structure: closed,
+    pivot: adk,
+    pairs: {
+      count: 214,
+      identity: 1,
+      rmsd: 17.55,
+      core: { count: 46, rmsd: 0.81 },
+    },
+    superposeOn: {
+      ...LID,
+      use: 'fit',
+      pairs: {
+        count: 43,
+        identity: 1,
+        rmsd: 0.6,
+        core: { count: 43, rmsd: 0.6 },
+      },
+    },
+  } satisfies SuperpositionOutcome
+  expect(describeSuperposition(outcome)).toBe(
+    "Superposed 1AKE chain A on 4AKE chain A by the rigid core of the 43 residues aligned to the same transcript positions in superposeOn's transcript residues 118–160: 43 lie within 3 Å (RMSD 0.60 Å), all 43 at RMSD 0.60 Å; all 214 residues aligned to the same transcript positions sit at RMSD 17.55 Å, 46 within 3 Å.",
+  )
+  expect(superpositionChip(outcome)).toBe('fit on transcript residues 118–160')
+})
+
+test('a region too unlike to fit on says why after the placement made instead', () => {
+  const outcome = {
+    method: 'tm-align',
+    structure: closed,
+    pivot: adk,
+    tmScore: 0.7,
+    rmsd: 2,
+    alignedLength: 200,
+    superposeOn: {
+      ...LID,
+      use: 'unused',
+      pairs: { count: 43, identity: 0.2 },
+    },
+  } satisfies SuperpositionOutcome
+  expect(describeSuperposition(outcome)).toBe(
+    "Superposed 1AKE chain A on 4AKE chain A by TM-align: TM-score 0.70, RMSD 2.00 Å over 200 aligned residues. superposeOn's transcript residues 118–160 hold 43 residues aligned to the same transcript positions as 4AKE chain A's, 20% identical, under the 50% that says they are the same protein's, so 1AKE chain A was placed as with no region.",
+  )
+  expect(superpositionChip(outcome)).toBeUndefined()
+})
