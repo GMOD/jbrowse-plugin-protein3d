@@ -1,5 +1,6 @@
 import { isPairwiseAlignment, resolveStructureUrl } from 'p2s_mapper'
 
+import { isRecord } from '../LaunchProteinView/utils/isRecord'
 import {
   cameraProblems,
   isFigurePart,
@@ -69,10 +70,6 @@ const BESIDE_STRUCTURES = {
   source: 'names no structure; add it as an entry of `structures`',
   selection: 'applies to no structure; put it on the one it selects in',
   setting: 'applies to no structure; put it on the one it describes',
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 export function isString(value: unknown): value is string {

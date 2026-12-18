@@ -1,3 +1,4 @@
+import { isRecord } from '../LaunchProteinView/utils/isRecord'
 import { settingRefusals } from './color/setting'
 import { isFieldPredicate } from './fieldPredicates'
 
@@ -17,10 +18,6 @@ export type StoredFigure = {
   distances?: DistanceMeasurement[]
   silhouettes?: FigurePart
   occlusion?: FigurePart
-}
-
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === 'object' && x !== null && !Array.isArray(x)
 }
 
 function isFiniteNumber(x: unknown): x is number {

@@ -1,3 +1,4 @@
+import { isRecord } from '../LaunchProteinView/utils/isRecord'
 import { isProteinField } from './color/presets'
 import { settingRefusals } from './color/setting'
 import { equalAndOneOfLines } from './fieldPredicates'
@@ -29,10 +30,6 @@ const DISTANCE_MEMBERS = ['a', 'b', 'structure', 'encoding']
 
 const TEXT_EXAMPLE =
   "{ site: 'A:*', mark: 'text', encoding: { text: { value: 'VHL' } } }"
-
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === 'object' && x !== null && !Array.isArray(x)
-}
 
 function shown(value: unknown) {
   return typeof value === 'number' || value === undefined
