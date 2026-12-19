@@ -869,6 +869,23 @@ export async function expandStructureSection(page: Page, section: string) {
   )
 }
 
+// The docs' video harness pads the dialog container so a dialog clears its
+// caption strip, which leaves the paper shorter than the window less its
+// margins
+export const VIDEO_HARNESS_DIALOG_PADDING =
+  '.MuiDialog-container{padding-bottom:100px;box-sizing:border-box}'
+
+// Whether Launch is what a click on its centre would land on, read by hit test:
+// puppeteer's click() scrolls the button into view first, so a Launch below
+// the paper's fold still clicks
+export async function launchButtonOnTop(page: Page): Promise<boolean> {
+  return page.$eval(LAUNCH_BUTTON, el => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2)
+    return !!hit && el.contains(hit)
+  })
+}
+
 export async function clickLaunch(page: Page): Promise<void> {
   const button = await page.$(LAUNCH_BUTTON)
   if (!button) {

@@ -18,6 +18,7 @@ import {
   MOLSTAR_CANVAS,
   PAINTED_FEATURES,
   TRACK_ID,
+  VIDEO_HARNESS_DIALOG_PADDING,
   captureScreenshot,
   checkedStructureRows,
   cleanupJBrowse,
@@ -36,6 +37,7 @@ import {
   getProteinViewState,
   hoverGenomeUntilStructureResponds,
   launchBrowser,
+  launchButtonOnTop,
   openConfig,
   openFeatureContextMenu,
   openLaunchSubMenu,
@@ -166,6 +168,15 @@ describe('Protein3d Plugin E2E', () => {
     // the full-length AlphaFold model is checked by default, alone
     expect(await checkedStructureRows(page)).toEqual(['alphafold'])
     await captureScreenshot(page, screenshot('05-dialog-ready'))
+    // the tab fits the paper, not the window, so Launch stays in view in a
+    // paper the page's styles leave shorter
+    const padding = await page.addStyleTag({
+      content: VIDEO_HARNESS_DIALOG_PADDING,
+    })
+    expect(await launchButtonOnTop(page)).toBe(true)
+    await padding.evaluate(el => {
+      el.remove()
+    })
     await clickLaunch(page)
 
     await waitForProteinView(page)
