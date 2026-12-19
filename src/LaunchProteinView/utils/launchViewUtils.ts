@@ -155,7 +155,12 @@ export function getConditionalProteinLaunches({
   uniprotId,
   confidenceUrl,
   sideBySide,
-}: LaunchViewParams & { confidenceUrl?: string; sideBySide?: boolean }) {
+}: LaunchViewParams & {
+  confidenceUrl?: string
+  // A function is read when the launch runs, for a caller whose answer is a
+  // stored preference that may change while its menu stays mounted
+  sideBySide?: boolean | (() => boolean)
+}) {
   const assemblySession = canAddTemporaryAssembly(session) ? session : undefined
   return {
     launch1D:
@@ -168,7 +173,8 @@ export function getConditionalProteinLaunches({
               selectedTranscript,
               uniprotId,
               confidenceUrl,
-              sideBySide,
+              sideBySide:
+                typeof sideBySide === 'function' ? sideBySide() : sideBySide,
             })
         : undefined,
   }

@@ -305,8 +305,9 @@ test('a view that cannot open tracks fails the launch', async () => {
 
 // The launch dialog's "Open beside the genome view" box reaches the 1D launch
 // through getConditionalProteinLaunches. Callers that pass nothing (the
-// Foldseek menu, the extension point) keep the view below, whatever the stored preference, which
-// defaults to beside.
+// extension point) keep the view below, whatever the stored preference, which
+// defaults to beside. The Foldseek menu passes the stored preference, read at
+// click, as its 3D launch follows it.
 function splitSession() {
   const moves: unknown[] = []
   return {
@@ -326,7 +327,7 @@ const genomeView = {
 
 function dialogLaunch(
   session: ReturnType<typeof splitSession>['s'],
-  sideBySide?: boolean,
+  sideBySide?: boolean | (() => boolean),
 ) {
   const { launch1D } = getConditionalProteinLaunches({
     session: session as unknown as AbstractSessionModel,
@@ -363,6 +364,23 @@ test('a 1D launch passing no sideBySide stacks the view, preference or not', asy
   await dialogLaunch(s)
   expect(s.addView).toHaveBeenCalledTimes(1)
   expect(moves).toEqual([])
+})
+
+test('a 1D launch passing the stored preference reads it at click', async () => {
+  stubGff()
+  let stored = false
+  const { s, moves } = splitSession()
+  const { launch1D } = getConditionalProteinLaunches({
+    session: s as unknown as AbstractSessionModel,
+    view: genomeView,
+    feature,
+    uniprotId: 'P04637',
+    sideBySide: () => stored,
+  })
+  // the preference changes after the menu rendered
+  stored = true
+  await launch1D!()
+  expect(moves).toEqual([{ type: 'splitRight', viewId: 'view1' }])
 })
 
 // A tiny layout: every view sits in a cell, a new view lands in the genome
