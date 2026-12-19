@@ -1,8 +1,12 @@
 import { SimpleFeature } from '@jbrowse/core/util'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { getConditionalProteinLaunches } from '../utils/launchViewUtils'
 import { launchProteinAnnotationView } from './launchProteinAnnotationView'
 import { proteinTrackConfs } from './proteinTrackSetup'
+
+import type { LaunchingGenomeView } from '../utils/genomeView'
+import type { AbstractSessionModel } from '@jbrowse/core/util'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -297,4 +301,66 @@ test('a view that cannot open tracks fails the launch', async () => {
   await expect(
     launchProteinAnnotationView({ session: s, feature, uniprotId: 'P04637' }),
   ).rejects.toThrow(/cannot open tracks/)
+})
+
+// The launch dialog's "Open beside the genome view" box reaches the 1D launch
+// through getConditionalProteinLaunches. Callers that pass nothing (the Foldseek
+// menu, the extension point) keep the view below, whatever the stored
+// preference, which defaults to beside.
+function splitSession() {
+  const moves: unknown[] = []
+  return {
+    moves,
+    s: {
+      ...stubSession(),
+      setPendingMove: (move: unknown) => moves.push(move),
+      setUseWorkspaces: () => {},
+    },
+  }
+}
+
+const genomeView = {
+  id: 'genome',
+  assemblyNames: ['hg38'],
+} as unknown as LaunchingGenomeView
+
+function dialogLaunch(
+  session: ReturnType<typeof splitSession>['s'],
+  sideBySide?: boolean,
+) {
+  const { launch1D } = getConditionalProteinLaunches({
+    session: session as unknown as AbstractSessionModel,
+    view: genomeView,
+    feature,
+    uniprotId: 'P04637',
+    sideBySide,
+  })
+  return launch1D!()
+}
+
+test('the dialog 1D launch with the box ticked splits the view off to the right', async () => {
+  stubGff()
+  const { s, moves } = splitSession()
+  await dialogLaunch(s, true)
+  expect(moves).toEqual([{ type: 'splitRight', viewId: 'view1' }])
+})
+
+test('the dialog 1D launch with the box unticked stacks the view', async () => {
+  stubGff()
+  const { s, moves } = splitSession()
+  await dialogLaunch(s, false)
+  expect(s.addView).toHaveBeenCalledTimes(1)
+  expect(moves).toEqual([])
+})
+
+test('a 1D launch passing no sideBySide stacks the view, preference or not', async () => {
+  stubGff()
+  vi.stubGlobal('localStorage', {
+    getItem: () => 'true',
+    setItem: () => {},
+  })
+  const { s, moves } = splitSession()
+  await dialogLaunch(s)
+  expect(s.addView).toHaveBeenCalledTimes(1)
+  expect(moves).toEqual([])
 })
