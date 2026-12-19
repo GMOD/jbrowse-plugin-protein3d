@@ -277,6 +277,20 @@ describe('Protein3d Plugin E2E', () => {
       throw new Error('the 1D view opened no tracks')
     }
     const { viewId, trackIds } = launched
+    // The dialog's "Open beside the genome view" box is ticked by default, so
+    // the 1D view sits in a cell of its own, as the 3D view does
+    const cells = await page.evaluate((id: string) => {
+      const session = window.JBrowseSession
+      const genome = session?.views?.find(v => v.type === 'LinearGenomeView')
+      return {
+        annotation: session?.panelContainingView?.(id)?.id,
+        genome: session?.panelContainingView?.(genome?.id ?? '')?.id,
+      }
+    }, viewId ?? '')
+    expect(cells.annotation).toBeTruthy()
+    expect(cells.genome).toBeTruthy()
+    expect(cells.annotation).not.toBe(cells.genome)
+
     const prefix = `${viewId}-P01111-`
     expect(trackIds.filter(id => !id.startsWith(prefix))).toEqual([])
     const names = trackIds.map(id => id.slice(prefix.length))

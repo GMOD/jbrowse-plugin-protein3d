@@ -200,6 +200,7 @@ declare global {
       views?: SessionView[]
       removeView?: (view: SessionView) => void
       tabContainingView?: (viewId: string) => { tab: WorkspaceTab } | undefined
+      panelContainingView?: (viewId: string) => { id: string } | undefined
       findTab?: (tabId: string) => { tab: WorkspaceTab } | undefined
       closeTab?: (tabId: string) => void
       addTrackConf?: (conf: Record<string, unknown>) => unknown
