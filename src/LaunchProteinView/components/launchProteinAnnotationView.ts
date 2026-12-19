@@ -9,7 +9,7 @@ import {
 import type { Protein1DLinkage } from '../../Protein1DLinkage'
 import type { TemporaryAssemblySession } from './proteinAssemblySetup'
 import type { ProteinTrackConf } from './proteinTrackSetup'
-import type { AbstractSessionModel, Feature } from '@jbrowse/core/util'
+import type { Feature } from '@jbrowse/core/util'
 
 interface TrackLaunchingView {
   id: string
@@ -127,11 +127,7 @@ export async function openProteinAnnotationView({
   // Only when asked: maybeLaunchSideBySide falls back to the stored preference
   // on undefined, which would move the callers that never passed it
   if (sideBySide !== undefined) {
-    maybeLaunchSideBySide(
-      session as unknown as AbstractSessionModel,
-      view.id,
-      sideBySide,
-    )
+    maybeLaunchSideBySide(session, view.id, sideBySide)
   }
 
   const idPrefix = `${view.id}-${uniprotId}`

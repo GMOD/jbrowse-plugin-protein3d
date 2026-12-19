@@ -1,7 +1,5 @@
 import { readStorage, writeStorage } from '../../storage'
 
-import type { AbstractSessionModel } from '@jbrowse/core/util'
-
 // Self-contained launch preference (NOT the global/core preferences system):
 // whether a protein view launched from a genome feature opens side-by-side with
 // its connected genome view (left genome | right protein) instead of stacked.
@@ -33,9 +31,7 @@ interface SessionWithWorkspaces {
   setPendingMove: (move: { type: 'splitRight'; viewId: string }) => void
 }
 
-function isSessionWithMoves(
-  session: AbstractSessionModel,
-): session is AbstractSessionModel & SessionWithMoves {
+function isSessionWithMoves(session: object): session is SessionWithMoves {
   return (
     'moveViewToSplit' in session &&
     typeof session.moveViewToSplit === 'function'
@@ -47,8 +43,8 @@ function isSessionWithMoves(
 let warnedPartial = false
 
 function isSessionWithWorkspaces(
-  session: AbstractSessionModel,
-): session is AbstractSessionModel & SessionWithWorkspaces {
+  session: object,
+): session is SessionWithWorkspaces {
   const canEnable =
     'setUseWorkspaces' in session &&
     typeof session.setUseWorkspaces === 'function'
@@ -75,10 +71,7 @@ function isSessionWithWorkspaces(
  * Place a freshly-added view in a cell to the right of its own, the View menu's
  * "Move to split view (right)". No-op on sessions without a workspace.
  */
-export function launchViewSideBySide(
-  session: AbstractSessionModel,
-  viewId: string,
-) {
+export function launchViewSideBySide(session: object, viewId: string) {
   if (isSessionWithMoves(session)) {
     session.moveViewToSplit(viewId, 'row')
   } else if (isSessionWithWorkspaces(session)) {
@@ -92,7 +85,7 @@ export function launchViewSideBySide(
  * the launch-dialog localStorage preference when undefined.
  */
 export function maybeLaunchSideBySide(
-  session: AbstractSessionModel,
+  session: object,
   viewId: string,
   sideBySide?: boolean,
 ) {
