@@ -67,12 +67,84 @@ function isSessionWithWorkspaces(
   return canEnable && canPlace
 }
 
+// The host's tab and panel lookups, which a launch beside an earlier view uses
+// to join that view's cell; a session without them splits as before.
+interface SessionWithCells {
+  views: readonly object[]
+  moveViewToTab: (viewId: string, tabId: string) => void
+  tabContainingView: (viewId: string) => { tab: { id: string } } | undefined
+  panelContainingView: (viewId: string) => { id: string } | undefined
+}
+
+function isSessionWithCells(session: object): session is SessionWithCells {
+  return (
+    'views' in session &&
+    Array.isArray(session.views) &&
+    'moveViewToTab' in session &&
+    typeof session.moveViewToTab === 'function' &&
+    'tabContainingView' in session &&
+    typeof session.tabContainingView === 'function' &&
+    'panelContainingView' in session &&
+    typeof session.panelContainingView === 'function'
+  )
+}
+
+function linkedTo(view: object, connectedViewId: string) {
+  return (
+    'proteinLinkage' in view &&
+    typeof view.proteinLinkage === 'object' &&
+    view.proteinLinkage !== null &&
+    'connectedViewId' in view.proteinLinkage &&
+    view.proteinLinkage.connectedViewId === connectedViewId
+  )
+}
+
+// The tab of an earlier view linked to the same genome view that sits in a
+// cell of its own. The dialog opens from the genome view's menu, so the genome
+// view's cell is the active one and splitting it again halves it on every
+// launch: genome | iso2 | iso1 at 0.25/0.25/0.5.
+function earlierLinkedTab(
+  session: object,
+  viewId: string,
+  connectedViewId: string,
+) {
+  if (!isSessionWithCells(session)) {
+    return undefined
+  }
+  const genomeCell = session.panelContainingView(connectedViewId)
+  for (const v of session.views) {
+    if (
+      'id' in v &&
+      typeof v.id === 'string' &&
+      v.id !== viewId &&
+      linkedTo(v, connectedViewId)
+    ) {
+      const cell = session.panelContainingView(v.id)
+      if (cell && genomeCell && cell.id !== genomeCell.id) {
+        return session.tabContainingView(v.id)?.tab.id
+      }
+    }
+  }
+  return undefined
+}
+
 /**
  * Place a freshly-added view in a cell to the right of its own, the View menu's
- * "Move to split view (right)". No-op on sessions without a workspace.
+ * "Move to split view (right)". No-op on sessions without a workspace. When an
+ * earlier view linked to `connectedViewId` already has a cell of its own, the
+ * view joins that cell's tabs instead of splitting again.
  */
-export function launchViewSideBySide(session: object, viewId: string) {
-  if (isSessionWithMoves(session)) {
+export function launchViewSideBySide(
+  session: object,
+  viewId: string,
+  connectedViewId?: string,
+) {
+  const tabId = connectedViewId
+    ? earlierLinkedTab(session, viewId, connectedViewId)
+    : undefined
+  if (tabId !== undefined && isSessionWithCells(session)) {
+    session.moveViewToTab(viewId, tabId)
+  } else if (isSessionWithMoves(session)) {
     session.moveViewToSplit(viewId, 'row')
   } else if (isSessionWithWorkspaces(session)) {
     session.setPendingMove({ type: 'splitRight', viewId })
@@ -88,8 +160,9 @@ export function maybeLaunchSideBySide(
   session: object,
   viewId: string,
   sideBySide?: boolean,
+  connectedViewId?: string,
 ) {
   if (sideBySide ?? getLaunchSideBySide()) {
-    launchViewSideBySide(session, viewId)
+    launchViewSideBySide(session, viewId, connectedViewId)
   }
 }

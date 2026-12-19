@@ -304,9 +304,9 @@ test('a view that cannot open tracks fails the launch', async () => {
 })
 
 // The launch dialog's "Open beside the genome view" box reaches the 1D launch
-// through getConditionalProteinLaunches. Callers that pass nothing (the Foldseek
-// menu, the extension point) keep the view below, whatever the stored
-// preference, which defaults to beside.
+// through getConditionalProteinLaunches. Callers that pass nothing (the
+// Foldseek menu, the extension point) keep the view below, whatever the stored preference, which
+// defaults to beside.
 function splitSession() {
   const moves: unknown[] = []
   return {
@@ -363,4 +363,66 @@ test('a 1D launch passing no sideBySide stacks the view, preference or not', asy
   await dialogLaunch(s)
   expect(s.addView).toHaveBeenCalledTimes(1)
   expect(moves).toEqual([])
+})
+
+// A tiny layout: every view sits in a cell, a new view lands in the genome
+// view's cell (the active one, as the dialog opens from its menu), and
+// splitting makes a cell of its own.
+function cellSession() {
+  const cells: Record<string, string> = { genome: 'A' }
+  let splits = 0
+  const base = stubSession()
+  const views: object[] = []
+  const addView = vi.fn((type: string, snap: { proteinLinkage?: unknown }) => {
+    const v = Object.assign(base.addView.getMockImplementation()!(), {
+      proteinLinkage: snap.proteinLinkage,
+    })
+    cells[v.id] = 'A'
+    views.push(v)
+    return v
+  })
+  return {
+    cells,
+    views,
+    s: {
+      ...base,
+      addView,
+      views,
+      moveViewToSplit: (id: string) => {
+        cells[id] = `split${++splits}`
+      },
+      moveViewToTab: (id: string, tabId: string) => {
+        cells[id] = cells[tabId.slice('tab-'.length)]!
+      },
+      tabContainingView: (id: string) => ({ tab: { id: `tab-${id}` } }),
+      panelContainingView: (id: string) => ({ id: cells[id]! }),
+      setPendingMove: () => {},
+      setUseWorkspaces: () => {},
+    },
+  }
+}
+
+test('two 1D launches beside the genome view share the one other cell', async () => {
+  stubGff()
+  const { s, cells } = cellSession()
+  const transcript = new SimpleFeature({
+    uniqueId: 'tx',
+    refName: 'chr17',
+    start: 0,
+    end: 10,
+  })
+  for (const uniprotId of ['P04637', 'P04637-2']) {
+    const { launch1D } = getConditionalProteinLaunches({
+      session: s as unknown as AbstractSessionModel,
+      view: genomeView,
+      feature,
+      selectedTranscript: transcript,
+      uniprotId,
+      sideBySide: true,
+    })
+    await launch1D!()
+  }
+  expect(s.addView).toHaveBeenCalledTimes(2)
+  expect(cells.view1).not.toBe(cells.genome)
+  expect(cells.view2).toBe(cells.view1)
 })

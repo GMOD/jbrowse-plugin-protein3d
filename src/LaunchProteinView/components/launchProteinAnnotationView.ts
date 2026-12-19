@@ -127,7 +127,7 @@ export async function openProteinAnnotationView({
   // Only when asked: maybeLaunchSideBySide falls back to the stored preference
   // on undefined, which would move the callers that never passed it
   if (sideBySide !== undefined) {
-    maybeLaunchSideBySide(session, view.id, sideBySide)
+    maybeLaunchSideBySide(session, view.id, sideBySide, connectedViewId)
   }
 
   const idPrefix = `${view.id}-${uniprotId}`
