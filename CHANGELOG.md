@@ -1,3 +1,14 @@
+## [5.3.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.2.0...v5.3.0) (2026-12-19)
+
+### Bug Fixes
+
+- The launch dialog's "Open beside the genome view" box applies to the 1D annotation launch as it does to the 3D one, where the 1D view was always added below; the Foldseek menu and the extension point pass nothing and still add it below ([0ced452](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0ced452c0ccb9708090668f11c54ea76f81f4688))
+- The side-by-side helpers take the session as an object and check for the moves and workspaces they call, so the 1D annotation launch no longer casts its narrower session to AbstractSessionModel ([be3aca9](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/be3aca9acde4377703df267622e9d1188a44e36e))
+- A second 1D view of the same genome view joins the first's cell beside it, where every launch from the genome view's menu split the genome view's cell again, genome | iso2 | iso1 at 0.25/0.25/0.5 ([4bc5a8f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4bc5a8fd922efe6e19bc4027ae973c761dd68ffa))
+- The Foldseek tab's 1D launch follows the stored "Open beside the genome view" preference, read when it is clicked, as its 3D launch does, where it always stacked ([c0fad3e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c0fad3ebec63885f83f65a704d5efa707e23d0bd))
+- The dialog's sideBySide box reaching its 1D launch is pinned, by a unit test of the actions and by the e2e 1D leg reading the 1D view in a different cell from the genome view ([64b2fad](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/64b2fad704fb34e67166dd331ce1af41dc647b2f))
+- A 1D protein view no longer opens an Antigen track, whose only source, EBI's proteins API, answers 503 and failed the 4.0.0 and 5.3.0 e2e; the view's tracks can't be added later, so a dead source meant a red track on every launch ([d70fc04](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d70fc04d67cb83050a0c49a6a8b8e77e01a40184))
+
 ## [5.2.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.1.0...v5.2.0) (2026-12-18)
 
 ### Bug Fixes
