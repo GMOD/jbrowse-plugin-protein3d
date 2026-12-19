@@ -55,9 +55,8 @@ runbooks: `agent-docs/reference/`.
   `*jbrowse-plugin-protein3d*`** (copy `serveCandidateBundle` from
   `scripts/check-demos.mjs`). `setRequestInterception(true)` leaves the host on
   an empty session with a clean console.
-- **Give headless Chrome an ordinary user agent** (`launchBrowser` in
-  `test/setup.ts`): EBI's proteins API drops `HeadlessChrome`, which reads as a
-  CORS failure of the Antigen track.
+- **Probe AlphaFold DB with a browser user agent** (`curl -A Mozilla/5.0`): its
+  `/files/` 403s any agent containing `curl`, which reads as an outage.
 - Keep vitest's console unsilenced: the suite is quiet because every line it
   used to print is gone or expected by name, so a stray line is a finding.
 

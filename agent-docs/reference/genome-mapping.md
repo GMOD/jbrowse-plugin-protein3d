@@ -11,8 +11,9 @@ and the entries for an accession come from RCSB's GraphQL APIs (`data.rcsb.org`,
 with SIFTS on every residue of 23 entries, 2RH1 and the 7K00 ribosome included,
 and answered in 3 s where PDBe took 24 s and 500'd on 6OIJ; 3D-Beacons listed no
 structure for BRCA1 where both had 33, and PDBe's best_structures timed out on
-HBB. The remaining EBI reads are AlphaFold DB (models, AlphaMissense csv),
-UniProt, and the Antigen track, which has no other source.
+HBB. The remaining EBI reads are AlphaFold DB (models, AlphaMissense csv) and
+UniProt. The Antigen track, read from EBI's proteins API with no other source,
+was dropped in 5.3.0 after that API's 503s failed the 4.0.0 and 5.3.0 e2e.
 
 The ClinVar track reads NCBI's VCF through the linked transcript
 (`clinVarTrackSource.ts`): it needs the transcript, a genome on hg38 or hg19,

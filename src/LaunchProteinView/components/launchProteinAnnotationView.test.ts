@@ -122,7 +122,7 @@ test('every track config goes to the view, under ids the view prefixes', async (
     confidenceUrl: 'https://example.org/confidence.json',
     idPrefix: 'view1-P04637',
   })
-  expect(confs).toHaveLength(4)
+  expect(confs).toHaveLength(3)
   expect(s.launched).toEqual(
     confs.map(conf => ({ viewId: 'view1', trackId: conf.trackId, conf })),
   )
@@ -151,11 +151,11 @@ test('a second view of an entry reuses its assembly and opens its own tracks', a
   expect(s.addView).toHaveBeenCalledTimes(2)
   const idsOf = (viewId: string) =>
     s.launched.filter(l => l.viewId === viewId).map(l => l.trackId)
-  expect(idsOf('view1')).toHaveLength(3)
+  expect(idsOf('view1')).toHaveLength(2)
   expect(idsOf('view2')).toEqual(
     idsOf('view1').map(id => id.replace('view1-', 'view2-')),
   )
-  expect(new Set(s.launched.map(l => l.trackId)).size).toBe(6)
+  expect(new Set(s.launched.map(l => l.trackId)).size).toBe(4)
 })
 
 // a view that lost its confidence track used to hand that gap to every later
@@ -184,7 +184,7 @@ test('a later view gets the confidence track an earlier one had no url for', asy
 test('a track that fails to open is reported by name and the rest still open', async () => {
   stubGff()
   const s = stubSession(async trackId => {
-    if (trackId.endsWith('-Antigen')) {
+    if (trackId.endsWith('-UniProt-features')) {
       throw new Error('no such adapter')
     }
     return {}
@@ -196,11 +196,10 @@ test('a track that fails to open is reported by name and the rest still open', a
   })
   expect(s.notifyError).toHaveBeenCalledOnce()
   expect(s.notifyError.mock.calls[0]?.[0]).toBe(
-    'Could not open the Antigen track: Error: no such adapter',
+    'Could not open the UniProt features track: Error: no such adapter',
   )
   expect(s.views[0]?.events).toEqual([
     'view1-P04637-UniProt-features',
-    'view1-P04637-Antigen',
     'view1-P04637-AlphaMissense-scores',
     'nav P04637 P04637',
   ])

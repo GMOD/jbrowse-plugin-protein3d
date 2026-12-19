@@ -295,7 +295,11 @@ describe('Protein3d Plugin E2E', () => {
     expect(trackIds.filter(id => !id.startsWith(prefix))).toEqual([])
     const names = trackIds.map(id => id.slice(prefix.length))
     expect(names).toEqual(
-      expect.arrayContaining(['UniProt-features', 'Antigen', 'ClinVar']),
+      expect.arrayContaining([
+        'UniProt-features',
+        'AlphaMissense-scores',
+        'ClinVar',
+      ]),
     )
     expect(new Set(trackIds).size).toBe(trackIds.length)
 

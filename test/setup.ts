@@ -477,9 +477,9 @@ export async function cleanupJBrowse(): Promise<void> {
   }
 }
 
-// EBI's proteins API answers a `HeadlessChrome` user agent with no response at
-// all, which the page reports as a CORS failure of the antigen and variation
-// tracks (measured 2026-10-08: the same fetch returns 200 under this one). Set
+// EBI's proteins API, since dropped, answered `HeadlessChrome` with no response
+// at all (2026-10-08), which the page reported as a CORS failure; the suite
+// still presents as a browser, against the next host that screens agents. Set
 // at launch rather than on the page, so the RPC worker's fetches carry it too.
 const USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'

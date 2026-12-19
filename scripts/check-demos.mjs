@@ -438,9 +438,7 @@ const demos = parseDemos(fs.readFileSync(values.file, 'utf8'))
 if (demos.length === 0) {
   throw new Error(`no demo links in ${values.file}`)
 }
-// EBI's proteins API answers a `HeadlessChrome` user agent with no response,
-// which a 1D view's antigen and variation tracks read as a CORS failure; see
-// test/setup.ts
+// a browser's user agent, as the e2e presents; see test/setup.ts
 const USER_AGENT =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
 const browser = await puppeteer.launch({

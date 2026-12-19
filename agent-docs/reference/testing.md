@@ -92,9 +92,8 @@ display painted and no error on screen. A timeout names what was still loading.
   (`scripts/ensure-nightly.mjs`) refreshes `.test-jbrowse-nightly` once it is a
   week old. `rm -rf` and recreate to reproduce CI; `curl -sI` the zip url to
   date what CI got, since it has flipped mid-run.
-- EBI's proteins API refuses a `HeadlessChrome` user agent with no response at
-  all, which the page reports as a CORS failure. The same fetch returns 200
-  under an ordinary user agent.
+- AlphaFold DB's `/files/` answers any user agent containing `curl` with a 403,
+  and 200 to a browser's, so `curl -A Mozilla/5.0` before calling it down.
 
 ## What a unit test can instantiate
 

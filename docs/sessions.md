@@ -155,9 +155,8 @@ from, the transcript `feature`, and the `uniprotId`.
 Its tracks:
 
 - The view opens with every track it has: UniProt features with a section per
-  feature type, antigen, AlphaMissense scores, AlphaFold confidence when the
-  entry has a model, and ClinVar when the view is linked to a transcript on hg38
-  or hg19.
+  feature type, AlphaMissense scores, AlphaFold confidence when the entry has a
+  model, and ClinVar when the view is linked to a transcript on hg38 or hg19.
 - Each track's whole configuration is stored on the track inside the view's
   snapshot, under a trackId prefixed with the view's id, so a saved or shared
   session restores the tracks with the view and closing the view removes them.
