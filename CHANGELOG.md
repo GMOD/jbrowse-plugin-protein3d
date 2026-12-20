@@ -1,3 +1,14 @@
+## [5.4.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.3.0...v5.4.0) (2026-12-20)
+
+### Bug Fixes
+
+- The launch dialog's tabs size to its paper as well as the window, through a flex column from the paper down to the open tab, so Launch and the footer stay in view in a paper shorter than the window less 180px, as the docs video harness's padded dialog container leaves it; the structure list gives up height before the UniProt chooser does, the window bound stays as the fallback for a host whose dialog wrapper the column misses, the Foldseek and file tabs keep their actions in view the same way, and a failed Foldseek search's error box keeps its height ([7ea43f8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7ea43f884e88aa221a67f046f3e79f8cf23fab06))
+- A Foldseek search on the default databases returns hits again, through p2s_mapper 3.4.0, which names AlphaFold DB's Swiss-Prot and Proteome databases afdb_swissprot and afdb_proteome as search.foldseek.com now does, where it refused afdb-swissprot with HTTP 400 "selected databases are not valid" and every default search failed ([f2173c5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f2173c552c83d6ddc14c396740bdc4313d957cb9))
+
+### Tests
+
+- The e2e dialog leg pads the dialog container as the docs video harness does and checks Launch is what a click on its centre lands on, since puppeteer's click() scrolls the paper first and passed with Launch below its fold ([c1a679f](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/c1a679fb95f0849fce1ef33f3e71d5a13d7aa980))
+
 ## [5.3.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.2.0...v5.3.0) (2026-12-19)
 
 ### Bug Fixes
