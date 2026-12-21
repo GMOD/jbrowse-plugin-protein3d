@@ -1,3 +1,13 @@
+## [5.5.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.4.0...v5.5.0) (2026-12-21)
+
+### Documentation
+
+- Regenerate the ProteinStructure model reference for residueLabel and residueInserted ([afb1787](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/afb17874f53d5da314917bd0614ed394bd7c8b10))
+
+### Features
+
+- Show and go to residues by insertion code, 100A apart from 100, through p2s_mapper 3.6.0 ([4b9556d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4b9556d8e95528e89908946cb8e3ca730d59ce83))
+
 ## [5.4.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.3.0...v5.4.0) (2026-12-20)
 
 ### Bug Fixes
