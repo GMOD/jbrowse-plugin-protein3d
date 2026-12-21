@@ -1194,6 +1194,24 @@ entity, so they map instead.
 partnerPosition: (info: MolstarLocationInfo) => PartnerResidue | undefined
 ```
 
+#### method: residueInserted
+
+Whether the residue at a 0-based position carries an insertion code, as 100A
+does, which the ruler leaves unlabelled.
+
+```ts
+residueInserted: (pos: number) => boolean
+```
+
+#### method: residueLabel
+
+The residue's number with its insertion code, "100A" where an antibody's Kabat
+numbering calls three residues 100; plain "248" for most.
+
+```ts
+residueLabel: (pos: number) => string
+```
+
 #### method: residueNumber
 
 What the mapped entity's residue at a 0-based position is called: its author
