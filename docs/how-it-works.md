@@ -433,11 +433,12 @@ alone. The view menu's **Go to residue...** does the same for a reader: it takes
 whose alignment is open, and says so when the structure has no such residue or a
 different letter there. A chain prefix only names the protein: the residue is
 lit on every copy of the mapped chain, so `B:248` in 1TUP lights 248 on A, B and
-C. Insertion codes (`82A`) are refused, and a residue the file numbers but has
-no atoms for lights nothing in 3D. A click is still the user's: a click in the
-alignment or on a feature bar selects without moving the camera, and a click in
-Mol\* gets Mol\*'s own focus. Once the user has set or cleared a selection, a
-seed that resolves later is dropped.
+C. It takes an insertion code too: in an antibody's Kabat numbering `100A` is
+one residue, `100` the one before it, and `100-101` takes 100A and 100B between
+them. A residue the file numbers but has no atoms for lights nothing in 3D. A
+click is still the user's: a click in the alignment or on a feature bar selects
+without moving the camera, and a click in Mol\* gets Mol\*'s own focus. Once the
+user has set or cleared a selection, a seed that resolves later is dropped.
 
 ### Placing UniProt features on a fragment
 
