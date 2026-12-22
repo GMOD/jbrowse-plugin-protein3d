@@ -1,3 +1,25 @@
+## [5.6.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.5.0...v5.6.0) (2026-12-22)
+
+### Bug Fixes
+
+- A structure's chains or filter leaves each ligand, ion and sugar drawn once and in its own style, and keeps the sticks of modified residues and of residues bonded to a ligand, where every one of Mol*'s hetero components was widened to all of them: 4HHB drew its haem twice and lost the histidines that hold it, 1ATP lost its phosphorylated residues ([ce65b22](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ce65b22c731a7914c132b4242f39ec228380a91e))
+- A structure that is slow to download delays itself alone, where the request ran in the plugin's lane and a stalled server froze every recolor, highlight, hide and removal of the structures already open, and several structures downloaded one after another ([155d374](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/155d3745e5f03e58706b2a5f467fdee42cc4bfc2))
+- A launch's initialTranscriptResidues are lit once a failed load is retried, where the failure resolved them to nothing and spent the seed ([a0ef2df](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/a0ef2dfb063ea2628a191f65fa947141ebb03ee8))
+- Undoing a change to a protein view leaves one copy of each structure, where an undo rebuilds the structures and the ones it replaced stayed drawn, ignoring every later color; the loader takes out of Mol* whatever leaves the view, by hand or by undo. An assembly picked while the file loads opens, where the view said Loading for ever ([115c749](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/115c749c93dedd1bb0f3cbd601c2e67cd412e5af))
+- A second 3D view of the same genome view joins the first's cell beside it, as a second 1D view does, where every launch split the genome view's cell again ([f7d704e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f7d704eaab143c29f9af94f87d9ba3558076b12b))
+- A session highlight of any size costs what the transcript under it does, where one of a whole chromosome was walked base by base and froze the page for seconds; and a hidden structure's highlight labels hide with it ([f08595c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f08595ccaf800129c86f75ecf2b53b4bff6aa005))
+- A disulfide bond or cross-link in the feature tracks lights and selects its two residues, where it took every residue between them, 122 for one bond of a chain ([f850cb3](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/f850cb351ecad89730845414c3a2f50160c1765b))
+- A gene coding for several proteins lists each as a transcript of its own, and one the ribosome slips in keeps its frame past the slip: hovering SARS-CoV-2's ORF1ab over its protease lit nothing, HIV's gag-pol mapped wrong from the slip on, and nine genes of E. coli K-12 ran their proteins together. A CDS with no gene above it, as Prokka writes, launches a protein view ([04640ba](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/04640bacf1d64532463b9e4f9ac197ab0778b3bd))
+
+### Documentation
+
+- A worktree takes its own pnpm install, since a pnpm script run through a symlinked node_modules repoints the main checkout's packages into the worktree ([29fdc5c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/29fdc5cc40559e081ae19b46a9a0222c7c3ef24f))
+- File what the audit found and did not fix ([b3730c4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b3730c43c7929d108965fb6ce7f1d2c92f412ba0))
+
+### Features
+
+- TranscriptId takes a protein's accession, the only name a bacterial or viral gene has for what it codes for; demos of the SARS-CoV-2 polymerase and HIV-1 reverse transcriptase, both past a ribosomal slip ([672e1e5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/672e1e58da49dcf9467e92f525fe0404ee2f3a5f))
+
 ## [5.5.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.4.0...v5.5.0) (2026-12-21)
 
 ### Documentation
