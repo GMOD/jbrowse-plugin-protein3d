@@ -68,3 +68,7 @@ runbooks: `agent-docs/reference/`.
   (`agent-docs/reference/local-build.md`).
 - Commit a `pnpm-workspace.yaml` that an install changed: pnpm appends a
   `minimumReleaseAgeExclude` pin for a too-new direct dependency.
+- **Give a worktree its own `pnpm install`, never a symlink to this checkout's
+  `node_modules`.** Any `pnpm` script there installs first and repoints this
+  checkout's packages into the worktree, so removing it breaks them all with no
+  error until something resolves one.
