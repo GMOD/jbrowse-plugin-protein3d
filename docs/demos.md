@@ -99,6 +99,18 @@ to its operator.
 
 <!-- expect {"minIdentity":0.99,"minAligned":90} -->
 
+A polyprotein the ribosome slips a frame in maps in the right frame on both
+sides of the slip. ORF1ab's polymerase lies past it, and so does gag-pol's
+reverse transcriptase.
+
+[SARS-CoV-2 polymerase on 7BV2](https://jbrowse.org/code/jb2/main/?config=%2Fhubs%2Fgenark%2FGCF%2F009%2F858%2F895%2FGCF_009858895.2%2Fconfig.json&session=spec-%7B%22views%22%3A%5B%7B%22type%22%3A%22ProteinView%22%2C%22gene%22%3A%22ORF1ab%22%2C%22pdbId%22%3A%227BV2%22%7D%5D%7D)
+
+<!-- expect {"chain":"A","minIdentity":0.99,"minAligned":930} -->
+
+[HIV-1 reverse transcriptase on 1RTD](https://jbrowse.org/code/jb2/main/?config=%2Fhubs%2Fgenark%2FGCF%2F000%2F864%2F765%2FGCF_000864765.1%2Fconfig.json&session=spec-%7B%22views%22%3A%5B%7B%22type%22%3A%22ProteinView%22%2C%22gene%22%3A%22gag-pol%22%2C%22pdbId%22%3A%221RTD%22%7D%5D%7D)
+
+<!-- expect {"minIdentity":0.95,"minAligned":420} -->
+
 ## One residue in three views, on a crystal numbered the old way
 
 BRAF V600E, the case study of the paper this plugin accompanies. The link opens
