@@ -2139,7 +2139,9 @@ const Structure = types
       if (residues && !entityChosen) {
         return undefined
       }
-      if (transcriptResidues && self.loading) {
+      // a failed structure is not loading, and a Retry or a chain pick may
+      // still give it the alignment
+      if (transcriptResidues && (self.loading || self.error !== undefined)) {
         return undefined
       }
       return positionRangeRuns([
