@@ -36,6 +36,7 @@ export { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
 export { StateObjectRef, StateSelection } from 'molstar/lib/mol-state'
 export { MolScriptBuilder } from 'molstar/lib/mol-script/language/builder'
 export { Script } from 'molstar/lib/mol-script/script'
+export { Asset } from 'molstar/lib/mol-util/assets'
 export { Color } from 'molstar/lib/mol-util/color'
 export { registerColorThemes } from './colorThemes'
 export {

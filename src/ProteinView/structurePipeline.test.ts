@@ -129,6 +129,44 @@ test('a failed download leaves a data transaction beside it standing', async () 
   })
 })
 
+// The download ran in the plugin's lane, so one stalled server froze every
+// recolor, highlight and removal of the structures already open
+test('a stalled download holds up neither another load nor the plugin', async () => {
+  let release = () => {}
+  const stalled = new Promise<void>(resolve => {
+    release = resolve
+  })
+  const server = createServer((req, res) => {
+    void (async () => {
+      if (req.url === '/slow.cif') {
+        await stalled
+      }
+      res.writeHead(200, { 'access-control-allow-origin': '*' })
+      res.end(caOnlyMmcif([chain]))
+    })()
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  const port = typeof address === 'object' ? address?.port : undefined
+  try {
+    await withTemporaryMolstarPlugin(async plugin => {
+      const load = (file: string) =>
+        loadStructure({ plugin, url: `http://127.0.0.1:${port}/${file}` })
+      const slow = load('slow.cif')
+      const { structures } = await load('fast.cif')
+      expect(structures).toHaveLength(1)
+      await plugin.builders.data.rawData({ data: 'an edit beside it' })
+      release()
+      expect((await slow).structures).toHaveLength(1)
+      // the state tree holds what is drawn; the fetches let go of theirs
+      expect(plugin.managers.asset.assets).toHaveLength(2)
+    })
+  } finally {
+    release()
+    server.close()
+  }
+})
+
 // A plugin disposed mid-load fails the clean-up too, which used to replace
 // the parse's own error.
 test('a clean-up that fails after a bad parse still reports the parse', async () => {

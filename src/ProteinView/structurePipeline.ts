@@ -10,6 +10,7 @@ import { removeWithGhosts } from './removeStructure'
 import { drawnTests, tablePredicates } from './residueFilter'
 import { serialPerPlugin } from './serialPerPlugin'
 import { structureRootCell } from './structureCells'
+import { errorMessage } from './util'
 
 import type { StructureFilter } from './residueFilter'
 import type { ResidueTable } from './residueSelection'
@@ -20,7 +21,6 @@ import type { PluginStateObject } from 'molstar/lib/mol-plugin-state/objects'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 import type { Expression } from 'molstar/lib/mol-script/language/expression'
 import type {
-  StateBuilder,
   StateObjectCell,
   StateObjectSelector,
 } from 'molstar/lib/mol-state'
@@ -41,46 +41,56 @@ function parseTrajectory(
   return plugin.builders.structure.parseTrajectory(raw, format)
 }
 
-// Typed as always resolving to a selector, but a commit that reverts resolves
-// with nothing
-function commitDownload(
-  built: StateBuilder.To<
-    PluginStateObject.Data.String | PluginStateObject.Data.Binary
-  >,
-): Promise<RawStructure | undefined> {
-  return built.commit({ revertOnError: true })
+/**
+ * The file at a url, held by the plugin's asset manager, which Mol*'s own
+ * download then reads in place of asking again. Fetched here rather than by
+ * the state transform: Mol* runs one state update at a time, so a stalled
+ * server held up every other edit of the plugin, and a failed update left in
+ * the tree rolls back any data transaction open beside it.
+ */
+async function fetchFile(plugin: PluginContext, url: string) {
+  const { Asset } = await loadMolstar()
+  const { asset: manager } = plugin.managers
+  try {
+    return await manager
+      .resolve(
+        Asset.getUrlAsset(manager, url),
+        isBinaryStructureUrl(url) ? 'binary' : 'string',
+      )
+      .run()
+  } catch (e) {
+    throw new Error(`Could not download ${url}: ${errorMessage(e)}`, {
+      cause: e,
+    })
+  }
 }
 
-/** Mol*'s download reverts a failed request, as it must: a failed update left
- * in the tree flags any data transaction open beside it, which then rolls
- * back. The revert takes the cell's error with it, so the parse after it said
- * only "Invalid data cell"; the error is read off the cell as it fails. */
-async function download(plugin: PluginContext, url: string) {
-  const molstar = await loadMolstar()
-  const state = plugin.state.data
-  const built = state
-    .build()
-    .toRoot()
-    .apply(
-      molstar.StateTransforms.Data.Download,
-      { url, isBinary: isBinaryStructureUrl(url) },
-      { state: { isGhost: true } },
-    )
-  const failures: string[] = []
-  const watch = state.events.cell.stateUpdated.subscribe(({ ref, cell }) => {
-    if (ref === built.ref && cell.status === 'error') {
-      failures.push(cell.errorText?.replace(/^Error: /, '') ?? 'no data')
+// Typed as always resolving to a selector, but a commit that reverts resolves
+// with nothing
+function readFetched(
+  plugin: PluginContext,
+  url: string,
+): Promise<RawStructure | undefined> {
+  return plugin.builders.data.download(
+    { url, isBinary: isBinaryStructureUrl(url) },
+    { state: { isGhost: true } },
+  )
+}
+
+async function download(
+  plugin: PluginContext,
+  url: string,
+): Promise<RawStructure> {
+  const file = await fetchFile(plugin, url)
+  try {
+    const raw = await readFetched(plugin, url)
+    if (!raw?.isOk) {
+      throw new Error(`Could not read ${url}`)
     }
-  })
-  const raw = await commitDownload(built).finally(() => {
-    watch.unsubscribe()
-  })
-  if (!raw?.isOk) {
-    throw new Error(
-      `Could not download ${url}: ${failures.at(-1) ?? 'no data'}`,
-    )
+    return raw
+  } finally {
+    file.dispose()
   }
-  return raw
 }
 
 /** Download or ingest a structure and parse it into a trajectory, with the
@@ -473,7 +483,7 @@ async function collectPreset(
  * that fails after parsing takes its trajectory back out, or Mol* would draw a
  * structure no model of the view owns and none can remove.
  */
-export function loadStructure({
+export async function loadStructure({
   plugin,
   data,
   url,
@@ -485,20 +495,36 @@ export function loadStructure({
   url?: string
   assembly?: string
 } & DrawnResidues) {
-  return serialPerPlugin(plugin, async () => {
-    const trajectory = await parseStructureTrajectory({ plugin, data, url })
-    const source = url ?? 'the structure data'
-    try {
-      return await applyStructurePreset(plugin, trajectory, source, assembly, {
-        filter,
-      })
-    } catch (e) {
-      // a plugin disposed mid-load fails the removal too, and the load's
-      // own error is the one to report
-      await removeWithGhosts(plugin, await loadMolstar(), trajectory.ref).catch(
-        () => {},
-      )
-      throw e
-    }
-  })
+  // before the plugin's lane is taken, so a slow server delays this structure
+  // alone and several download at once
+  const file =
+    data === undefined && url !== undefined
+      ? await fetchFile(plugin, url)
+      : undefined
+  try {
+    return await serialPerPlugin(plugin, async () => {
+      const trajectory = await parseStructureTrajectory({ plugin, data, url })
+      const source = url ?? 'the structure data'
+      try {
+        return await applyStructurePreset(
+          plugin,
+          trajectory,
+          source,
+          assembly,
+          { filter },
+        )
+      } catch (e) {
+        // a plugin disposed mid-load fails the removal too, and the load's
+        // own error is the one to report
+        await removeWithGhosts(
+          plugin,
+          await loadMolstar(),
+          trajectory.ref,
+        ).catch(() => {})
+        throw e
+      }
+    })
+  } finally {
+    file?.dispose()
+  }
 }
