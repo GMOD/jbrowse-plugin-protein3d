@@ -359,7 +359,7 @@ test('a selection made in one alignment panel puts the other structures down', (
   const [first, second] = view.structures
   second!.setClickedStructureRanges([{ start: 1, end: 2 }])
 
-  first!.selectResidues(3, 7)
+  first!.selectResidues([{ start: 3, end: 7 }])
   expect(first!.clickedStructureRanges).toEqual([{ start: 3, end: 7 }])
   expect(second!.clickedStructureRanges).toEqual([])
 })

@@ -199,15 +199,13 @@ structure keeps its reason until a pick lands.
 aligning: false
 ```
 
-#### volatile: alignmentHoverRange
+#### volatile: alignmentHoverRanges
 
-Range of alignment positions to highlight (e.g., when hovering a protein
-feature)
+The alignment columns a hovered feature bar covers, inclusive runs: one for
+most, and a bond's two ends
 
 ```ts
-alignmentHoverRange: undefined as
-  | { start: number; end: number }
-  | undefined
+alignmentHoverRanges: [] as readonly ColumnRange[]
 ```
 
 #### volatile: alignmentSkipped
@@ -737,15 +735,15 @@ in the genome a residue sits without a click.
 hoverGenomeLocus: string | undefined
 ```
 
-#### getter: hoverHighlightRange
+#### getter: hoverHighlightRanges
 
-The current hover as a 0-based half-open structure range. A feature-range hover
-(hoverStructureRange) takes priority over a single-residue hover
+The current hover as 0-based half-open structure ranges: the columns of a
+feature bar (alignmentHoverRanges), else the single residue under the pointer
 (structureSeqHoverPos). Drives both the molstar 3D highlight and the genome
 highlight.
 
 ```ts
-hoverHighlightRange: { start: number; end: number; } | undefined
+hoverHighlightRanges: ResidueRange[]
 ```
 
 #### getter: hoverLabelSeqIds
@@ -764,16 +762,6 @@ protein it belongs to; see partnerReadout
 
 ```ts
 hoverString: string
-```
-
-#### getter: hoverStructureRange
-
-Structure-residue range from a feature-bar hover, derived by mapping
-alignmentHoverRange through the coordinate mapper. End is exclusive, matching
-clickedStructureRanges.
-
-```ts
-hoverStructureRange: { start: StructurePos; end: number; } | undefined
 ```
 
 #### getter: hydrophobicityCells
@@ -1411,7 +1399,7 @@ A click in the alignment panel: one selection for the whole view, as a click in
 Mol* is, so every other structure's selection goes down.
 
 ```ts
-selectResidues: (structureSeqPos: number, structureSeqEndPos?: number | undefined) => void
+selectResidues: (ranges: readonly ResidueRange[]) => void
 ```
 
 #### action: setAlignment
@@ -1420,10 +1408,10 @@ selectResidues: (structureSeqPos: number, structureSeqEndPos?: number | undefine
 setAlignment: (r?: PairwiseAlignment | undefined, imported?: any) => void
 ```
 
-#### action: setAlignmentHoverRange
+#### action: setAlignmentHoverRanges
 
 ```ts
-setAlignmentHoverRange: (range?: { start: number; end: number; } | undefined) => void
+setAlignmentHoverRanges: (ranges: readonly ColumnRange[]) => void
 ```
 
 #### action: setAssembly

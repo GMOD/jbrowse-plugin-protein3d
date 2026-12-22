@@ -656,10 +656,10 @@ openAlignmentOf: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…}
 
 #### action: removeStructure
 
-Takes a structure out of the view and out of Mol*. The superposed keys reset so
-the remaining structures are re-aligned against a pivot that still exists, and
-every derived highlight follows the structures array, so nothing is left
-pointing at a removed model.
+Takes a structure out of the view, and the loader takes what it drew out of
+Mol*. The superposed keys reset so the remaining structures are re-aligned
+against a pivot that still exists, and every derived highlight follows the
+structures array, so nothing is left pointing at a removed model.
 
 ```ts
 removeStructure: (structure: ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) => void
