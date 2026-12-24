@@ -245,6 +245,31 @@ describe('the proteins of a viral or bacterial gene', () => {
     }
   })
 
+  // an ID with several rows is a protein's, so an exon two share is not one row
+  // listed twice, nor a shared base a slip
+  it('keeps isoforms apart that share whole exons, or a base', () => {
+    const ids = (rows: SimpleFeatureSerialized[]) =>
+      codingTranscripts(new SimpleFeature(row('gene', 0, 60, {}, rows))).map(
+        t => t.get('id'),
+      )
+    expect(
+      ids([
+        row('CDS', 0, 9, { id: 'a' }),
+        row('CDS', 20, 29, { id: 'a' }),
+        row('CDS', 40, 49, { id: 'a' }),
+        row('CDS', 0, 9, { id: 'b' }),
+        row('CDS', 40, 49, { id: 'b' }),
+      ]),
+    ).toEqual(['a', 'b'])
+    expect(
+      ids([
+        row('CDS', 0, 9, { id: 'a' }),
+        row('CDS', 20, 30, { id: 'a' }),
+        row('CDS', 29, 59, { id: 'b' }),
+      ]),
+    ).toEqual(['a', 'b'])
+  })
+
   // the GFF3 specification's own example, EDEN.3
   it('lists both proteins of an mRNA translated from two starts', () => {
     const mrna = new SimpleFeature(
