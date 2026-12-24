@@ -30,24 +30,34 @@ function transcriptOfRows(rows: readonly Feature[]) {
     : []
 }
 
-function overlap(a: Feature, b: Feature) {
-  return a.get('start') < b.get('end') && b.get('start') < a.get('end')
+/** bases a ribosome slips back over, which one protein's rows then share */
+const SLIP = 2
+
+/** Whether two rows cannot be one protein's: they share bases, and are neither
+ * a ribosomal slip apart nor one row listed twice */
+function clash(a: Feature, b: Feature) {
+  const start = Math.max(a.get('start'), b.get('start'))
+  const end = Math.min(a.get('end'), b.get('end'))
+  const same =
+    a.get('start') === b.get('start') && a.get('end') === b.get('end')
+  return end - start > SLIP && !same
 }
 
 /**
  * CDS rows by the protein they code for. A `protein_id` says which; without
- * one an ID does, but only where rows of two IDs overlap, as no protein's own
- * exons do: some files give every exon's row an ID of its own.
+ * one an ID does, but only where rows of two IDs clash: some files give every
+ * exon's row an ID of its own.
  */
 function rowsByProtein(rows: readonly Feature[]) {
   const by = (attribute: string) =>
-    Map.groupBy<unknown, Feature>(rows, r => r.get(attribute))
+    // an attribute with two values is an array of its own on each row
+    Map.groupBy(rows, r => String(r.get(attribute)))
   if (rows.every(r => r.get('protein_id') !== undefined)) {
     return [...by('protein_id').values()]
   }
   const groups = [...by('id').values()]
   const apart = groups.every((a, i) =>
-    groups.slice(i + 1).every(b => !a.some(x => b.some(y => overlap(x, y)))),
+    groups.slice(i + 1).every(b => !a.some(x => b.some(y => clash(x, y)))),
   )
   return apart ? [[...rows]] : groups
 }
