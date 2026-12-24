@@ -1297,7 +1297,7 @@
       "maxItems": 3
     },
     "ValuesMapLookup": {
-      "description": "Keyed by 1-based transcript position: one column compact, named by `as`,\nseveral as rows named by `fields`. `default` is what every residue of the\nmapped entity takes for a column the session gives it no value for.",
+      "description": "One column of values, named by `as`, keyed by 1-based transcript position\nor, with `from.key` `site`, by site, on the view's first structure.\n`default` is what every residue of the mapped entity, or by site every\nresidue of a polymer, takes where the session gives it no value.",
       "type": "object",
       "properties": {
         "type": {
@@ -1311,6 +1311,9 @@
               "additionalProperties": {
                 "$ref": "#/$defs/ResidueValue"
               }
+            },
+            "key": {
+              "enum": ["position", "site"]
             }
           },
           "required": ["values"],
@@ -1327,6 +1330,7 @@
       "additionalProperties": false
     },
     "ValuesRowsLookup": {
+      "description": "Several columns of values, named by `fields`, one row a residue: each row\nnames its `position` or, with `from.key` `site`, its `site` and, off the\nview's first structure, the index of its `structure`, as a mark does.",
       "type": "object",
       "properties": {
         "type": {
@@ -1345,7 +1349,7 @@
               }
             },
             "key": {
-              "const": "position"
+              "enum": ["position", "site"]
             }
           },
           "required": ["values"],

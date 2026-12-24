@@ -71,7 +71,9 @@ names:
   needed. `domain` lists the names in key order and `range` gives each its
   color.
 - Other chains and ligands are not part of the field. They keep a fixed grey
-  that `range` does not change, and the key has no row for them.
+  that `range` does not change, and the key has no row for them. To color a
+  partner, DNA or one copy of the protein apart from the next, key the values
+  [by site](#values-by-site).
 
 ### The short form: color `residueCitation`
 
@@ -375,12 +377,14 @@ takes.
 }
 ```
 
-- Positions are 1-based and count on the transcript's protein.
+- Positions are 1-based and count on the transcript's protein, so every copy of
+  that protein in the structure takes the same value. `from.key` `"site"` keys
+  the values [by site](#values-by-site) instead.
 - An object keyed by position gives one column, named by `as` and `value` when
   `as` is left out, as a host `formula` step names its output. It takes no
   `fields`. Rows give several: each row names its `position` and the columns it
-  has values for, and `fields` lists the columns. `from.key` may be written as
-  `"position"`, which is also its default and the only value it takes.
+  has values for, and `fields` lists the columns. `from.key` is `"position"`
+  unless written.
 - A value is a number or a name. A column with any name, or a `default` that is
   a name, paints through an ordinal scale, and a column of numbers through a
   linear one.
@@ -391,6 +395,68 @@ takes.
   The other chains and the ligands stay outside the field either way.
 - `position` is the key's name and is not a column name; a column named
   `position` is refused.
+
+#### Values by site
+
+With `from.key` `"site"`, each value belongs to one residue of one chain, named
+as a mark's `site` names it: the author chain and residue number, and an
+insertion code where there is one (`A:248`, `H:52A`). It needs no alignment, so
+it reaches DNA, a partner protein, a ligand, and each copy of a protein apart.
+
+```jsonc
+{
+  "type": "ProteinView",
+  "pdbId": "1TUP",
+  "transform": [
+    {
+      "type": "lookup",
+      "from": {
+        "key": "site",
+        "values": {
+          "A:248": "Contact, copy A",
+          "B:248": "Contact, copy B",
+          "E:11": "Bound base",
+        },
+      },
+      "as": "part",
+      "default": "Rest",
+    },
+  ],
+  "encoding": { "color": { "field": "part" } },
+}
+```
+
+- An object of values is on the view's first structure. Rows can be on any: each
+  names its `site` and, off the first structure, its `structure`, a 0-based
+  index, as a mark does. Removing a structure takes its values with it.
+
+  ```jsonc
+  {
+    "type": "lookup",
+    "from": {
+      "key": "site",
+      "values": [
+        { "site": "A:248", "part": "crystal" },
+        { "site": "A:248", "part": "model", "structure": 1 },
+      ],
+    },
+    "fields": ["part"],
+  }
+  ```
+
+- The field covers every residue of a polymer, on every structure of the view,
+  and any ligand or water the values name. `default` goes to each of those
+  polymer residues the session gives no value; without it they have none and
+  take `scale.invalid`. A ligand the values do not name stays outside the field.
+  Where a ligand has the chain and number of a polymer's residue, a value goes
+  to both and `default` to the polymer's.
+- On a structure the values name no residue of, a `valid: false` filter passes
+  every polymer residue, a test of a value passes none, and a mark reading the
+  column says nothing. Values that all miss their structure fail a filter
+  closed, as a track's do.
+- A key names one whole residue. An atom (`A:248@NH2`), a chain (`G:*`) and a
+  component (`HEM`) are refused.
+- `site` is the key's name and is not a column name.
 
 ### The scale
 

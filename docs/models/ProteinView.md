@@ -550,6 +550,14 @@ structure
 filterMarksOn: (structure: unknown) => readonly FilterMark[]
 ```
 
+#### method: indexOfStructure
+
+The index a mark, a distance or a row of values names `structure` by
+
+```ts
+indexOfStructure: (structure: unknown) => number
+```
+
 #### method: launchSpec
 
 The session spec that re-opens this view, `{ views: [entry] }`, and `lost`, a

@@ -923,11 +923,10 @@ pdbId: string | undefined
 
 #### getter: placedValues
 
-What the view's placed-value field colors this structure's mapped entity by, by
-label_seq_id
+What the view's placed-value field colors this structure's residues by
 
 ```ts
-placedValues: PlacedValues<string | number> | undefined
+placedValues: ColumnValues<string | number> | undefined
 ```
 
 #### getter: plddtMissing
@@ -983,6 +982,15 @@ transcript, and the transcript's genome mapping
 
 ```ts
 residueMapping: ResidueMapping
+```
+
+#### getter: residueSites
+
+The residues of every model the load produced, which values keyed by site are
+placed on; undefined until it lands
+
+```ts
+residueSites: ResidueSites | undefined
 ```
 
 #### getter: residueTable
@@ -1116,10 +1124,11 @@ variantEffectStatuses: Record<string, VariantEffectStatus>
 
 #### method: fieldPlacement
 
-Where a field placed on the mapped entity through the alignment stands, whatever
-reads it: an exon, a transcript position or a lookup column, each waiting for
-its values and then holding them or saying why it has none. Undefined for any
-other field.
+Where a field placed on the residues stands, whatever reads it: an exon, a
+transcript position or a lookup column, each waiting for its values and then
+holding them or saying why it has none. All are placed on the mapped entity
+through the alignment but the values a session keys by site, which name residues
+of any chain. Undefined for any other field.
 
 ```ts
 fieldPlacement: (name: string) => ColumnStatus | undefined
@@ -1180,6 +1189,16 @@ entity, so they map instead.
 
 ```ts
 partnerPosition: (info: MolstarLocationInfo) => PartnerResidue | undefined
+```
+
+#### method: predicateStatus
+
+tableFieldStatus of the field a filter's predicate tests. `valid: false` passes
+the residues of a column that says each has no value (saysNoValue), so there it
+is no failure.
+
+```ts
+predicateStatus: ({ field, valid, }: Pick<FieldPredicate<string>, "field" | "valid">) => [string, ColumnStatus]
 ```
 
 #### method: residueInserted
@@ -1249,7 +1268,7 @@ tableFieldStatus: (name: string) => ColumnStatus
 The residue table over fields whose statuses are known
 
 ```ts
-tableOf: (statuses: readonly (readonly [string, ColumnStatus])[]) => { entityId: string; confidence: boolean; structureId: string; placed: { [k: string]: PlacedValues<…> | undefined; }; }
+tableOf: (statuses: readonly (readonly [string, ColumnStatus])[]) => { entityId: string; confidence: boolean; structureId: string; placed: { [k: string]: ColumnValues<…> | undefined; }; }
 ```
 
 #### method: withResidueExon

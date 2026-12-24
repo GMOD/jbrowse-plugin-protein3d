@@ -653,6 +653,8 @@ The 3D theme reads those values from a registry the view owns, keyed by Mol\*
 model (`placedValueRegistry.ts`), because a Mol\* theme receives its data as
 serializable params and per-residue arrays for every structure and every NMR
 model do not belong there. A structure's `filter`, a selection over concrete
-`label_seq_id`s, takes the same values without the registry. The `lookup` step
-is the plugin's own; the host has none, and a later host `lookup` step on the
-mark display would let a JBrowse display read the same step.
+`label_seq_id`s, takes the same values without the registry. Values a session
+keys by site (`from.key` `"site"`) skip the alignment and are read by author
+chain and number, on any chain. The `lookup` step is the plugin's own; the host
+has none, and a later host `lookup` step on the mark display would let a JBrowse
+display read the same step.

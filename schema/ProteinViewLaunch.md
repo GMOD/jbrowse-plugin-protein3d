@@ -488,16 +488,21 @@ its value.
 
 ### ValuesMapLookup
 
-Keyed by 1-based transcript position: one column compact, named by `as`, several
-as rows named by `fields`. `default` is what every residue of the mapped entity
-takes for a column the session gives it no value for.
+One column of values, named by `as`, keyed by 1-based transcript position or,
+with `from.key` `site`, by site, on the view's first structure. `default` is
+what every residue of the mapped entity, or by site every residue of a polymer,
+takes where the session gives it no value.
 
 - `type` (required): `"lookup"`
-- `from` (required): `{values}`
+- `from` (required): `{values, key}`
 - `as`: `string`
 - `default`: `ResidueValue`
 
 ### ValuesRowsLookup
+
+Several columns of values, named by `fields`, one row a residue: each row names
+its `position` or, with `from.key` `site`, its `site` and, off the view's first
+structure, the index of its `structure`, as a mark does.
 
 - `type` (required): `"lookup"`
 - `from` (required): `{values, key}`

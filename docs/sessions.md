@@ -512,11 +512,12 @@ view.applyFigure({
     structure draws what the rest admit until then. A residue the field says
     nothing about passes no predicate: a ligand under `hydrophobicity`, or
     another chain under `exon`, `position` or a column, which place values on
-    the mapped chain alone. A field that cannot be read fails closed: the
-    structure draws nothing, since showing what the filter asks to hide is the
-    worse error, and the structure's row in the view header names the field and
-    the reason, such as a column whose track fails or places nothing, or `plddt`
-    on an experimental structure (see
+    the mapped chain alone, unless the column's values are
+    [keyed by site](per-residue-values.md#values-by-site), on any chain. A field
+    that cannot be read fails closed: the structure draws nothing, since showing
+    what the filter asks to hide is the worse error, and the structure's row in
+    the view header names the field and the reason, such as a column whose track
+    fails or places nothing, or `plddt` on an experimental structure (see
     [per-residue values](per-residue-values.md#filter-a-structure-by-the-residue-table)).
 
   - Operators, the host's field predicate: `equal`, `lt`, `lte`, `gt`, `gte`,
