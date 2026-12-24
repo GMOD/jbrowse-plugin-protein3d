@@ -315,7 +315,9 @@ function tableKey(
           paint.keyed,
           value => paint.colors[value],
           groupLabel ??
-            (values => values.map(v => paint.names[v] ?? v).join(', ')),
+            // two chains one name labels, a duplex's strands, are one entry
+            (values =>
+              [...new Set(values.map(v => paint.names[v] ?? v))].join(', ')),
         )
   return {
     kind: 'table',
