@@ -1,3 +1,15 @@
+## [5.7.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.6.0...v5.7.0) (2026-12-24)
+
+### Bug Fixes
+
+- A color's key names chains of one name and one color once, where a duplex's strands read "DNA, DNA" ([6e15aac](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6e15aac8667ba071e474c56617110ac560b9a1e8))
+- A transcript whose CDS rows each have an ID of their own stays one protein where two of them share the bases of a ribosomal slip or one is listed twice, where each row was offered as a protein; and a protein_id of two values counts as one ([63ead57](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/63ead5741b915810248353df1e735b9c76ddbd1f))
+- Isoforms that share whole exons stay apart where the file gives an ID to each, and only rows that each have an ID of their own are read as one protein's slip or a row listed twice ([7d6da7b](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/7d6da7bd79dfa2b03d89b30acc9a6e4e6fe253ba))
+
+### Features
+
+- A lookup of a session's values takes them by site, A:248, so each copy of a protein, DNA, a partner or a ligand has values of its own, for the color, a filter and marks ([173b91e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/173b91ea88d21ab43532d6d46cfe411cfe443feb))
+
 ## [5.6.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.5.0...v5.6.0) (2026-12-22)
 
 ### Bug Fixes
