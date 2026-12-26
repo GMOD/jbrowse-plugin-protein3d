@@ -171,7 +171,12 @@ test('a highlight on a residue the structure filters out is not drawn', async ()
       syncSessionHighlightMarks({
         plugin,
         structures: [
-          { molstarStructure, marks: residues([codon(104, 'G12')]), filter },
+          {
+            labels: true,
+            molstarStructure,
+            marks: residues([codon(104, 'G12')]),
+            filter,
+          },
         ],
       })
 
@@ -188,7 +193,9 @@ test('a labelled mark draws spheres and an anchor, an unlabelled one sticks, and
     const sync = (marks: Parameters<typeof residues>[0]) =>
       syncSessionHighlightMarks({
         plugin,
-        structures: [{ molstarStructure, marks: residues(marks) }],
+        structures: [
+          { labels: true, molstarStructure, marks: residues(marks) },
+        ],
       })
 
     await sync([codon(104, 'G12'), codon(101)])
@@ -227,6 +234,7 @@ test('a homo-oligomer draws a highlighted residue on every chain, and its anchor
       structures: [
         {
           molstarStructure,
+          labels: true,
           marks: residues([codon(104, 'G12'), codon(101)]),
         },
       ],
@@ -252,7 +260,13 @@ test("the camera looks from the labelled residues' side at Mol*'s framing distan
     const molstarStructure = await helix(plugin)
     await syncSessionHighlightMarks({
       plugin,
-      structures: [{ molstarStructure, marks: residues([codon(104, 'G12')]) }],
+      structures: [
+        {
+          labels: true,
+          molstarStructure,
+          marks: residues([codon(104, 'G12')]),
+        },
+      ],
     })
     const molstar = await loadMolstar()
     const snapshot = highlightCameraSnapshot(plugin, molstar)
@@ -287,7 +301,9 @@ test('nothing labelled leaves the camera alone', async () => {
     const molstarStructure = await helix(plugin)
     await syncSessionHighlightMarks({
       plugin,
-      structures: [{ molstarStructure, marks: residues([codon(104)]) }],
+      structures: [
+        { labels: true, molstarStructure, marks: residues([codon(104)]) },
+      ],
     })
     expect(highlightCameraSnapshot(plugin, await loadMolstar())).toBeUndefined()
   })
@@ -311,7 +327,9 @@ test('a labelled residue fades the cartoon around it, and an unlabelled one does
     const sync = (marks: Parameters<typeof residues>[0]) =>
       syncSessionHighlightMarks({
         plugin,
-        structures: [{ molstarStructure, marks: residues(marks) }],
+        structures: [
+          { labels: true, molstarStructure, marks: residues(marks) },
+        ],
       })
     await sync([codon(104)])
     expect(fades()).toHaveLength(0)
@@ -332,12 +350,18 @@ test("the fade leaves a spec's residue mark and the surface alone, whichever was
     })
     await syncResidueMarks({
       plugin,
-      structures: [{ molstarStructures: [molstarStructure] }],
+      structures: [{ show: true, molstarStructures: [molstarStructure] }],
       marks: [{ site: 'A:7', mark: 'stick' }],
     })
     await syncSessionHighlightMarks({
       plugin,
-      structures: [{ molstarStructure, marks: residues([codon(104, 'G12')]) }],
+      structures: [
+        {
+          labels: true,
+          molstarStructure,
+          marks: residues([codon(104, 'G12')]),
+        },
+      ],
     })
     const faded = plugin.state.data
       .select(
@@ -365,7 +389,11 @@ test('two syncs started together leave one set of highlights', async () => {
       syncSessionHighlightMarks({
         plugin,
         structures: [
-          { molstarStructure, marks: residues([codon(104, 'G12')]) },
+          {
+            labels: true,
+            molstarStructure,
+            marks: residues([codon(104, 'G12')]),
+          },
         ],
       })
     await Promise.all([sync(), sync()])
@@ -384,7 +412,13 @@ test('a highlight drawn on a hidden structure is hidden too', async () => {
     })
     await syncSessionHighlightMarks({
       plugin,
-      structures: [{ molstarStructure, marks: residues([codon(104, 'G12')]) }],
+      structures: [
+        {
+          labels: true,
+          molstarStructure,
+          marks: residues([codon(104, 'G12')]),
+        },
+      ],
     })
     const drawn = plugin.state.data.select(
       StateSelection.Generators.root
@@ -408,7 +442,13 @@ test('a structure hidden after its highlight was drawn shows no label', async ()
     const molstarStructure = await helix(plugin)
     await syncSessionHighlightMarks({
       plugin,
-      structures: [{ molstarStructure, marks: residues([codon(104, 'G12')]) }],
+      structures: [
+        {
+          labels: true,
+          molstarStructure,
+          marks: residues([codon(104, 'G12')]),
+        },
+      ],
     })
     const hide = (hidden: boolean) =>
       setStructuresHidden({ plugin, structures: [molstarStructure], hidden })
@@ -536,4 +576,5 @@ test('the label of a superposed structure points at its residue where the superp
     await sync()
     expect(labelX()).toBeCloseTo(inFile - 20)
   })
+            labels: true,
 })

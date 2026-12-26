@@ -240,7 +240,7 @@ export interface MarkedStructure {
   filter?: StructureFilter
   /** false for one hidden, whose site text is not written: Mol* draws it off
    * the structure, where hiding the structure would not reach it */
-  show?: boolean
+  show: boolean
   tables?: readonly (MarkTable | undefined)[]
 }
 
@@ -672,7 +672,7 @@ export function syncResidueMarks({
       const marked = structures[mark.structure ?? 0]
       const structure = marked?.molstarStructures[0]
       const site = parseSite(mark.site)
-      if (structure && marked.show !== false && site) {
+      if (structure && marked.show && site) {
         const loci = StructureSelection.toLociWithSourceUnits(
           Script.getStructureSelection(siteExpression(MS, site), structure),
         )

@@ -277,7 +277,7 @@ async function drawHighlights({
     marks: readonly ResidueMark[]
     /** whether its labels are written, true but for an ensemble's models after
      * the first, whose copies of one label would pile up on each residue */
-    labels?: boolean
+    labels: boolean
     /** which of those residues are drawn, when the structure draws part of a
      * chain; a highlight on a residue it leaves out would otherwise draw
      * spheres in empty space */
@@ -308,7 +308,7 @@ async function drawHighlights({
   for (const {
     molstarStructure,
     marks,
-    labels = true,
+    labels,
     filter,
     residueKeys,
   } of structures) {
