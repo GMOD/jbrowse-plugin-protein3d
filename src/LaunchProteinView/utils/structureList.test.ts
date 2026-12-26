@@ -295,6 +295,27 @@ describe('structureRows', () => {
     })
   })
 
+  it('says which residues a model of a cleavage product covers', () => {
+    const [row] = structureRows({
+      geneName: 'ORF1ab',
+      uniprotId: 'P0DTD1',
+      uniprotLength: 7096,
+      alphaFold: {
+        accession: 'P0DTD1',
+        entity: 'AF-0000000365840297',
+        url: 'https://alphafold.ebi.ac.uk/files/AF-0000000365840297-model_v1.cif',
+        start: 4397,
+        end: 5324,
+      },
+    })
+    expect(row).toMatchObject({
+      label: 'AF-0000000365840297',
+      title: 'AlphaFold model of residues 4397-5324',
+      start: 4397,
+      end: 5324,
+    })
+  })
+
   it('places entries by coverage alone until RCSB describes them', () => {
     const rows = structureRows({
       geneName: 'NRAS',
