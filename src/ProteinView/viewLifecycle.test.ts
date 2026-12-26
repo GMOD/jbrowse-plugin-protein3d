@@ -15,10 +15,22 @@ import { caOnlyMmcif } from '../test_data/molstarStructure'
 import loadMolstar from './loadMolstar'
 import { MEASUREMENT_TAG } from './measurements'
 import stateModelFactory from './model'
+import { SESSION_HIGHLIGHTS_TAG, labelAnchors } from './sessionHighlights'
 
 import type { ProteinStructureSpec } from './proteinViewSpec'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
+
+const session = vi.hoisted(() => ({
+  hovered: undefined,
+  views: new Array<unknown>(),
+  highlights: new Array<unknown>(),
+  highlightsVisible: true,
+  assemblyManager: {
+    get: (name: string) => ({ name, aliases: [], getCanonicalRefName: String }),
+  },
+  getTrackById: () => undefined,
+}))
 
 vi.mock('@jbrowse/core/util', async importActual => {
   const actual = await importActual<typeof JBrowseCoreUtil>()
@@ -26,15 +38,7 @@ vi.mock('@jbrowse/core/util', async importActual => {
   const rpcManager = localRpcManager()
   return {
     ...actual,
-    getSession: () => ({
-      rpcManager,
-      hovered: undefined,
-      views: [],
-      highlights: [],
-      highlightsVisible: true,
-      assemblyManager: { get: () => undefined },
-      getTrackById: () => undefined,
-    }),
+    getSession: () => ({ ...session, rpcManager }),
   }
 })
 
@@ -61,19 +65,43 @@ const THREE_LETTER: Record<string, string> = {
   V: 'VAL',
   Y: 'TYR',
 }
-const HELIX = caOnlyMmcif([
-  {
-    asym: 'A',
-    entity: '1',
-    residues: Array.from(TRANSCRIPT, aa => THREE_LETTER[aa]!),
+const HELIX_CHAIN = {
+  asym: 'A',
+  entity: '1',
+  residues: Array.from(TRANSCRIPT, aa => THREE_LETTER[aa]!),
+}
+const HELIX = caOnlyMmcif([HELIX_CHAIN])
+
+// a transcript on bases 0..90 of chr1 in one exon
+const MAPPED = {
+  userProvidedTranscriptSequence: TRANSCRIPT,
+  connectedViewId: 'genome',
+  feature: {
+    uniqueId: 'transcript',
+    refName: 'chr1',
+    start: 0,
+    end: 90,
+    strand: 1,
+    subfeatures: [
+      { type: 'CDS', refName: 'chr1', start: 0, end: 90, phase: 0 },
+    ],
   },
-])
+}
+
+function highlightCodon(label: string) {
+  session.views = [{ id: 'genome', assemblyNames: ['hg38'] }]
+  session.highlights = [
+    { assemblyName: 'hg38', refName: 'chr1', start: 12, end: 15, label },
+  ]
+}
 
 const cleanups: (() => void)[] = []
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) {
     cleanup()
   }
+  session.views = []
+  session.highlights = []
 })
 
 function openView(structures: ProteinStructureSpec[]) {
@@ -324,4 +352,26 @@ test('hiding a structure hides its distances and its text marks, and showing it 
   await settled()
   expect(lines()).toBe(drawn)
   expect(addLabel).toHaveBeenCalledTimes(1)
+})
+
+test("a labelled highlight on an ensemble marks the residue in every model and writes one label, the first model's", async () => {
+  highlightCodon('Y5C')
+  const { view } = openView([
+    { data: caOnlyMmcif([HELIX_CHAIN], { models: 3 }), ...MAPPED },
+  ])
+  const plugin = await newPlugin()
+  view.setMolstarPluginContext(plugin)
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+  }, soon)
+  const spheres = plugin.state.data.select(
+    StateSelection.Generators.root
+      .subtree()
+      .withTag(SESSION_HIGHLIGHTS_TAG)
+      .withTransformer(
+        StateTransforms.Representation.StructureRepresentation3D,
+      ),
+  )
+  expect(spheres).toHaveLength(3)
+  expect([...labelAnchors(plugin).values()].map(a => a.label)).toEqual(['Tyr5'])
 })

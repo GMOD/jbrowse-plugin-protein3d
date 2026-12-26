@@ -274,6 +274,9 @@ async function drawHighlights({
   structures: readonly {
     molstarStructure: Structure
     marks: readonly ResidueMark[]
+    /** whether its labels are written, true but for an ensemble's models after
+     * the first, whose copies of one label would pile up on each residue */
+    labels?: boolean
     /** which of those residues are drawn, when the structure draws part of a
      * chain; a highlight on a residue it leaves out would otherwise draw
      * spheres in empty space */
@@ -301,7 +304,13 @@ async function drawHighlights({
     anchors.delete(cell.transform.ref)
     update.delete(cell.transform.ref)
   }
-  for (const { molstarStructure, marks, filter, residueKeys } of structures) {
+  for (const {
+    molstarStructure,
+    marks,
+    labels = true,
+    filter,
+    residueKeys,
+  } of structures) {
     const root = structureRootCell(plugin, molstar, molstarStructure)
     // the root holds the file's coordinates, and a superposition hangs its
     // transform under it
@@ -354,6 +363,8 @@ async function drawHighlights({
         )
       if (label) {
         labelled.push(expression)
+      }
+      if (label && labels) {
         const anchor = update.toRoot().apply(
           StateTransforms.Model.MultiStructureSelectionFromExpression,
           {

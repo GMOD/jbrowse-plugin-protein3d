@@ -1145,9 +1145,10 @@ function stateModelFactory() {
           autorun(() => {
             const plugin = self.molstarPluginContext
             const structures = self.structures.flatMap(s =>
-              s.molstarStructures.map(molstarStructure => ({
+              s.molstarStructures.map((molstarStructure, model) => ({
                 molstarStructure,
                 marks: s.sessionHighlightMarks,
+                labels: model === 0,
                 filter: s.filter,
                 residueKeys: s.filterResidueKeys.get(molstarStructure),
               })),
