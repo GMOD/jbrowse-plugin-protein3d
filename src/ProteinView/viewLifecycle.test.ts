@@ -283,3 +283,45 @@ test('removing the one structure that loaded takes its distance notice, mark not
   expect(view.shownNotices).toEqual([])
   expect(view.colorKey).toBeUndefined()
 })
+
+// both hang off Mol*'s own measurement group rather than the structure, so
+// hiding the structure leaves them
+test('hiding a structure hides its distances and its text marks, and showing it draws them again', async () => {
+  const { view } = openView([{ data: HELIX }])
+  const plugin = await newPlugin()
+  const addLabel = vi
+    .spyOn(plugin.managers.structure.measurement, 'addLabel')
+    .mockResolvedValue(undefined)
+  view.applyFigure({
+    distances: [{ a: 'A:3', b: 'A:20' }],
+    marks: [
+      { site: 'A:3', mark: 'text', encoding: { text: { value: 'K3' } } },
+      { site: 'A:999' },
+    ],
+  })
+  view.setMolstarPluginContext(plugin)
+  const settled = () =>
+    vi.waitFor(() => {
+      expect(view.showLoading).toBe(false)
+    }, soon)
+  const lines = () =>
+    plugin.state.data.select(
+      StateSelection.Generators.root.subtree().withTag(MEASUREMENT_TAG),
+    ).length
+  await settled()
+  const drawn = lines()
+  expect(drawn).toBeGreaterThan(0)
+  expect(addLabel).toHaveBeenCalled()
+  addLabel.mockClear()
+  view.structures[0]!.setShow(false)
+  await settled()
+  expect(lines()).toBe(0)
+  view.applyFigure({ marks: view.marks })
+  await settled()
+  expect(addLabel).not.toHaveBeenCalled()
+  expect(view.shownNotices).toHaveLength(1)
+  view.structures[0]!.setShow(true)
+  await settled()
+  expect(lines()).toBe(drawn)
+  expect(addLabel).toHaveBeenCalledTimes(1)
+})

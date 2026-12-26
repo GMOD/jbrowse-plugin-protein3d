@@ -1251,14 +1251,16 @@ function stateModelFactory() {
         // see makeSelectionFramer.
         addDisposer(self, autorun(makeSelectionFramer(self)))
 
-        // The declared distances, on the structures that have loaded. An
-        // unloaded structure still syncs, so its notices clear with it
+        // The declared distances, on the structures loaded and shown. One that
+        // is neither still syncs, so its notices clear with it
         addDisposer(
           self,
           autorun(() => {
             const plugin = self.molstarPluginContext
             const distances = self.distances ?? []
-            const structures = self.structures.map(s => s.molstarStructure)
+            const structures = self.structures.map(s =>
+              s.show ? s.molstarStructure : undefined,
+            )
             if (plugin) {
               void drawInView(self, plugin, async () => {
                 const results = await syncMeasurements({
@@ -1287,6 +1289,7 @@ function stateModelFactory() {
             const structures = self.structures.map((s, j) => ({
               molstarStructures: s.molstarStructures,
               filter: s.filter,
+              show: s.show,
               tables: marks.map(mark =>
                 isFilterMark(mark) && drawsOn(mark, j)
                   ? s.markTable(mark)
