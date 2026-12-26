@@ -778,9 +778,6 @@ function stateModelFactory() {
           self.distances && withoutStructure(self.distances, removed)
         self.transform = transformWithoutStructure(self.transform, removed)
         self.structures.remove(structure)
-        if (self.structures.length === 0) {
-          self.paintedColor = undefined
-        }
         self.setSuperposedKeys([])
       },
       /**
@@ -1254,14 +1251,15 @@ function stateModelFactory() {
         // see makeSelectionFramer.
         addDisposer(self, autorun(makeSelectionFramer(self)))
 
-        // The declared distances, once their structures have loaded
+        // The declared distances, on the structures that have loaded. An
+        // unloaded structure still syncs, so its notices clear with it
         addDisposer(
           self,
           autorun(() => {
             const plugin = self.molstarPluginContext
             const distances = self.distances ?? []
             const structures = self.structures.map(s => s.molstarStructure)
-            if (plugin && structures.some(Boolean)) {
+            if (plugin) {
               void drawInView(self, plugin, async () => {
                 const results = await syncMeasurements({
                   plugin,
@@ -1278,9 +1276,8 @@ function stateModelFactory() {
           }),
         )
 
-        // The declared residue marks, on the structures that have loaded. An
-        // unloaded structure still syncs, so its notices clear with it. A
-        // filter mark waits for the fields it reads on each structure
+        // The declared residue marks, synced as the distances are. A filter
+        // mark waits for the fields it reads on each structure
         let marksRun = 0
         addDisposer(
           self,
@@ -1300,7 +1297,7 @@ function stateModelFactory() {
               transform: self.transform,
               presets: self.colorPresets,
             }
-            if (plugin && structures.length > 0) {
+            if (plugin) {
               const run = ++marksRun
               void drawInView(self, plugin, async () => {
                 const { unmatched, notices, keys } = await syncResidueMarks({
@@ -1533,7 +1530,7 @@ function stateModelFactory() {
        * The key of what the structures were last painted by, with its
        * no-value row while a shown structure draws a residue of the mapped
        * entity the field placed no value on; undefined for Mol*'s default
-       * and a constant
+       * and a constant, and once no structure is drawn or loading
        */
       get colorKey() {
         const painted = self.paintedColor
@@ -1541,7 +1538,8 @@ function stateModelFactory() {
           s => s.transcriptExons,
         )?.transcriptExons
         const shown = self.structures.filter(s => s.loadedToMolstar && s.show)
-        return painted?.kind === 'field'
+        return painted?.kind === 'field' &&
+          self.structures.some(s => s.loadedToMolstar || s.loading)
           ? colorKeyOf(painted, {
               noValue:
                 shown.some(s =>

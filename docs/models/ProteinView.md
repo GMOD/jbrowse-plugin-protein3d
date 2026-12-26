@@ -398,7 +398,8 @@ behaviorToggles: { label: "Shade aligned residues (3D and panel)" | "Zoom to bas
 
 The key of what the structures were last painted by, with its no-value row while
 a shown structure draws a residue of the mapped entity the field placed no value
-on; undefined for Mol*'s default and a constant
+on; undefined for Mol*'s default and a constant, and once no structure is drawn
+or loading
 
 ```ts
 colorKey: ColorKey | undefined

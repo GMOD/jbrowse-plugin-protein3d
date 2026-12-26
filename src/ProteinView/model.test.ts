@@ -1837,11 +1837,17 @@ test('the structure color keeps each structure’s color as another is added and
 
 test('removing the last structure clears what the key shows', () => {
   const view = makeView()
-  view.setPaintedColor({ kind: 'value', color: '#ff0000' })
+  view.setPaintedColor({
+    kind: 'field',
+    field: 'chain',
+    title: 'Chain',
+    paint: { type: 'ordinal', keyed: [], colors: {}, names: {} },
+  })
+  expect(view.colorKey).toBeDefined()
   for (const structure of [...view.structures]) {
     view.removeStructure(structure)
   }
-  expect(view.paintedColor).toBeUndefined()
+  expect(view.colorKey).toBeUndefined()
 })
 
 test('superposeOn is set by its action or applyFigure, saved, and refused by name', () => {

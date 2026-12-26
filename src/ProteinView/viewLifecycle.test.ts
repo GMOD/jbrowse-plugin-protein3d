@@ -259,3 +259,27 @@ test('the ready marker waits for a distance and a visibility change', async () =
     expect(view.showLoading).toBe(false)
   }, soon)
 })
+
+test('removing the one structure that loaded takes its distance notice, mark notice and key with it', async () => {
+  const base = await serve(() => 503)
+  const failure = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const { view } = openView([{ data: HELIX }, { url: `${base}/b.cif` }])
+  view.setColor({ field: 'chain' })
+  view.applyFigure({
+    distances: [{ a: 'A:3', b: 'A:999' }],
+    marks: [{ site: 'A:999' }],
+  })
+  view.setMolstarPluginContext(await newPlugin())
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+    expect(view.shownNotices).toHaveLength(2)
+  }, soon)
+  failure.mockRestore()
+  expect(view.colorKey).toBeDefined()
+  view.removeStructure(view.structures[0]!)
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+  }, soon)
+  expect(view.shownNotices).toEqual([])
+  expect(view.colorKey).toBeUndefined()
+})

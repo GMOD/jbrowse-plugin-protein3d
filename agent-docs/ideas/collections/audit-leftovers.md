@@ -29,8 +29,6 @@ Each was reproduced unless marked traced.
   goes. An identifier on the structure node would keep them.
 - A chain picked while the first alignment runs is dropped by a remount
   (`structureAligner.ts`, the `choose` decision).
-- Removing the one loaded structure beside a failed one leaves its distance
-  notice and the color key.
 
 ## Launches and sessions
 
