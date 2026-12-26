@@ -19,12 +19,13 @@ const feature = new SimpleFeature({
   end: 10,
 })
 
-const GFF = [
-  '##gff-version 3',
-  'P04637\tUniProtKB\tChain\t1\t393\t.\t.\t.\tID=PRO_0000185703',
-  'P04637\tUniProtKB\tDNA binding\t102\t292\t.\t.\t.\t',
-  '',
-].join('\n')
+const gffOf = (accession: string) =>
+  [
+    '##gff-version 3',
+    `${accession}\tUniProtKB\tChain\t1\t393\t.\t.\t.\tID=PRO_0000185703`,
+    `${accession}\tUniProtKB\tDNA binding\t102\t292\t.\t.\t.\t`,
+    '',
+  ].join('\n')
 
 const FILES = 'https://alphafold.ebi.ac.uk/files'
 
@@ -43,11 +44,19 @@ const HUMAN = [
   prediction('P04637-2'),
 ]
 
+/** P04637 took Q15086 in, and UniProt answers for it */
+function currentAccession(url: string) {
+  const [, accession = ''] = /uniprotkb\/(\w+)\.gff/.exec(url) ?? []
+  return accession === 'Q15086' ? 'P04637' : accession
+}
+
 function stubFetch(models: () => Response = () => Response.json(HUMAN)) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
-      url.includes('/api/prediction/') ? models() : new Response(GFF),
+      url.includes('/api/prediction/')
+        ? models()
+        : new Response(gffOf(currentAccession(url))),
     ),
   )
 }
@@ -207,6 +216,23 @@ test('an isoform model lends the entry neither of its files', async () => {
     uniprotId: 'P11532',
   })
   expect(trackNames(s)).toEqual(['UniProt-features'])
+})
+
+// UniProt redirects to the entry, whose files name P04637 alone, so the view
+// went looking for a sequence called Q15086 and the launch failed
+test('an accession merged into another opens the entry it is now', async () => {
+  stubFetch()
+  const s = stubSession()
+  await launchProteinAnnotationView({
+    session: s,
+    feature,
+    uniprotId: 'Q15086',
+  })
+  expect(s.addTemporaryAssembly).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'P04637' }),
+  )
+  expect(s.views[0]?.events.at(-1)).toBe('nav P04637 P04637')
+  expect(trackNames(s)).toHaveLength(3)
 })
 
 test('AlphaFold DB failing costs its tracks, by name, and not the view', async () => {

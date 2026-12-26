@@ -3,10 +3,7 @@ import { fetchAlphaFoldModels } from 'p2s_mapper'
 import { formatViewName } from '../utils/launchViewUtils'
 import { maybeLaunchSideBySide } from '../utils/sideBySide'
 import { setupProteinAssembly } from './proteinAssemblySetup'
-import {
-  fetchUniProtFeatureTypes,
-  proteinTrackConfs,
-} from './proteinTrackSetup'
+import { fetchUniProtFeatures, proteinTrackConfs } from './proteinTrackSetup'
 
 import type { Protein1DLinkage } from '../../Protein1DLinkage'
 import type { TemporaryAssemblySession } from './proteinAssemblySetup'
@@ -97,7 +94,7 @@ export async function launchProteinAnnotationView({
   session,
   feature,
   selectedTranscript,
-  uniprotId,
+  uniprotId: accession,
   connectedViewId,
   connectedAssemblyName,
   clinVar,
@@ -105,10 +102,8 @@ export async function launchProteinAnnotationView({
 }: AnnotationViewArgs) {
   // Fetched before anything is added: a failed download would otherwise
   // leave a temporary assembly behind with no view on it
-  const [featureTypes, model] = await Promise.all([
-    fetchUniProtFeatureTypes(uniprotId),
-    fetchEntryModel(session, uniprotId),
-  ])
+  const { uniprotId, featureTypes } = await fetchUniProtFeatures(accession)
+  const model = await fetchEntryModel(session, uniprotId)
 
   // A second view of an entry, another isoform's say, shares the first's
   // assembly; adding it again makes the host warn. `has`, because `get` reports
