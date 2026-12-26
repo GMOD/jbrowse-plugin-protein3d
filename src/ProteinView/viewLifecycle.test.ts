@@ -18,6 +18,7 @@ import stateModelFactory from './model'
 import { SESSION_HIGHLIGHTS_TAG, labelAnchors } from './sessionHighlights'
 
 import type { ProteinStructureSpec } from './proteinViewSpec'
+import type * as StructureVisibility from './structureVisibility'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 
@@ -31,6 +32,22 @@ const session = vi.hoisted(() => ({
   },
   getTrackById: () => undefined,
 }))
+
+const visibility = vi.hoisted(() => ({
+  held: undefined as Promise<void> | undefined,
+}))
+
+vi.mock('./structureVisibility', async importActual => {
+  const actual = await importActual<typeof StructureVisibility>()
+  return {
+    setStructuresHidden: async (
+      args: Parameters<typeof actual.setStructuresHidden>[0],
+    ) => {
+      await visibility.held
+      return actual.setStructuresHidden(args)
+    },
+  }
+})
 
 vi.mock('@jbrowse/core/util', async importActual => {
   const actual = await importActual<typeof JBrowseCoreUtil>()
@@ -102,6 +119,7 @@ afterEach(() => {
   }
   session.views = []
   session.highlights = []
+  visibility.held = undefined
 })
 
 function openView(structures: ProteinStructureSpec[]) {
@@ -264,7 +282,7 @@ test('an assembly picked while the file loads is the one that opens', async () =
 })
 
 // a capture shoots the moment the ready marker says so
-test('the ready marker waits for a distance and a visibility change', async () => {
+test('the ready marker waits for a distance', async () => {
   const { view } = openView([{ data: HELIX }])
   const plugin = await newPlugin()
   view.setMolstarPluginContext(plugin)
@@ -281,8 +299,24 @@ test('the ready marker waits for a distance and a visibility change', async () =
     expect(view.showLoading).toBe(false)
   }, soon)
   expect(lines()).toBeGreaterThan(0)
+})
+
+// the distances and marks sync on a hidden structure too, so its own change
+// is held back until theirs are done
+test('the ready marker waits for a visibility change', async () => {
+  const { view } = openView([{ data: HELIX }])
+  view.setMolstarPluginContext(await newPlugin())
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+  }, soon)
+  let release = () => {}
+  visibility.held = new Promise<void>(resolve => {
+    release = resolve
+  })
   view.structures[0]!.setShow(false)
+  await new Promise(resolve => setTimeout(resolve, 200))
   expect(view.showLoading).toBe(true)
+  release()
   await vi.waitFor(() => {
     expect(view.showLoading).toBe(false)
   }, soon)
