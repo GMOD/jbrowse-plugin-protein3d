@@ -23,65 +23,67 @@ function hit(loc: string) {
   return { getLocation: () => loc, getTrackId: () => 'genes' }
 }
 
-function geneOn(region: { refName: string }) {
-  return Promise.resolve(`TP53 on ${region.refName}`)
+const geneOn = async ({ refName }: { refName: string }) => [
+  codingGene('TP53', refName),
+]
+
+/** The refName of the gene found */
+async function foundOn(
+  hits: ReturnType<typeof hit>[],
+  args: Partial<Parameters<typeof geneUnderHits>[0]> = {},
+) {
+  const found = await geneUnderHits({
+    name: 'TP53',
+    hits,
+    assembly,
+    trackIds: [],
+    featuresIn: geneOn,
+    ...args,
+  })
+  return found?.feature.get('refName')
 }
 
 const ALT = 'chr17_KI270729v1_random:1-100'
 const PRIMARY = 'chr17:7668421-7687550'
 
 test('a hit on a refName the assembly does not know is passed over', async () => {
-  const found = await geneUnderHits({
-    hits: [hit('chrUn_JTFH01000001v1_decoy:1-100'), hit(PRIMARY)],
-    assembly,
-    trackIds: [],
-    geneIn: geneOn,
-  })
-  expect(found).toEqual({ feature: 'TP53 on chr17', trackId: 'genes' })
+  expect(
+    await foundOn([hit('chrUn_JTFH01000001v1_decoy:1-100'), hit(PRIMARY)]),
+  ).toBe('chr17')
 })
 
 test("a gene on the genome view's refName wins over an earlier hit", async () => {
-  const hits = [hit(ALT), hit(PRIMARY)]
   expect(
-    await geneUnderHits({
-      hits,
-      assembly,
-      trackIds: [],
+    await foundOn([hit(ALT), hit(PRIMARY)], {
       preferredLoc: 'chr17:7,668,421-7,687,550',
-      geneIn: geneOn,
     }),
-  ).toEqual({ feature: 'TP53 on chr17', trackId: 'genes' })
+  ).toBe('chr17')
 })
 
-test('with no preferred refName the first gene found ends the search', async () => {
-  const geneIn = vi.fn(geneOn)
+test('with no preferred refName the first gene of that name ends the search', async () => {
+  const featuresIn = vi.fn(geneOn)
   expect(
-    await geneUnderHits({
-      hits: [hit(ALT), hit(PRIMARY)],
-      assembly,
+    await foundOn([hit(ALT), hit(PRIMARY)], {
       trackIds: ['more-genes'],
-      geneIn,
+      featuresIn,
     }),
-  ).toEqual({ feature: 'TP53 on chr17_KI270729v1_random', trackId: 'genes' })
-  expect(geneIn).toHaveBeenCalledTimes(1)
+  ).toBe('chr17_KI270729v1_random')
+  expect(featuresIn).toHaveBeenCalledTimes(1)
 })
 
-test('once a gene is found, only hits on the preferred refName are fetched, and a failing one is passed over', async () => {
-  const geneIn = vi.fn((region: { refName: string }) =>
+test('once a gene of that name is found, only hits on the preferred refName are fetched, and a failing one is passed over', async () => {
+  const featuresIn = vi.fn((region: { refName: string }) =>
     region.refName === 'chr17'
       ? Promise.reject(new Error('adapter failed'))
       : geneOn(region),
   )
   expect(
-    await geneUnderHits({
-      hits: [hit(ALT), hit('chr17_KI270730v1_random:1-100'), hit(PRIMARY)],
-      assembly,
-      trackIds: [],
-      preferredLoc: 'chr17:7,668,421-7,687,550',
-      geneIn,
-    }),
-  ).toEqual({ feature: 'TP53 on chr17_KI270729v1_random', trackId: 'genes' })
-  expect(geneIn.mock.calls.map(([region]) => region.refName)).toEqual([
+    await foundOn(
+      [hit(ALT), hit('chr17_KI270730v1_random:1-100'), hit(PRIMARY)],
+      { preferredLoc: 'chr17:7,668,421-7,687,550', featuresIn },
+    ),
+  ).toBe('chr17_KI270729v1_random')
+  expect(featuresIn.mock.calls.map(([region]) => region.refName)).toEqual([
     'chr17_KI270729v1_random',
     'chr17',
   ])
@@ -89,11 +91,8 @@ test('once a gene is found, only hits on the preferred refName are fetched, and 
 
 test('a failing fetch before any gene is found fails the lookup', async () => {
   await expect(
-    geneUnderHits({
-      hits: [hit(PRIMARY)],
-      assembly,
-      trackIds: [],
-      geneIn: () => Promise.reject(new Error('adapter failed')),
+    foundOn([hit(PRIMARY)], {
+      featuresIn: () => Promise.reject(new Error('adapter failed')),
     }),
   ).rejects.toThrow('adapter failed')
 })
@@ -139,7 +138,7 @@ function codingGene(
 }
 
 /** A session whose index answers every search with every gene, in file order,
- * labelled by its name as the hosted hubs' are, over a genome of `seq` */
+ * over a genome of `seq` */
 function sessionOf(genes: SimpleFeature[], seq = '') {
   const track = ConfigurationSchema(
     'FeatureTrack',
@@ -153,7 +152,6 @@ function sessionOf(genes: SimpleFeature[], seq = '') {
     textSearchManager: {
       search: async () =>
         genes.map(g => ({
-          getLabel: () => g.get('name'),
           getLocation: () => `${g.get('refName')}:101-109`,
           getTrackId: () => 'genes',
         })),
@@ -190,10 +188,10 @@ function sessionOf(genes: SimpleFeature[], seq = '') {
 
 function finderOf(genes: SimpleFeature[]) {
   const session = sessionOf(genes)
-  return async (gene: string) =>
-    (await findGeneByName({ session, gene, assemblyName: 'asm' })).feature.get(
-      'name',
-    )
+  return async (gene: string, preferredLoc?: string) =>
+    (
+      await findGeneByName({ session, gene, assemblyName: 'asm', preferredLoc })
+    ).feature.get('name')
 }
 
 // Delta and dorsal: the index ignores case and answers with both
@@ -215,12 +213,51 @@ test('a gene is found by its locus tag and its synonyms', async () => {
   expect(await find('HER2')).toBe('ERBB2')
 })
 
-test("a gene's own symbol wins over another's synonym", async () => {
+test("a gene's own symbol wins over another's synonym, wherever each is", async () => {
   const find = finderOf([
-    codingGene('TP53BP2', 'chr1', { gene_synonym: 'p53' }),
+    codingGene('TP53BP2', 'chr1', { gene_synonym: 'P53' }),
     codingGene('P53', 'chr2'),
   ])
+  expect(await find('P53')).toBe('P53')
   expect(await find('p53')).toBe('P53')
+  expect(await find('P53', 'chr1:1-200')).toBe('P53')
+})
+
+test("a symbol in the case written wins over the genome view's chromosome", async () => {
+  const find = finderOf([codingGene('dl', 'chr2L'), codingGene('Dl', 'chr3R')])
+  expect(await find('Dl', 'chr2L:1-200')).toBe('Dl')
+  expect(await find('DL', 'chr3R:1-200')).toBe('Dl')
+})
+
+test('a synonym of several genes opens none, and names them', async () => {
+  const kmt2d = codingGene('KMT2D', 'chr12', { gene_synonym: ['ALR', 'MLL2'] })
+  const kmt2b = codingGene('KMT2B', 'chr19', { gene_synonym: ['MLL2'] })
+  await expect(finderOf([kmt2d, kmt2b])('MLL2', 'chr12:1-200')).rejects.toThrow(
+    '"MLL2" is a synonym of KMT2D and KMT2B; name one of them',
+  )
+  // one gene on its chromosome and an alt contig is one gene
+  const alt = codingGene('KMT2D', 'chr12_alt', { gene_synonym: ['MLL2'] })
+  expect(await finderOf([alt, kmt2d])('MLL2', 'chr12:1-200')).toBe('KMT2D')
+})
+
+// HLA-H is a pseudogene's symbol and a synonym of HFE
+test('a synonym that is the symbol of a gene with no protein opens no other gene', async () => {
+  const pseudogene = new SimpleFeature({
+    uniqueId: 'HLA-H',
+    refName: 'chr6_alt',
+    start: 100,
+    end: 109,
+    type: 'pseudogene',
+    name: 'HLA-H',
+  })
+  await expect(
+    finderOf([
+      codingGene('HFE', 'chr6', { gene_synonym: ['HLA-H'] }),
+      pseudogene,
+    ])('HLA-H'),
+  ).rejects.toThrow(
+    '"HLA-H" is a gene with no coding sequence, and a synonym of HFE; name HFE to open that',
+  )
 })
 
 // the lookup by locus throws on one it cannot translate, and this opened another

@@ -41,10 +41,14 @@ rest as the launch dialog's defaults do: the UniProt entry from the gene's
 identifiers, the AlphaFold model of that entry, and the isoform that model was
 folded from. Where the model matches several isoforms, or there is no model, a
 GENCODE track's `MANE_Select` (else `Ensembl_canonical`) transcript leads;
-NCBI's RefSeq GFF carries no such tag. A locus tag or a synonym the index holds,
-as the jbrowse.org hubs' do, names the gene too (`Rv1908c` opens katG), after
-any gene with that symbol, and where two symbols differ only in case, as a fly's
-`Dl` and `dl`, the one written is the one opened.
+NCBI's RefSeq GFF carries no such tag.
+
+The name is a gene's symbol, id or locus tag (`Rv1908c` opens katG); where two
+differ only in case, as a fly's `Dl` and `dl`, the one written is the one
+opened. A synonym the index holds, as the jbrowse.org hubs' do, opens a gene
+only where it means one: `MLL2` is a synonym of both KMT2D and KMT2B, and
+`HLA-H`, a synonym of HFE, is a pseudogene's own symbol, so the launch fails and
+names the genes.
 
 Anything else the spec names wins over what the lookup would pick:
 
