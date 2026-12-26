@@ -13,7 +13,7 @@ import {
 import { isRecord } from '../LaunchProteinView/utils/isRecord'
 import { resolveShortLaunch } from '../LaunchProteinViewExtensionPoint/resolveShortLaunch'
 import { alignmentScaleOf } from './alignmentDomains'
-import { applyColorTheme, drawsUnvaluedResidue } from './applyColorTheme'
+import { drawsUnvaluedResidue } from './applyColorTheme'
 import {
   ALIGNMENT_SITES_MARK,
   fieldsRead,
@@ -41,10 +41,10 @@ import {
   NORMAL_TRACK_HEIGHT,
   trackHeightOf,
 } from './constants'
-import { drawnResidueIds } from './drawnResidueIds'
 import { exonGroupLabel, exonTitle } from './exons'
 import { applyFigureStyle } from './figureStyle'
 import { makeSelectionFramer, structuresSettled } from './frameSelection'
+import { makeHighlightDrawer, makeResetTurner } from './highlightDrawer'
 import { readLaunchSpec, withoutStructure } from './launchSpec'
 import loadMolstar from './loadMolstar'
 import { makeLociChannel } from './lociChannel'
@@ -77,11 +77,7 @@ import {
   syncResidueMarks,
   unmatchedMarkNotices,
 } from './residueMarks'
-import { applySavedCamera, keepSavedCamera, liveCamera } from './savedCamera'
-import {
-  highlightCameraSnapshot,
-  syncSessionHighlightMarks,
-} from './sessionHighlights'
+import { keepSavedCamera, liveCamera } from './savedCamera'
 import { drawInView, showLoading } from './showLoading'
 import {
   type PersistedSetting,
@@ -92,14 +88,13 @@ import {
 } from './storedSettings'
 import { makeStructureLoader } from './structureLoader'
 import Structure from './structureModel'
-import { drawOnlyTableResidues } from './structurePipeline'
 import { makeStructureSuperposer } from './structureSuperposer'
 import { setStructuresHidden } from './structureVisibility'
 import { superposeOnProblems } from './superposeOn'
-import { syncSurfaces } from './surface'
 import { upgradeSnapshot } from './upgradeSnapshot'
 import { errorMessage } from './util'
 import { attachViewInteractions } from './viewInteractions'
+import { makeViewPainter } from './viewPainter'
 
 import type { PaintedColor } from './applyColorTheme'
 import type { ColorChannel, ColorSetting, LookupStep } from './color/setting'
@@ -1027,13 +1022,6 @@ function stateModelFactory() {
     }))
     .actions(self => ({
       afterAttach() {
-        // Apply the chosen color theme whenever it changes, a structure
-        // finishes loading (its Mol* structures arrive once their
-        // representation is built, so the theme has something to recolor),
-        // the mapped chain changes, or a placed-value source answers; the
-        // surface is built first so it takes the same theme.
-        // runs queue so two surface builds never overlap, and only the
-        // latest run paints, since an earlier one can finish last
         addDisposer(
           self,
           autorun(() => {
@@ -1045,189 +1033,11 @@ function stateModelFactory() {
             }
           }),
         )
-        let colorRun = 0
-        let colorQueue: Promise<unknown> = Promise.resolve()
-        addDisposer(
-          self,
-          autorun(() => {
-            const {
-              molstarPluginContext,
-              colorSetting: setting,
-              colorPresets: presets,
-              exonNumbers: exons,
-              surface,
-            } = self
-            const structures = self.structures.flatMap(s =>
-              s.molstarStructures.map(molstarStructure => ({
-                molstarStructure,
-                entityId: s.mappedEntity?.entityId,
-                structureId: s.structureId,
-                placedValues: s.placedValues,
-                confidence: !!s.structureConfidence,
-              })),
-            )
-            const narrowing = self.structures.flatMap(structure => {
-              const table = structure.residueTable
-              return table
-                ? [
-                    {
-                      structure,
-                      molstarStructures: structure.molstarStructures,
-                      filter: structure.filter,
-                      table,
-                    },
-                  ]
-                : []
-            })
-            if (molstarPluginContext && structures.length > 0) {
-              const run = ++colorRun
-              const earlier = colorQueue
-              colorQueue = drawInView(self, molstarPluginContext, async () => {
-                await earlier
-                // a later run is queued behind this one and redraws all of
-                // it from newer state, so an outdated run does nothing
-                if (run !== colorRun) {
-                  return
-                }
-                const keys = await drawOnlyTableResidues({
-                  plugin: molstarPluginContext,
-                  structures: narrowing.flatMap(
-                    ({ molstarStructures, filter, table }) =>
-                      molstarStructures.map(molstarStructure => ({
-                        molstarStructure,
-                        filter,
-                        table,
-                      })),
-                  ),
-                })
-                const molstar = await loadMolstar()
-                for (const { structure, molstarStructures } of narrowing) {
-                  if (isAlive(structure)) {
-                    structure.setFilterResidueKeys(
-                      new Map(
-                        molstarStructures.flatMap(m => {
-                          const passing = keys.get(m)
-                          return passing ? [[m, passing] as const] : []
-                        }),
-                      ),
-                    )
-                    structure.setDrawnResidueIds(
-                      drawnResidueIds(
-                        molstarPluginContext,
-                        molstar,
-                        molstarStructures,
-                      ),
-                    )
-                  }
-                }
-                await syncSurfaces({
-                  plugin: molstarPluginContext,
-                  structures: structures.map(s => s.molstarStructure),
-                  surface,
-                })
-                if (run === colorRun) {
-                  const painted = await applyColorTheme({
-                    plugin: molstarPluginContext,
-                    setting,
-                    presets,
-                    exons,
-                    structures,
-                  })
-                  if (run === colorRun && isAlive(self)) {
-                    self.setPaintedColor(painted)
-                  }
-                }
-              })
-            }
-          }),
-        )
-
-        // The session's highlights on the residues each genome region codes
-        // for. A plugin's first labelled sync turns the camera toward them,
-        // unless a seeded selection frames its own residues
-        let orientedPlugin: PluginContext | undefined
-        addDisposer(
-          self,
-          autorun(() => {
-            const plugin = self.molstarPluginContext
-            const structures = self.structures.flatMap(s =>
-              s.molstarStructures.map((molstarStructure, model) => ({
-                molstarStructure,
-                marks: s.sessionHighlightMarks,
-                labels: model === 0,
-                filter: s.filter,
-                residueKeys: s.filterResidueKeys.get(molstarStructure),
-              })),
-            )
-            const seeded = self.structures.some(s => s.seededSelection)
-            if (plugin && structures.length > 0) {
-              void drawInView(self, plugin, async () => {
-                await syncSessionHighlightMarks({ plugin, structures })
-                if (orientedPlugin !== plugin && !seeded && !self.camera) {
-                  const snapshot = highlightCameraSnapshot(
-                    plugin,
-                    await loadMolstar(),
-                  )
-                  if (snapshot) {
-                    orientedPlugin = plugin
-                    plugin.canvas3d?.requestCameraReset({
-                      snapshot: (_, camera) => snapshot(camera),
-                    })
-                  }
-                }
-              })
-            }
-          }),
-        )
-
-        // Reset Zoom frames the scene from the labelled residues' side too.
-        // Mol*'s own handler runs first and requests a plain reset, which
-        // this request's snapshot then overrides
-        let stopTurningResets: (() => void) | undefined
-        addDisposer(self, () => stopTurningResets?.())
-        addDisposer(
-          self,
-          autorun(() => {
-            stopTurningResets?.()
-            stopTurningResets = undefined
-            const plugin = self.molstarPluginContext
-            if (!plugin) {
-              return
-            }
-            let stopped = false
-            stopTurningResets = () => {
-              stopped = true
-            }
-            loadMolstar()
-              .then(molstar => {
-                if (stopped) {
-                  return
-                }
-                const subscription =
-                  molstar.PluginCommands.Camera.Reset.subscribe(
-                    plugin,
-                    ({ snapshot: requested }) => {
-                      if (!requested && self.camera) {
-                        applySavedCamera(plugin.canvas3d, molstar, self.camera)
-                        return
-                      }
-                      const snapshot = requested
-                        ? undefined
-                        : highlightCameraSnapshot(plugin, molstar)
-                      if (snapshot) {
-                        plugin.canvas3d?.requestCameraReset({
-                          snapshot: (_, camera) => snapshot(camera),
-                        })
-                      }
-                    },
-                  )
-                stopTurningResets = () => {
-                  subscription.unsubscribe()
-                }
-              })
-              .catch(reportPluginFailure(self, plugin))
-          }),
-        )
+        addDisposer(self, autorun(makeViewPainter(self)))
+        addDisposer(self, autorun(makeHighlightDrawer(self)))
+        const resets = makeResetTurner(self)
+        addDisposer(self, resets.dispose)
+        addDisposer(self, autorun(resets.turnResets))
 
         addDisposer(
           self,

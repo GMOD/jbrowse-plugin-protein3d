@@ -25,8 +25,6 @@ Each was reproduced unless marked traced.
   passes every test, but over 200,000 random figures it differed in three ways
   to settle first: empty `encoding` objects kept, unknown `camera` members kept,
   and the caller's own objects stored, which MST freezes.
-- The paint, highlight, camera reset and marks reactions in `model.ts`
-  `afterAttach` could be `make…` modules, as the loader and superposer are.
 
 ## Checks
 
