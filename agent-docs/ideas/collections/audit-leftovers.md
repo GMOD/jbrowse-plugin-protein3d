@@ -28,8 +28,8 @@ Each was reproduced unless marked traced.
 
 - The launch dialog takes the first of the fragment models AlphaFold DB lists
   under one accession as the whole protein: SARS-CoV-2's P0DTD1 opens residues
-  1368-1493 on a row titled full-length. The listing gives each model's start and
-  end, which `p2s_mapper` drops; the 1D view matches `AF-<acc>-F1` instead.
+  1368-1493 on a row titled full-length. The listing gives each model's start
+  and end, which `p2s_mapper` drops; the 1D view matches `AF-<acc>-F1` instead.
 - A lookup step's `from.filter` whose bounds meet at a number they leave out, or
   whose `noneOf` lists its `equal`, passes no record and says nothing
   (`transformPairLines`); a structure's and a mark's filter say so.
