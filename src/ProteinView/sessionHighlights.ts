@@ -301,8 +301,8 @@ async function drawHighlights({
   const existing = plugin.state.data.select(
     StateSelection.Generators.root.subtree().withTag(SESSION_HIGHLIGHTS_TAG),
   )
+  anchors.clear()
   for (const cell of existing) {
-    anchors.delete(cell.transform.ref)
     update.delete(cell.transform.ref)
   }
   for (const {

@@ -7,6 +7,7 @@ import { loadCaOnly } from '../test_data/molstarPlugin'
 import { residuesOf } from '../test_data/molstarStructure'
 import { toStructure } from '../test_data/positionLookups'
 import loadMolstar from './loadMolstar'
+import { removeMolstarStructure } from './removeStructure'
 import { RESIDUE_MARKS_TAG, syncResidueMarks } from './residueMarks'
 import {
   DEFAULT_HIGHLIGHT_COLOR,
@@ -233,8 +234,8 @@ test('a homo-oligomer draws a highlighted residue on every chain, and its anchor
       plugin,
       structures: [
         {
-          molstarStructure,
           labels: true,
+          molstarStructure,
           marks: residues([codon(104, 'G12'), codon(101)]),
         },
       ],
@@ -461,6 +462,26 @@ test('a structure hidden after its highlight was drawn shows no label', async ()
   })
 })
 
+test('a structure removed before its highlights redraw leaves no label behind', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const molstarStructure = await helix(plugin)
+    await syncSessionHighlightMarks({
+      plugin,
+      structures: [
+        {
+          labels: true,
+          molstarStructure,
+          marks: residues([codon(104, 'G12')]),
+        },
+      ],
+    })
+    expect(labelAnchors(plugin).size).toBe(1)
+    await removeMolstarStructure({ plugin, molstarStructure })
+    await syncSessionHighlightMarks({ plugin, structures: [] })
+    expect(labelAnchors(plugin).size).toBe(0)
+  })
+})
+
 // a base at a time, a highlight of all of chr1 took 13 s of every redraw
 test('a highlight of a whole chromosome costs what the transcript does', () => {
   const started = performance.now()
@@ -555,6 +576,7 @@ test('the label of a superposed structure points at its residue where the superp
         plugin,
         structures: [
           {
+            labels: true,
             molstarStructure: mobile[0]!,
             marks: residues([codon(104, 'G12')]),
           },
@@ -576,5 +598,4 @@ test('the label of a superposed structure points at its residue where the superp
     await sync()
     expect(labelX()).toBeCloseTo(inFile - 20)
   })
-            labels: true,
 })
