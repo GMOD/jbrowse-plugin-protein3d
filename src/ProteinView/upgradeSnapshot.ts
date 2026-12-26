@@ -72,7 +72,12 @@ function withChannel(encoding: unknown, color: unknown): Entry | undefined {
     : { ...rest, ...(color === undefined ? {} : { color }) }
 }
 
-// 1.24 `style` and string `color`, 2.x string `legend` and plural types
+function isText(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === 'string'
+}
+
+// 1.24 `style` and string `color`, 2.x string `legend` and plural types. A
+// `color` or `legend` no release wrote stays for the view to refuse by name
 function upgradedLayer({ style, color, legend, ...rest }: Entry): Entry {
   const written = isRecord(rest.encoding) ? rest.encoding.color : undefined
   const base =
@@ -89,6 +94,8 @@ function upgradedLayer({ style, color, legend, ...rest }: Entry): Entry {
   const encoding = withChannel(rest.encoding, upgradedChannel(named))
   return {
     ...rest,
+    ...(isText(color) ? {} : { color }),
+    ...(isText(legend) ? {} : { legend }),
     ...(mark === undefined
       ? {}
       : {
@@ -130,11 +137,13 @@ function upgradedMarks(marks: unknown) {
         return [m]
       }
       const { label, ...mark } = m
-      return mark.mark === 'none'
-        ? typeof label === 'string' && label.trim() !== ''
-          ? [textMark(mark, label)]
-          : []
-        : [mark]
+      return !isText(label)
+        ? [m]
+        : mark.mark === 'none'
+          ? label?.trim()
+            ? [textMark(mark, label)]
+            : []
+          : [mark]
     }),
     ...layers.flatMap(m =>
       isRecord(m) &&

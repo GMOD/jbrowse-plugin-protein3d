@@ -36,8 +36,6 @@ Each was reproduced unless marked traced.
 
 ## Launches and sessions
 
-- `upgradeSnapshot.ts`: a mark's misplaced `color` or `label` of the wrong type
-  is dropped without a notice rather than refused.
 - `fieldPredicates.ts`: `gt: 5, lt: 5` and `equal` beside a `noneOf` of the same
   value pass validation.
 - With "Zoom to base level" off, a click does nothing while the genome view
