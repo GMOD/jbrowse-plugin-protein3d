@@ -1,3 +1,23 @@
+## [5.10.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.9.0...v5.10.0) (2026-12-26)
+
+### Bug Fixes
+
+- A partial crystal opens on the MANE transcript when several isoforms hold all of it, where the longest won and MET's Y1003 on 3BUX read Y1022 ([65078ab](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/65078ab83e16fff2a599a5b51d108cf780b8d005))
+- A highlight's label goes to a copy inside the canvas, where a close-up of one p53 on DNA labelled another copy above its top edge ([b229ddb](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/b229ddb9c0459f066ea15cd6953c653bee344798))
+- A view opened with a saved camera keeps the rotation a reader gave it when they pick another chain, add a structure or undo either, where each put the saved camera back; an added structure larger than the first is still drawn whole ([44084bb](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/44084bb74a277be1439272acd20cbde9081bf11e))
+- Residues past a fluorescent protein's chromophore, or a stretch RCSB's alignment misplaced, map to the UniProt residue they are, through p2s_mapper 3.8.0 ([df75db5](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/df75db5d978557c9361bf1ae281d99d00cea63bf))
+- A view whose saved camera is cleared or replaced as its structures settle no longer keeps the old clipping, asking again for the camera in place turns the view back to it, fog returns after a camera with a radius, and highlight labels stay on their residues with Mol*'s panels open ([e879da2](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/e879da2035e01b301e7299e435298645a2fe1426))
+- A highlight's label points at its residue in an assembly that repeats a chain by symmetry, where it pointed midway between the copies, empty space on R273H's p53 ([5ed1036](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5ed1036468c5de6131f53fde4774a9456ef5639b))
+
+### Chores
+
+- The spell check allows Mol*'s commited ([40c49dd](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/40c49dde685408388d240a4f76918bbf04bc1d04))
+
+### Documentation
+
+- Drop the leftovers p2s_mapper 3.8.0 fixed and g2p_mapper settled, and the ggprotein3d proposal, a package since 2026-12-20 ([8e2d3f0](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/8e2d3f0adc5f9f4428cfaea65ed69ea233c1ef04))
+- Two leftovers of the saved camera fix ([6604e9c](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6604e9cc41d546522abb105ecac455c5cb2e64a2))
+
 ## [5.9.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.8.0...v5.9.0) (2026-12-26)
 
 ### Bug Fixes
