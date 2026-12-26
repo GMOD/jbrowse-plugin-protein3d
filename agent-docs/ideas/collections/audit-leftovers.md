@@ -23,6 +23,9 @@ Each was reproduced unless marked traced.
   passes every test, but over 200,000 random figures it differed in three ways
   to settle first: empty `encoding` objects kept, unknown `camera` members kept,
   and the caller's own objects stored, which MST freezes.
+- A lookup step's `from.filter` whose bounds meet at a number they leave out, or
+  whose `noneOf` lists its `equal`, passes no record and says nothing
+  (`transformPairLines`); a structure's and a mark's filter say so.
 
 ## Checks
 

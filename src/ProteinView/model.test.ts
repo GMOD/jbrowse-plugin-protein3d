@@ -18,6 +18,7 @@ import type { SourceLookup, ValuesMapLookup } from './color/setting'
 import type { ProteinFigure, ProteinStructureSpec } from './proteinViewSpec'
 import type { StructureFilter } from './residueFilter'
 import type { FilterMark, FilterTextMark } from './residueMarks'
+import type { SavedCamera } from './savedCamera'
 import type { PersistedSetting, PersistedSettings } from './storedSettings'
 import type * as JBrowseCoreUtil from '@jbrowse/core/util'
 
@@ -1185,6 +1186,38 @@ test('a saved 3.x session whose chains contradict its filter opens, drawing noth
     'structures[1].filter selects nothing: no chain passes every predicate on it',
   )
 })
+
+test.each<{ predicate: StructureFilter[number] }>([
+  { predicate: { field: 'residue', gte: 5, lt: 5 } },
+  { predicate: { field: 'chain', equal: 'A', noneOf: ['A'] } },
+])(
+  'a saved session whose filter $predicate contradicts itself keeps its figure and says so, where a fresh one is refused',
+  ({ predicate }) => {
+    const structures = [{ url: 'a.cif' }, { url: 'b.cif', filter: [predicate] }]
+    const camera: SavedCamera = {
+      position: [0, 0, 50],
+      target: [0, 0, 0],
+      up: [0, 1, 0],
+    }
+    const view = ProteinView.create({
+      type: 'ProteinView',
+      structures,
+      camera,
+      encoding: { color: { field: 'chain' } },
+      marks: [{ site: 'A:1' }],
+    })
+    expect(view.camera).toEqual(camera)
+    expect(view.marks).toHaveLength(1)
+    expect(view.encoding.color?.field).toBe('chain')
+    expect(view.structures[1]!.filter).toEqual([predicate])
+    expect(view.shownNotices).toEqual([
+      expect.stringContaining('structures[1].filter selects nothing'),
+    ])
+    expect(() => proteinViewSnapshot({ structures })).toThrow(
+      'structures[1].filter selects nothing',
+    )
+  },
+)
 
 test('a color that drops a column a structure’s filter tests is refused', () => {
   const view = loaded({

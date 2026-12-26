@@ -95,16 +95,8 @@ test.each([
     [{ field: 'residue', gte: 200, lte: 100 }],
   ],
   [
-    'filter[0] selects nothing: its bounds leave out 5, the one number they meet at',
-    [{ field: 'residue', gt: 5, lte: 5 }],
-  ],
-  [
-    'filter[0] selects nothing: its noneOf lists what its equal asks for',
-    [{ field: 'residueName', equal: 'ARG', noneOf: ['LYS', 'ARG'] }],
-  ],
-  [
-    'filter[0] selects nothing: its noneOf lists what its oneOf asks for',
-    [{ field: 'chain', oneOf: ['A'], noneOf: ['A'] }],
+    'filter[0].equal is a string, not 5',
+    [{ field: 'secondaryStructure', equal: 5 }],
   ],
 ])('%s', (problem, filter) => {
   expect(problemsOf(filter)).toEqual([problem])
@@ -207,9 +199,20 @@ test('predicates on one field that together pass no value are a line of their ow
       { field: 'af', noneOf: ['5'] },
     ]),
   ).toEqual([])
+  expect(lines([{ field: 'residue', gt: 5, lte: 5 }])).toEqual([
+    'filter selects nothing: its predicates on residue leave out 5, the one number they meet at',
+  ])
+  expect(
+    lines([{ field: 'residueName', equal: 'ARG', noneOf: ['LYS', 'ARG'] }]),
+  ).toEqual([
+    'filter selects nothing: no residueName passes every predicate on it',
+  ])
+  expect(lines([{ field: 'chain', oneOf: ['A'], noneOf: ['A'] }])).toEqual([
+    'filter selects nothing: no chain passes every predicate on it',
+  ])
   // a predicate refused by itself has a line of its own
   expect(lines([{ field: 'chain', equal: 'C', oneOf: ['A'] }])).toEqual([])
-  expect(lines([{ field: 'residue', gt: 5, lt: 5 }])).toEqual([])
+  expect(lines([{ field: 'residue', gte: 200, lte: 100 }])).toEqual([])
   expect(
     problemsOf([
       { field: 'chain', oneOf: ['A'] },

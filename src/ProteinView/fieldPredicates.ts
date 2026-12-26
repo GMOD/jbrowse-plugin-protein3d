@@ -152,6 +152,21 @@ function operatorProblems(
       : valueProblems(where, key, key === 'equal' ? kind : 'number', value)
 }
 
+// a name a closed field never holds, once the value is of the kind it holds
+function testProblems(
+  where: string,
+  kind: ValueKind,
+  key: string,
+  value: unknown,
+  field: { name: string; values: readonly string[] | undefined },
+) {
+  const problems = operatorProblems(where, kind, key, value)
+  return problems.length > 0 ||
+    (key !== 'equal' && !LISTS.some(list => list === key))
+    ? problems
+    : closedValueProblems(where, key, field.name, field.values, value)
+}
+
 /** The lowest and highest number the bounds of `predicates` admit together, an
  * end none names open, and whether they admit none. */
 export function boundsOf(predicates: readonly Record<string, unknown>[]) {
@@ -166,26 +181,6 @@ export function boundsOf(predicates: readonly Record<string, unknown>[]) {
     high,
     empty: low > high || (low === high && (above === low || below === high)),
   }
-}
-
-/** Why no value passes a predicate's bounds, or its `equal` or `oneOf` beside
- * its `noneOf`; undefined where one may. */
-export function contradiction(predicate: Record<string, unknown>) {
-  const { equal, oneOf, noneOf } = predicate
-  const { low, high, empty } = boundsOf([predicate])
-  const [key, named]: [string, unknown[]] =
-    equal === undefined
-      ? ['oneOf', Array.isArray(oneOf) ? oneOf : []]
-      : ['equal', [equal]]
-  return empty
-    ? low === high
-      ? `its bounds leave out ${low}, the one number they meet at`
-      : `its bounds run from ${low} to ${high}`
-    : named.length > 0 &&
-        Array.isArray(noneOf) &&
-        named.every(v => noneOf.includes(v))
-      ? `its noneOf lists what its ${key} asks for`
-      : undefined
 }
 
 function predicateProblems(
@@ -217,25 +212,17 @@ function predicateProblems(
           ? [
               `${where}.${key} is refused: ${String(field)} is ${KIND_NAMES[kind].one}, so it takes equal, oneOf or noneOf`,
             ]
-          : [
-              ...operatorProblems(where, kind, key, tests[key]),
-              ...(key === 'equal' || LISTS.some(list => list === key)
-                ? closedValueProblems(
-                    where,
-                    key,
-                    String(field),
-                    grammar.valuesOf?.(String(field)),
-                    tests[key],
-                  )
-                : []),
-            ],
+          : testProblems(where, kind, key, tests[key], {
+              name: String(field),
+              values: grammar.valuesOf?.(String(field)),
+            }),
   )
   if (problems.length > 0) {
     return problems
   }
-  const reason = contradiction(tests)
-  return reason !== undefined
-    ? [`${where} selects nothing: ${reason}`]
+  const { low, high } = boundsOf([tests])
+  return low > high
+    ? [`${where} selects nothing: its bounds run from ${low} to ${high}`]
     : tests.valid === false && named.some(key => !MISSING_PASSES.has(key))
       ? [
           `${where} selects nothing: valid: false passes only a missing value, which no other test passes`,

@@ -8,7 +8,6 @@ import {
 import { passesPredicate } from './featureFields'
 import {
   boundsOf,
-  contradiction,
   equalAndOneOfLines,
   isFieldPredicate,
   predicateListProblems,
@@ -116,13 +115,11 @@ function passesSome(predicates: readonly FilterPredicate[]) {
     : tried.some(v => predicates.every(p => passesPredicate(v, p)))
 }
 
-// a predicate that passes nothing by itself, which has a line of its own
-function refusedAlone(predicate: FilterPredicate) {
-  return (
-    contradiction({ ...predicate }) !== undefined ||
-    (equalAndOneOfLines([predicate], '').length > 0 &&
-      passesSome([predicate]) === false)
-  )
+// bounds that cross, and equal beside a oneOf not listing it, which have a
+// line of their own
+function refusedAlone({ field, equal, oneOf, ...bounds }: FilterPredicate) {
+  const { low, high } = boundsOf([bounds])
+  return low > high || passesSome([{ field, equal, oneOf }]) === false
 }
 
 /**
