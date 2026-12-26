@@ -143,16 +143,16 @@ nothing passes.
 sequence is chosen outright. Any SEQRES lacking Met1 or carrying a tag, which is
 most experimental entries, never matches exactly, so among the rest the launch
 dialog ranks by alignment score against the structure, then identical residues,
-then length. Ranking by length alone chose the longest isoform every time.
-Ranking by identical residues still chose a longer isoform whenever the
-structure lacked one of its exons, because that isoform aligns every structure
-residue too, across a gap: on 1MH1, Rac1b and its 19-residue insert tie Rac1 at
-182 identical and won on length. The gap penalty is what separates them.
-Measured 2026-09-12 against SIFTS' isoform assignment for 55 structures,
-identical residues then length agreed 43 times and the score 47, with no case
-lost. The remaining 8 are exact score ties between isoforms that differ only
-outside the structure, where SIFTS names the canonical isoform and length picks
-the longest.
+then the annotation's flagged transcript (MANE Select), then length. Ranking by
+length alone chose the longest isoform every time. Ranking by identical residues
+still chose a longer isoform whenever the structure lacked one of its exons,
+because that isoform aligns every structure residue too, across a gap: on 1MH1,
+Rac1b and its 19-residue insert tie Rac1 at 182 identical and won on length. The
+gap penalty is what separates them. Measured 2026-09-12 against SIFTS' isoform
+assignment for 55 structures, identical residues then length agreed 43 times and
+the score 47, with no case lost. The remaining 8 are exact score ties between
+isoforms that differ only outside the structure, where SIFTS names the canonical
+isoform and length picked the longest; the flagged transcript now leads there.
 
 The dialog has to rank against the right chain first. It compares with a chain
 some isoform translates to exactly, else the chain `chooseMappedEntity` picks

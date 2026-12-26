@@ -447,12 +447,12 @@ view.applyFigure({
   before it starts, a key that is not one of the seven.
 - Each property is a session property, so a change is saved with the session,
   shared in its link, and undone like any other edit.
-- The camera moves when `camera` changes, not only at load, and Reset Zoom
-  returns to it. A chain pick or an added structure leaves it where the reader
-  turned it. Mol\* animates the move, so read the camera once it has landed.
-  `{ camera: undefined }`, or an undo that clears it, hands the camera back to
-  Mol\*: its default projection and the canvas's own fog return, the scene is
-  framed whole, and a structure added later is framed again.
+- The camera moves whenever `applyFigure` is given one, not only at load, and
+  Reset Zoom returns to it. A chain pick or an added structure leaves it where
+  the reader turned it. Mol\* animates the move, so read the camera once it has
+  landed. `{ camera: undefined }`, or an undo that clears it, hands the camera
+  back to Mol\*: its default projection and the canvas's own fog return, the
+  scene is framed whole, and a structure added later is framed again.
 - `currentCamera()` returns the camera on screen as a `camera` value, so
   `view.applyFigure({ camera: view.currentCamera() })` keeps the view as it is.
   Its `radius` is the slab Mol\* clips to, left out when that is the whole

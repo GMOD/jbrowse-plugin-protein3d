@@ -261,6 +261,15 @@ zoomToBaseLevel: true
 
 ### ProteinView - Volatiles
 
+#### volatile: cameraRequests
+
+counts applyFigure's cameras, so asking again for the one in place turns the
+view back to it
+
+```ts
+cameraRequests: 0
+```
+
 #### volatile: dealtStructureIds
 
 the ids of the structures the `structure` color has dealt a color, first seen
