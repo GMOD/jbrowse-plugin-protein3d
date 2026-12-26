@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { SymmetryOperator } from 'molstar/lib/mol-math/geometry/symmetry-operator'
+import { Mat4, Vec3 } from 'molstar/lib/mol-math/linear-algebra'
+import { Structure as MolstarStructure } from 'molstar/lib/mol-model/structure'
 import { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
 import { StateSelection } from 'molstar/lib/mol-state'
 import { expect, test } from 'vitest'
@@ -515,11 +518,39 @@ test("a pick counts only on the residue's own copy", async () => {
         ),
       )
     const residue = lociOf('A', 6)
-    const chain = residue.elements[0]!.unit.chainGroupId
+    const { chain } = copyCenters(molstar, residue)[0]!
     expect(pickHitsCopy(molstar, residue, chain, [6])).toBe(true)
     expect(pickHitsCopy(molstar, lociOf('A', 3), chain, [6])).toBe(false)
     expect(pickHitsCopy(molstar, lociOf('B', 6), chain, [6])).toBe(false)
     expect(pickHitsCopy(molstar, undefined, chain, [6])).toBe(false)
+  })
+})
+
+// 5MG7's assembly repeats each p53 chain by symmetry, and Mol* gives the mates
+// one chain group: a label went to the empty midpoint between them
+test('a chain and its symmetry mate are two copies, each at its own residue', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const { units } = await helix(plugin)
+    const moved = SymmetryOperator.create(
+      'ASM_2',
+      Mat4.fromTranslation(Mat4(), Vec3.create(0, 50, 0)),
+    )
+    const assembly = MolstarStructure.create([
+      ...units,
+      ...units.map((u, i) => u.applyOperator(units.length + i, moved)),
+    ])
+    const molstar = await loadMolstar()
+    const all = MolstarStructure.toStructureElementLoci(assembly)
+    const centers = copyCenters(molstar, all)
+    expect(centers).toHaveLength(2)
+    expect(centers[1]!.center[1]! - centers[0]!.center[1]!).toBeCloseTo(50)
+    const mate = molstar.StructureElement.Loci(
+      assembly,
+      all.elements.filter(e => e.unit.conformation.operator.name === 'ASM_2'),
+    )
+    const seqIds = Array.from({ length: 20 }, (_, i) => i + 1)
+    expect(pickHitsCopy(molstar, mate, centers[1]!.chain, seqIds)).toBe(true)
+    expect(pickHitsCopy(molstar, mate, centers[0]!.chain, seqIds)).toBe(false)
   })
 })
 
