@@ -432,6 +432,25 @@ test('a B-factor ramp and the chain key read what is drawn, not a chain or a wat
   })
 })
 
+test('a ramp keeps its domain where the filter leaves nothing drawn', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const residues = Array<string>(12).fill('ALA')
+    const { structures } = await loadCaOnly(
+      plugin,
+      [{ asym: 'A', entity: '1', residues, bFactors: residues.map(() => 20) }],
+      { drawChains: ['Z'] },
+    )
+    const loaded = structures.map(molstarStructure => ({ molstarStructure }))
+    expect(await recolor(plugin, { field: 'residue' }, loaded)).toMatchObject({
+      paint: { domainMin: 1, domainMax: 12 },
+    })
+    expect(await recolor(plugin, { field: 'bFactor' }, loaded)).toMatchObject({
+      paint: { domainMin: 20, domainMax: 20 },
+    })
+  })
+})
+
 test('an ordinal scale names each number of a field read off the structure', async () => {
   await withTemporaryMolstarPlugin(async plugin => {
     registerColorThemes(plugin)

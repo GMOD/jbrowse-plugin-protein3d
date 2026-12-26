@@ -133,13 +133,15 @@ async function recolor({
     ]
     return { ...structure, representations, drawn }
   })
+  const drawn = painted.flatMap(p => p.drawn).filter(s => s.elementCount > 0)
   const resolved = resolvedColor(
     setting,
     presets,
     await fieldValues(
       field,
       structures,
-      painted.flatMap(p => p.drawn),
+      // a filter that draws nothing leaves the scale its whole structure's
+      drawn.length > 0 ? drawn : structures.map(s => s.molstarStructure),
       exons,
     ),
   )
