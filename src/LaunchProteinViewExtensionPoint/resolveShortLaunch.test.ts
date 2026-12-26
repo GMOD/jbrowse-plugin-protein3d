@@ -200,3 +200,38 @@ test('a transcript named with its version is that one, not the first of its id',
   // an accession whose annotation has moved on a version still opens
   expect(findTranscript([isoform('NM_000546.6')], 'NM_000546.5')).toBeDefined()
 })
+
+// ORF1ab's nsp12, whose accession is on the cleavage product alone
+test("a cleavage product's accession names the polyprotein that holds it", () => {
+  const row = { refName: 'NC_045512.2', start: 0, end: 90, strand: 1 }
+  const orf1ab = new SimpleFeature({
+    ...row,
+    uniqueId: 'orf1ab',
+    type: 'CDS',
+    protein_id: 'YP_009724389.1',
+    subfeatures: [
+      { ...row, uniqueId: 'a', type: 'CDS', protein_id: 'YP_009724389.1' },
+      {
+        ...row,
+        uniqueId: 'nsp12',
+        type: 'mature_protein_region_of_CDS',
+        protein_id: 'YP_009725307.1',
+      },
+    ],
+  })
+  expect(findTranscript([orf1ab], 'YP_009725307.1')).toBe(orf1ab)
+  expect(findTranscript([orf1ab], 'YP_009725307')).toBe(orf1ab)
+})
+
+test('only a number after the last dot is a version', () => {
+  const gene = new SimpleFeature({
+    uniqueId: 'g',
+    refName: 'Gm01',
+    start: 0,
+    end: 9,
+    type: 'mRNA',
+    name: 'Glyma.01G000200',
+  })
+  expect(findTranscript([gene], 'Glyma.01G000300')).toBeUndefined()
+  expect(findTranscript([gene], 'Glyma.01G000200.1')).toBe(gene)
+})

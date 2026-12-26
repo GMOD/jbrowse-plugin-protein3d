@@ -1,11 +1,11 @@
 import { readConfObject } from '@jbrowse/core/configuration'
 import { parseLocString } from '@jbrowse/core/util'
-import { stripTrailingVersion } from 'p2s_mapper'
 
 import { codingTranscripts } from '../LaunchProteinView/codingFeature'
 import {
   bareId,
   transcriptIds,
+  unversioned,
 } from '../LaunchProteinView/utils/structureDatasets'
 import { fetchProteinSeq } from '../LaunchProteinView/utils/translateTranscripts'
 import { getTranscriptDisplayName } from '../LaunchProteinView/utils/util'
@@ -37,6 +37,14 @@ export function getTrackId(track: string | Record<string, unknown>) {
   return typeof trackId === 'string' ? trackId : undefined
 }
 
+/** The accession of each row under a transcript, a cleavage product's too: it
+ * is all that names SARS-CoV-2's nsp12, which the file lists under ORF1ab */
+function rowProteinIds(transcript: Feature) {
+  return (transcript.get('subfeatures') ?? [])
+    .map(row => row.get('protein_id'))
+    .filter(id => typeof id === 'string')
+}
+
 /**
  * The transcript an id names, with or without its version. The id as written
  * wins over another version of it, since TAIR numbers a gene's isoforms that
@@ -44,14 +52,18 @@ export function getTrackId(track: string | Record<string, unknown>) {
  */
 export function findTranscript(transcripts: Feature[], transcriptId: string) {
   const id = bareId(transcriptId)
-  const base = stripTrailingVersion(id)
+  const base = unversioned(id)
   const listed = transcripts.map(transcript => ({
     transcript,
-    ids: [transcript.id(), ...transcriptIds(transcript)].map(bareId),
+    ids: [
+      transcript.id(),
+      ...transcriptIds(transcript),
+      ...rowProteinIds(transcript),
+    ].map(bareId),
   }))
   return (
     listed.find(({ ids }) => ids.includes(id)) ??
-    listed.find(({ ids }) => ids.some(i => stripTrailingVersion(i) === base))
+    listed.find(({ ids }) => ids.some(i => unversioned(i) === base))
   )?.transcript
 }
 
