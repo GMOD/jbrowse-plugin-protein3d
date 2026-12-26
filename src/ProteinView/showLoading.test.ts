@@ -1,10 +1,11 @@
 import { types } from '@jbrowse/mobx-state-tree'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
-import { countedPaint, showLoading } from './showLoading'
+import { drawInView, showLoading } from './showLoading'
 import { superpositionKeys } from './structureSuperposer'
 
 import type { SuperpositionKey } from './structureSuperposer'
+import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 
 function structure(state: {
   loading: boolean
@@ -103,20 +104,33 @@ test('a minimized or errored view is not waiting on anything', () => {
   ).toBe(false)
 })
 
-const Painting = types
+const Drawing = types
   .model({})
-  .volatile(() => ({ paintsPending: 0 }))
+  .volatile(() => ({
+    paintsPending: 0,
+    molstarPluginContext: undefined as PluginContext | undefined,
+    notices: new Array<unknown>(),
+  }))
   .actions(self => ({
+    setPlugin(plugin: PluginContext) {
+      self.molstarPluginContext = plugin
+    },
     countPaint(delta: number) {
       self.paintsPending += delta
     },
+    addNotice(notice: unknown) {
+      self.notices.push(notice)
+    },
   }))
 
-test('a counted paint holds the ready marker until it settles, failed or not', async () => {
-  const host = Painting.create()
+test('a drawing holds the ready marker until it settles, and one that fails is a notice', async () => {
+  const host = Drawing.create()
+  const plugin = {} as PluginContext
+  host.setPlugin(plugin)
   let finish = () => {}
-  const running = countedPaint(
+  const running = drawInView(
     host,
+    plugin,
     () =>
       new Promise<void>(resolve => {
         finish = resolve
@@ -127,8 +141,9 @@ test('a counted paint holds the ready marker until it settles, failed or not', a
   finish()
   await running
   expect(host.paintsPending).toBe(0)
-  await expect(
-    countedPaint(host, () => Promise.reject(new Error('no plugin'))),
-  ).rejects.toThrow('no plugin')
+  const failure = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await drawInView(host, plugin, () => Promise.reject(new Error('no plugin')))
+  failure.mockRestore()
   expect(host.paintsPending).toBe(0)
+  expect(host.notices.map(String)).toEqual(['Error: no plugin'])
 })

@@ -82,7 +82,7 @@ import {
   highlightCameraSnapshot,
   syncSessionHighlightMarks,
 } from './sessionHighlights'
-import { countedPaint, showLoading } from './showLoading'
+import { drawInView, showLoading } from './showLoading'
 import {
   type PersistedSetting,
   type PersistedSettings,
@@ -536,8 +536,8 @@ function stateModelFactory() {
       superposing: false,
       /**
        * #volatile
-       * color and surface runs queued or in flight; the ready marker waits
-       * for zero (see showLoading.ts)
+       * drawings queued or in flight, a color, a highlight or a distance; the
+       * ready marker waits for zero (see drawInView)
        */
       paintsPending: 0,
       /**
@@ -1078,69 +1078,63 @@ function stateModelFactory() {
             })
             if (molstarPluginContext && structures.length > 0) {
               const run = ++colorRun
-              self.countPaint(1)
-              colorQueue = colorQueue
-                .then(async () => {
-                  // a later run is queued behind this one and redraws all of
-                  // it from newer state, so an outdated run does nothing
-                  if (run !== colorRun) {
-                    return
-                  }
-                  const keys = await drawOnlyTableResidues({
-                    plugin: molstarPluginContext,
-                    structures: narrowing.flatMap(
-                      ({ molstarStructures, filter, table }) =>
-                        molstarStructures.map(molstarStructure => ({
-                          molstarStructure,
-                          filter,
-                          table,
-                        })),
-                    ),
-                  })
-                  const molstar = await loadMolstar()
-                  for (const { structure, molstarStructures } of narrowing) {
-                    if (isAlive(structure)) {
-                      structure.setFilterResidueKeys(
-                        new Map(
-                          molstarStructures.flatMap(m => {
-                            const passing = keys.get(m)
-                            return passing ? [[m, passing] as const] : []
-                          }),
-                        ),
-                      )
-                      structure.setDrawnResidueIds(
-                        drawnResidueIds(
-                          molstarPluginContext,
-                          molstar,
-                          molstarStructures,
-                        ),
-                      )
-                    }
-                  }
-                  await syncSurfaces({
-                    plugin: molstarPluginContext,
-                    structures: structures.map(s => s.molstarStructure),
-                    surface,
-                  })
-                  if (run === colorRun) {
-                    const painted = await applyColorTheme({
-                      plugin: molstarPluginContext,
-                      setting,
-                      presets,
-                      exons,
-                      structures,
-                    })
-                    if (run === colorRun && isAlive(self)) {
-                      self.setPaintedColor(painted)
-                    }
-                  }
+              const earlier = colorQueue
+              colorQueue = drawInView(self, molstarPluginContext, async () => {
+                await earlier
+                // a later run is queued behind this one and redraws all of
+                // it from newer state, so an outdated run does nothing
+                if (run !== colorRun) {
+                  return
+                }
+                const keys = await drawOnlyTableResidues({
+                  plugin: molstarPluginContext,
+                  structures: narrowing.flatMap(
+                    ({ molstarStructures, filter, table }) =>
+                      molstarStructures.map(molstarStructure => ({
+                        molstarStructure,
+                        filter,
+                        table,
+                      })),
+                  ),
                 })
-                .catch(reportPluginFailure(self, molstarPluginContext))
-                .finally(() => {
-                  if (isAlive(self)) {
-                    self.countPaint(-1)
+                const molstar = await loadMolstar()
+                for (const { structure, molstarStructures } of narrowing) {
+                  if (isAlive(structure)) {
+                    structure.setFilterResidueKeys(
+                      new Map(
+                        molstarStructures.flatMap(m => {
+                          const passing = keys.get(m)
+                          return passing ? [[m, passing] as const] : []
+                        }),
+                      ),
+                    )
+                    structure.setDrawnResidueIds(
+                      drawnResidueIds(
+                        molstarPluginContext,
+                        molstar,
+                        molstarStructures,
+                      ),
+                    )
                   }
+                }
+                await syncSurfaces({
+                  plugin: molstarPluginContext,
+                  structures: structures.map(s => s.molstarStructure),
+                  surface,
                 })
+                if (run === colorRun) {
+                  const painted = await applyColorTheme({
+                    plugin: molstarPluginContext,
+                    setting,
+                    presets,
+                    exons,
+                    structures,
+                  })
+                  if (run === colorRun && isAlive(self)) {
+                    self.setPaintedColor(painted)
+                  }
+                }
+              })
             }
           }),
         )
@@ -1163,22 +1157,21 @@ function stateModelFactory() {
             )
             const seeded = self.structures.some(s => s.seededSelection)
             if (plugin && structures.length > 0) {
-              syncSessionHighlightMarks({ plugin, structures })
-                .then(async () => {
-                  if (orientedPlugin !== plugin && !seeded && !self.camera) {
-                    const snapshot = highlightCameraSnapshot(
-                      plugin,
-                      await loadMolstar(),
-                    )
-                    if (snapshot) {
-                      orientedPlugin = plugin
-                      plugin.canvas3d?.requestCameraReset({
-                        snapshot: (_, camera) => snapshot(camera),
-                      })
-                    }
+              void drawInView(self, plugin, async () => {
+                await syncSessionHighlightMarks({ plugin, structures })
+                if (orientedPlugin !== plugin && !seeded && !self.camera) {
+                  const snapshot = highlightCameraSnapshot(
+                    plugin,
+                    await loadMolstar(),
+                  )
+                  if (snapshot) {
+                    orientedPlugin = plugin
+                    plugin.canvas3d?.requestCameraReset({
+                      snapshot: (_, camera) => snapshot(camera),
+                    })
                   }
-                })
-                .catch(reportPluginFailure(self, plugin))
+                }
+              })
             }
           }),
         )
@@ -1239,11 +1232,9 @@ function stateModelFactory() {
             for (const s of self.structures) {
               const { show, molstarStructures: structures } = s
               if (plugin && structures.length > 0) {
-                setStructuresHidden({
-                  plugin,
-                  structures,
-                  hidden: !show,
-                }).catch(reportPluginFailure(self, plugin))
+                void drawInView(self, plugin, () =>
+                  setStructuresHidden({ plugin, structures, hidden: !show }),
+                )
               }
             }
           }),
@@ -1271,19 +1262,18 @@ function stateModelFactory() {
             const distances = self.distances ?? []
             const structures = self.structures.map(s => s.molstarStructure)
             if (plugin && structures.some(Boolean)) {
-              syncMeasurements({
-                plugin,
-                structures,
-                measurements: distances,
-              })
-                .then(results => {
-                  reportFigureNotices(
-                    self,
-                    plugin,
-                    'distances',
-                  )(measurementNotices(results, structures.length))
+              void drawInView(self, plugin, async () => {
+                const results = await syncMeasurements({
+                  plugin,
+                  structures,
+                  measurements: distances,
                 })
-                .catch(reportPluginFailure(self, plugin))
+                reportFigureNotices(
+                  self,
+                  plugin,
+                  'distances',
+                )(measurementNotices(results, structures.length))
+              })
             }
           }),
         )
@@ -1312,23 +1302,25 @@ function stateModelFactory() {
             }
             if (plugin && structures.length > 0) {
               const run = ++marksRun
-              countedPaint(self, () =>
-                syncResidueMarks({ plugin, structures, marks, color }),
-              )
-                .then(({ unmatched, notices, keys }) => {
-                  reportFigureNotices(
-                    self,
-                    plugin,
-                    'marks',
-                  )([
-                    ...unmatchedMarkNotices(unmatched, structures.length),
-                    ...notices,
-                  ])
-                  if (run === marksRun && isAlive(self)) {
-                    self.setMarkColorKeys(keys)
-                  }
+              void drawInView(self, plugin, async () => {
+                const { unmatched, notices, keys } = await syncResidueMarks({
+                  plugin,
+                  structures,
+                  marks,
+                  color,
                 })
-                .catch(reportPluginFailure(self, plugin))
+                reportFigureNotices(
+                  self,
+                  plugin,
+                  'marks',
+                )([
+                  ...unmatchedMarkNotices(unmatched, structures.length),
+                  ...notices,
+                ])
+                if (run === marksRun && isAlive(self)) {
+                  self.setMarkColorKeys(keys)
+                }
+              })
             }
           }),
         )
@@ -1342,14 +1334,13 @@ function stateModelFactory() {
               occlusion,
             } = self
             if (plugin) {
-              loadMolstar()
-                .then(({ Color }) => {
-                  applyFigureStyle(plugin, Color, {
-                    silhouettes: partDrawn(silhouettes),
-                    occlusion: partDrawn(occlusion),
-                  })
+              void drawInView(self, plugin, async () => {
+                const { Color } = await loadMolstar()
+                applyFigureStyle(plugin, Color, {
+                  silhouettes: partDrawn(silhouettes),
+                  occlusion: partDrawn(occlusion),
                 })
-                .catch(reportPluginFailure(self, plugin))
+              })
             }
           }),
         )

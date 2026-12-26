@@ -13,6 +13,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import { caOnlyMmcif } from '../test_data/molstarStructure'
 import loadMolstar from './loadMolstar'
+import { MEASUREMENT_TAG } from './measurements'
 import stateModelFactory from './model'
 
 import type { ProteinStructureSpec } from './proteinViewSpec'
@@ -231,5 +232,30 @@ test('an assembly picked while the file loads is the one that opens', async () =
   await vi.waitFor(() => {
     expect(structure.loadedAssembly).toBe(structure.assembly)
     expect(structure.loadedToMolstar).toBe(true)
+  }, soon)
+})
+
+// a capture shoots the moment the ready marker says so
+test('the ready marker waits for a distance and a visibility change', async () => {
+  const { view } = openView([{ data: HELIX }])
+  const plugin = await newPlugin()
+  view.setMolstarPluginContext(plugin)
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+  }, soon)
+  const lines = () =>
+    plugin.state.data.select(
+      StateSelection.Generators.root.subtree().withTag(MEASUREMENT_TAG),
+    ).length
+  view.applyFigure({ distances: [{ a: 'A:3', b: 'A:20' }] })
+  expect(view.showLoading).toBe(true)
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+  }, soon)
+  expect(lines()).toBeGreaterThan(0)
+  view.structures[0]!.setShow(false)
+  expect(view.showLoading).toBe(true)
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
   }, soon)
 })

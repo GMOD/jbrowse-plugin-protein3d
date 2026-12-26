@@ -340,8 +340,8 @@ paintedColor: noPaintedColor()
 
 #### volatile: paintsPending
 
-color and surface runs queued or in flight; the ready marker waits for zero (see
-showLoading.ts)
+drawings queued or in flight, a color, a highlight or a distance; the ready
+marker waits for zero (see drawInView)
 
 ```ts
 paintsPending: 0
