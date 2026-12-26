@@ -16,6 +16,13 @@ Each was reproduced unless marked traced.
 
 - Undo rebuilds the view's structures, so they load again and the selection
   goes. An identifier on the structure node would keep them.
+- A saved camera without a radius can be applied before the cartoon is drawn, so
+  its clip depth depends on timing: 26 Å against the scene's 64 in some loads of
+  the HBB E6V pocket figure, a little more fog at the back. Waiting for the
+  drawing fixes it and changes existing figures.
+- After a reader zooms to a residue, a chain pick under a saved camera leaves
+  the eye and opens the clipping to the whole scene, so nearer parts can cover
+  the residue.
 
 ## Launches and sessions
 
