@@ -1332,7 +1332,8 @@ the same in a few.
   `alignmentZoom` and the rest), which are always written: left unset, each
   would take the preference of whoever opens the link. `superposeOn` is written
   as set. `encoding` is written without the lookup steps and the sites mark its
-  color adds on its own.
+  color adds on its own; where that mark was taken off, the steps are written
+  out, which keeps a launch from adding it.
 - Selections are the `initialSelection`, `initialResidues` and
   `initialTranscriptResidues` the view was opened with. A selection clicked
   since is a `lost` line; `report`'s `selection` is the value to write as

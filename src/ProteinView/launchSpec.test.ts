@@ -345,6 +345,24 @@ test('a structure with a transcript of its own carries it beside the launch-wide
   expect(viewState(launched(entry!))).toEqual(viewState(view))
 })
 
+test('a view whose alignment sites were taken off comes back without them', async () => {
+  const view = launched({
+    ...LAUNCH,
+    encoding: { color: { field: 'alignmentDomain' } },
+    marks: undefined,
+  })
+  const drawn = await entryOf(view)
+  expect(drawn.entry!.transform).toBeUndefined()
+  expect(launched(drawn.entry!).marks).toEqual(view.marks)
+  expect(view.marks).toHaveLength(1)
+  view.applyFigure({ marks: [] })
+  const { entry } = await entryOf(view)
+  expect(viewState(launched(entry!))).toEqual({
+    ...viewState(view),
+    marks: undefined,
+  })
+})
+
 test('a structure opened from inline data is left out, said so, and the marks after it renumbered', async () => {
   const view = created([
     { pdbId: '1TUP' },

@@ -36,8 +36,6 @@ Each was reproduced unless marked traced.
 
 ## Launches and sessions
 
-- `launchSpec.ts` `colorMembers`: a view whose alignment sites mark was turned
-  off comes back with it.
 - `upgradeSnapshot.ts`: a mark's misplaced `color` or `label` of the wrong type
   is dropped without a notice rather than refused.
 - `fieldPredicates.ts`: `gt: 5, lt: 5` and `equal` beside a `noneOf` of the same
