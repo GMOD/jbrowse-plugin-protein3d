@@ -1,7 +1,10 @@
 import { SimpleFeature } from '@jbrowse/core/util'
 
 import { clinVarTrackConfFor } from '../LaunchProteinView/components/clinVarTrackSource'
-import { launchProteinAnnotationView } from '../LaunchProteinView/components/launchProteinAnnotationView'
+import {
+  fetchEntryAnnotations,
+  openProteinAnnotationView,
+} from '../LaunchProteinView/components/launchProteinAnnotationView'
 import { canAddTemporaryAssembly } from '../LaunchProteinView/components/proteinAssemblySetup'
 import { describeMissingStructure } from '../LaunchProteinView/resolveGeneLaunch'
 import { uniProtEntry } from '../LaunchProteinView/utils/uniprotAccession'
@@ -46,6 +49,7 @@ export async function launchAnnotationView(args: AnnotationLaunchArgs) {
         : 'no UniProt entry to open',
     )
   }
+  const entry = await fetchEntryAnnotations(session, uniProtEntry(accession))
   const transcript = resolved ? new SimpleFeature(resolved.feature) : undefined
   await withConnectedGenomeView(
     session,
@@ -53,11 +57,11 @@ export async function launchAnnotationView(args: AnnotationLaunchArgs) {
       ? { connectedViewId: launch.connectedViewId, connectedView }
       : {},
     connectedViewId =>
-      launchProteinAnnotationView({
+      openProteinAnnotationView({
         session,
         feature: transcript,
         selectedTranscript: transcript,
-        uniprotId: uniProtEntry(accession),
+        entry,
         connectedViewId,
         connectedAssemblyName: assemblyName,
         clinVar: (linkage, idPrefix) =>

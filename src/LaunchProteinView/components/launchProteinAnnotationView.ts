@@ -9,6 +9,7 @@ import type { Protein1DLinkage } from '../../Protein1DLinkage'
 import type { TemporaryAssemblySession } from './proteinAssemblySetup'
 import type { ProteinTrackConf } from './proteinTrackSetup'
 import type { Feature } from '@jbrowse/core/util'
+import type { AlphaFoldModel } from 'p2s_mapper'
 
 interface TrackLaunchingView {
   id: string
@@ -58,7 +59,6 @@ interface AnnotationViewArgs {
   session: ProteinAnnotationSession
   feature?: Feature
   selectedTranscript?: Feature
-  uniprotId: string
   connectedViewId?: string
   connectedAssemblyName?: string
   clinVar?: ClinVarTrackSource
@@ -91,21 +91,47 @@ async function fetchEntryModel(
   }
 }
 
+/** What the view shows of an entry, and the entry's current accession */
+interface EntryAnnotations {
+  uniprotId: string
+  featureTypes: string[]
+  model?: AlphaFoldModel
+}
+
+/** Fetched before a launch adds anything: a failed download would otherwise
+ * leave a view or a temporary assembly behind */
+export async function fetchEntryAnnotations(
+  session: Pick<ProteinAnnotationSession, 'notifyError'>,
+  accession: string,
+): Promise<EntryAnnotations> {
+  const { uniprotId, featureTypes } = await fetchUniProtFeatures(accession)
+  return {
+    uniprotId,
+    featureTypes,
+    model: await fetchEntryModel(session, uniprotId),
+  }
+}
+
 export async function launchProteinAnnotationView({
+  uniprotId,
+  ...args
+}: AnnotationViewArgs & { uniprotId: string }) {
+  await openProteinAnnotationView({
+    ...args,
+    entry: await fetchEntryAnnotations(args.session, uniprotId),
+  })
+}
+
+export async function openProteinAnnotationView({
   session,
   feature,
   selectedTranscript,
-  uniprotId: accession,
+  entry: { uniprotId, featureTypes, model },
   connectedViewId,
   connectedAssemblyName,
   clinVar,
   sideBySide,
-}: AnnotationViewArgs) {
-  // Fetched before anything is added: a failed download would otherwise
-  // leave a temporary assembly behind with no view on it
-  const { uniprotId, featureTypes } = await fetchUniProtFeatures(accession)
-  const model = await fetchEntryModel(session, uniprotId)
-
+}: AnnotationViewArgs & { entry: EntryAnnotations }) {
   // A second view of an entry, another isoform's say, shares the first's
   // assembly; adding it again makes the host warn. `has`, because `get` reports
   // an unknown name to every plugin that resolves assemblies, and on a
