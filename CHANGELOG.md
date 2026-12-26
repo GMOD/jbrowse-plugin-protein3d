@@ -1,3 +1,9 @@
+## [5.9.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.8.0...v5.9.0) (2026-12-26)
+
+### Bug Fixes
+
+- SARS-CoV-2's P0DTD1 opens its longest AlphaFold model, the polymerase, and the launch dialog's row says which residues it covers, where it opened whichever product the listing put first, 126 residues, as the full-length protein ([9edc4d6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/9edc4d62c00c918f7d0970dde62bd2704d9f3f0b))
+
 ## [5.8.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.7.0...v5.8.0) (2026-12-26)
 
 ### Bug Fixes
