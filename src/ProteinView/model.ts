@@ -773,6 +773,9 @@ function stateModelFactory() {
           self.distances && withoutStructure(self.distances, removed)
         self.transform = transformWithoutStructure(self.transform, removed)
         self.structures.remove(structure)
+        if (self.structures.length === 0) {
+          self.paintedColor = undefined
+        }
         self.setSuperposedKeys([])
       },
       /**

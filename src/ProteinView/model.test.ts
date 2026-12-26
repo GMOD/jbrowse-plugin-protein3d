@@ -1923,6 +1923,9 @@ test('superposeOn is set by its action or applyFigure, saved, and refused by nam
   view.applyFigure({ superposeOn: lid })
   expect(view.superposeOn).toEqual(lid)
   expect(loaded({ ...getSnapshot(view) }).superposeOn).toEqual(lid)
+  // nor does the next structure open under it before it is painted
+  view.addStructure({ url: 'c.cif' })
+  expect(view.colorKey).toBeUndefined()
   expect(() =>
     proteinViewSnapshot({
       structures: [{ url: 'a.cif' }],
