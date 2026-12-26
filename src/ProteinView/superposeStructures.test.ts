@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
+import { PluginCommands } from 'molstar/lib/mol-plugin/commands'
 import { StateSelection } from 'molstar/lib/mol-state'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import { loadCaOnly } from '../test_data/molstarPlugin'
 import { superposeStructures } from './superposeStructures'
@@ -128,6 +129,26 @@ test('a structure the published hierarchy has not caught up with is moved', asyn
       ])
     })
     expect(transforms(plugin)).toHaveLength(1)
+  })
+})
+
+// a view with a saved camera has nothing for the reset to frame, and it threw
+// away the rotation a reader had made before adding a structure
+test('a superposition frames what it placed, unless the view is framed already', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const pivot = await loadCaOnly(plugin, [chain])
+    const other = await loadCaOnly(plugin, [chain])
+    const loads = [
+      load('pivot', pivot.structures),
+      load('other', other.structures),
+    ]
+    const resets = vi.fn()
+    const subscription = PluginCommands.Camera.Reset.subscribe(plugin, resets)
+    await superposeStructures(plugin, loads, undefined, () => true)
+    expect(resets).not.toHaveBeenCalled()
+    await superposeStructures(plugin, loads)
+    expect(resets).toHaveBeenCalledTimes(1)
+    subscription.unsubscribe()
   })
 })
 

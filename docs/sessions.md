@@ -448,7 +448,8 @@ view.applyFigure({
 - Each property is a session property, so a change is saved with the session,
   shared in its link, and undone like any other edit.
 - The camera moves when `camera` changes, not only at load, and Reset Zoom
-  returns to it. Mol\* animates the move, so read the camera once it has landed.
+  returns to it. A chain pick or an added structure leaves it where the reader
+  turned it. Mol\* animates the move, so read the camera once it has landed.
   `{ camera: undefined }`, or an undo that clears it, hands the camera back to
   Mol\*: its default projection and the canvas's own fog return, the scene is
   framed whole, and a structure added later is framed again.

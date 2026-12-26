@@ -114,6 +114,18 @@ a chain pick, an imported alignment or an assembly switch re-superposed the same
 number, and the run's camera reset then undid a framing. A structure that failed
 to load is in neither set.
 
+## A saved camera and its clipping
+
+A view's `camera` is applied once, when its structures settle; a later settling
+only clips to the new scene (`keepSavedCamera`), and a superposition leaves out
+its reset. A saved camera sets `manualReset`, under which Mol\* updates neither
+`radius` nor `radiusMax` when a structure is added. Adding the AlphaFold MET
+model to the MET exon 14 figure grew the scene from 35 to 85 Å; under a camera
+left alone the model's near strands were cut and its far ones lost in fog, 16%
+of the canvas. Read the scene's radius from the scene a reset's `snapshot`
+function is given; `canvas3d.boundingSphere` is a sphere refreshed only when
+Mol\* itself asks the scene for it, and read 79 Å where the scene was 97.
+
 ## Superposition
 
 Mol\*'s `tmAlign` flattens every chain it is given into one with no breaks, so a

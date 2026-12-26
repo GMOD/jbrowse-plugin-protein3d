@@ -10,6 +10,7 @@ import {
 import { superposeStructures } from './superposeStructures'
 
 import type { StructureFilter } from './residueFilter'
+import type { SavedCamera } from './savedCamera'
 import type {
   StructureSuperposerHost,
   SuperpositionKey,
@@ -96,6 +97,7 @@ const TestHost = types
     superposedKeys: [] as readonly SuperpositionKey[],
     superposing: false,
     superposeOn: undefined as SuperposeOn | undefined,
+    camera: undefined as SavedCamera | undefined,
     errors: [] as unknown[],
   }))
   .views(self => ({
@@ -115,6 +117,9 @@ const TestHost = types
     },
     addNotice(e: unknown) {
       self.errors.push(e)
+    },
+    setCamera(camera: SavedCamera) {
+      self.camera = camera
     },
     setSuperposeOn(superposeOn: SuperposeOn | undefined) {
       self.superposeOn = superposeOn
@@ -212,6 +217,16 @@ test('a failure from a plugin swapped away mid-run is not reported', async () =>
   logged.mockRestore()
 })
 
+// asked when the run ends, so a camera set during it counts
+test('a run leaves the camera alone once the view fixes one', () => {
+  const { host, run } = setup({}, 2)
+  run()
+  const framed = mockSuperpose.mock.calls[0]![3]!
+  expect(framed()).toBe(false)
+  host.setCamera({ position: [0, 0, 50], target: [0, 0, 0], up: [0, 1, 0] })
+  expect(framed()).toBe(true)
+})
+
 // The view's structures, each with every model of its load, in view order: the
 // first is the pivot. Reading Mol*'s own list instead aligned each model of an
 // NMR ensemble on its own.
@@ -233,6 +248,7 @@ test('superposes the loaded structures of the view, each with all its models', a
       { label: 'test', structures: [single], mapping: undefined },
     ],
     undefined,
+    expect.any(Function),
   )
 })
 

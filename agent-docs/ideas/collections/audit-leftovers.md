@@ -16,13 +16,6 @@ Each was reproduced unless marked traced.
 
 - Undo rebuilds the view's structures, so they load again and the selection
   goes. An identifier on the structure node would keep them.
-- A view's fixed camera is applied again each time its structures settle, once
-  more after a chain pick and twice after a structure is added (`savedCamera.ts`
-  `keepSavedCamera`, and the Camera.Reset that ends a superposition), which
-  undoes a rotation the reader made. Applying it once needs the superposition to
-  leave out its reset, and a new clipping radius when a structure is added:
-  under `manualReset` Mol\* never refreshes `radiusMax`, so today's second apply
-  is what keeps a larger structure from being clipped.
 
 ## Launches and sessions
 

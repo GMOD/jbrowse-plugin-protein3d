@@ -2,7 +2,9 @@ import { autorun, observable, runInAction } from 'mobx'
 import { Camera } from 'molstar/lib/mol-canvas3d/camera'
 import { Canvas3DParams } from 'molstar/lib/mol-canvas3d/canvas3d'
 import { Vec3 } from 'molstar/lib/mol-math/linear-algebra/3d/vec3'
+import { now } from 'molstar/lib/mol-util/now'
 import { ParamDefinition } from 'molstar/lib/mol-util/param-definition'
+import { BehaviorSubject } from 'rxjs'
 import { expect, test, vi } from 'vitest'
 
 import { keepSavedCamera, liveCamera } from './savedCamera'
@@ -21,20 +23,52 @@ vi.mock('./loadMolstar', async () => {
 })
 
 /**
- * Mol*'s canvas as a camera sees it: its default props, and a reset that
- * lays the requested snapshot over the camera's last state, as
- * resolveCameraReset does, so a fog or clipping a snapshot leaves out
+ * Mol*'s canvas as a camera sees it: its default props, a scene of `radius`,
+ * and a reset resolved at the next commit, which the latest request wins and
+ * which lays its snapshot over the camera's last state and the scene's radius,
+ * as resolveCameraReset does, so a fog or clipping a snapshot leaves out
  * carries over.
  */
 function standInCanvas() {
   let props: Canvas3DProps = ParamDefinition.getDefaultValues(Canvas3DParams)
   let state = Camera.createDefaultSnapshot()
+  let requested: Canvas3DCameraResetOptions | undefined
+  const commited = new BehaviorSubject(now())
+  const scene = { boundingSphereVisible: { center: Vec3(), radius: 40 } }
+  const live = {
+    get state() {
+      return state
+    },
+    transition: { inTransition: false, target: state },
+  }
   return {
+    commited,
+    scene,
+    live,
     get props() {
       return props
     },
     get state() {
       return state
+    },
+    /** the reader's own movement, as Mol*'s trackball writes it */
+    move(change: Partial<Camera.Snapshot>) {
+      state = { ...state, ...change }
+    },
+    commit() {
+      const snapshot =
+        typeof requested?.snapshot === 'function'
+          ? requested.snapshot(scene as never, live as never)
+          : requested?.snapshot
+      if (requested) {
+        const { radius } = scene.boundingSphereVisible
+        state = Camera.copySnapshot(
+          Camera.copySnapshot(Camera.createDefaultSnapshot(), state),
+          { radius, ...snapshot, radiusMax: radius },
+        )
+      }
+      requested = undefined
+      commited.next(now())
     },
     setProps(change: Parameters<Canvas3D['setProps']>[0]) {
       if (typeof change !== 'function') {
@@ -42,13 +76,7 @@ function standInCanvas() {
       }
     },
     requestCameraReset(options?: Canvas3DCameraResetOptions) {
-      const snapshot = options?.snapshot
-      if (snapshot && typeof snapshot !== 'function') {
-        state = Camera.copySnapshot(
-          Camera.copySnapshot(Camera.createDefaultSnapshot(), state),
-          snapshot,
-        )
-      }
+      requested = { ...requested, ...options }
     },
   }
 }
@@ -76,13 +104,17 @@ const CLIPPED: SavedCamera = {
   mode: 'orthographic',
 }
 
-function settle() {
-  return new Promise(resolve => setTimeout(resolve, 0))
+/** Lets the reaction's promises run and the canvas draw a few frames */
+async function settle(canvas: ReturnType<typeof standInCanvas>) {
+  for (let frame = 0; frame < 3; frame++) {
+    await new Promise(resolve => setTimeout(resolve, 0))
+    canvas.commit()
+  }
 }
 
 test('a fixed camera turns off automatic framing and, with a radius, the fog', async () => {
   const { canvas, dispose } = keptView(CLIPPED)
-  await settle()
+  await settle(canvas)
   expect(canvas.props.camera.manualReset).toBe(true)
   expect(canvas.state.fog).toBe(0)
   expect(canvas.state.radius).toBe(8)
@@ -93,11 +125,11 @@ test('a fixed camera turns off automatic framing and, with a radius, the fog', a
 // to put the canvas's own back along with Mol*'s framing and projection
 test("clearing the camera hands Mol* back its framing, projection and the canvas's fog", async () => {
   const { canvas, view, failures, dispose } = keptView(CLIPPED)
-  await settle()
+  await settle(canvas)
   runInAction(() => {
     view.camera = undefined
   })
-  await settle()
+  await settle(canvas)
   const { cameraFog, cameraClipping } = canvas.props
   expect(cameraFog.name).toBe('on')
   expect(canvas.state.fog).toBe(
@@ -116,11 +148,11 @@ test("clearing the camera hands Mol* back its framing, projection and the canvas
 
 test('a camera without a radius keeps the fog a clipped one turned off', async () => {
   const { canvas, view, dispose } = keptView(CLIPPED)
-  await settle()
+  await settle(canvas)
   runInAction(() => {
     view.camera = { ...CLIPPED, radius: undefined }
   })
-  await settle()
+  await settle(canvas)
   expect(canvas.state.fog).toBeGreaterThan(0)
   expect(canvas.props.camera.manualReset).toBe(true)
   dispose()
@@ -132,14 +164,14 @@ test('a view that never fixed a camera leaves the canvas alone', async () => {
   runInAction(() => {
     view.settled = false
   })
-  await settle()
+  await settle(canvas)
   expect(reset).not.toHaveBeenCalled()
   dispose()
 })
 
 test('a camera waits for every structure to load', async () => {
   const { canvas, view, dispose } = keptView(CLIPPED)
-  await settle()
+  await settle(canvas)
   runInAction(() => {
     view.settled = false
   })
@@ -147,13 +179,119 @@ test('a camera waits for every structure to load', async () => {
   runInAction(() => {
     view.camera = { ...CLIPPED, radius: 4 }
   })
-  await settle()
+  await settle(canvas)
   expect(reset).not.toHaveBeenCalled()
   runInAction(() => {
     view.settled = true
   })
-  await settle()
+  await settle(canvas)
   expect(canvas.state.radius).toBe(4)
+  dispose()
+})
+
+const ROTATED = { position: Vec3.create(50, 0, 0), up: Vec3.create(0, 0, 1) }
+
+type KeptView = ReturnType<typeof keptView>
+
+/** Loads the view's structures again, as a chain pick or an added one does */
+async function resettle(
+  { canvas, view }: KeptView,
+  change: Partial<Pick<KeptView['view'], 'camera'>> = {},
+) {
+  runInAction(() => {
+    view.settled = false
+    Object.assign(view, change)
+  })
+  await settle(canvas)
+  runInAction(() => {
+    view.settled = true
+  })
+  await settle(canvas)
+}
+
+test("a rotated camera stays when the structures settle again, clipped to the scene's new size", async () => {
+  const kept = keptView({ ...CLIPPED, radius: undefined })
+  const { canvas, dispose } = kept
+  await settle(canvas)
+  expect([...canvas.state.position]).toEqual([0, 0, 50])
+  expect(canvas.state.radius).toBe(40)
+  canvas.move(ROTATED)
+  canvas.scene.boundingSphereVisible.radius = 90
+  await resettle(kept)
+  expect([...canvas.state.position]).toEqual([50, 0, 0])
+  expect([...canvas.state.up]).toEqual([0, 0, 1])
+  expect(canvas.state).toMatchObject({ radius: 90, radiusMax: 90 })
+  dispose()
+})
+
+test('a camera on its way elsewhere when the structures settle gets there', async () => {
+  const kept = keptView(CLIPPED)
+  const { canvas, dispose } = kept
+  await settle(canvas)
+  canvas.live.transition = {
+    inTransition: true,
+    target: { ...canvas.state, ...ROTATED },
+  }
+  await resettle(kept)
+  expect([...canvas.state.position]).toEqual([50, 0, 0])
+  dispose()
+})
+
+test('a saved radius still clips a larger scene', async () => {
+  const kept = keptView(CLIPPED)
+  const { canvas, dispose } = kept
+  await settle(canvas)
+  canvas.scene.boundingSphereVisible.radius = 90
+  await resettle(kept)
+  expect(canvas.state).toMatchObject({ radius: 8, radiusMax: 90, fog: 0 })
+  dispose()
+})
+
+// Mol* keeps one request, resolved once the whole scene is on the canvas
+test('structures settling twice before a commit still get the saved camera', async () => {
+  const { canvas, view, dispose } = keptView(CLIPPED)
+  runInAction(() => {
+    view.settled = false
+  })
+  runInAction(() => {
+    view.settled = true
+  })
+  await settle(canvas)
+  expect([...canvas.state.position]).toEqual([0, 0, 50])
+  dispose()
+})
+
+// a restored snapshot is parsed again, so its camera is equal and not the same
+test('an undo that reloads the structures under the same camera leaves the reader where they are', async () => {
+  const kept = keptView(CLIPPED)
+  const { canvas, dispose } = kept
+  await settle(canvas)
+  canvas.move(ROTATED)
+  await resettle(kept, { camera: { ...CLIPPED } })
+  expect([...canvas.state.position]).toEqual([50, 0, 0])
+  await resettle(kept, { camera: { ...CLIPPED, position: [0, 30, 0] } })
+  expect([...canvas.state.position]).toEqual([0, 30, 0])
+  dispose()
+})
+
+test('setting an equal camera on a settled view, or restoring a cleared one, applies it', async () => {
+  const { canvas, view, dispose } = keptView(CLIPPED)
+  await settle(canvas)
+  canvas.move(ROTATED)
+  runInAction(() => {
+    view.camera = { ...CLIPPED }
+  })
+  await settle(canvas)
+  expect([...canvas.state.position]).toEqual([0, 0, 50])
+  const { camera } = view
+  for (const next of [undefined, camera]) {
+    canvas.move(ROTATED)
+    runInAction(() => {
+      view.camera = next
+    })
+    await settle(canvas)
+  }
+  expect([...canvas.state.position]).toEqual([0, 0, 50])
   dispose()
 })
 

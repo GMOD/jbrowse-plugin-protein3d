@@ -27,7 +27,7 @@ export interface SavedCamera {
 /** What fixing and releasing a camera needs of Mol*'s canvas. */
 export type CameraCanvas = Pick<
   Canvas3D,
-  'props' | 'setProps' | 'requestCameraReset'
+  'props' | 'setProps' | 'requestCameraReset' | 'commited'
 >
 
 /**
@@ -62,6 +62,34 @@ export function applySavedCamera(
 }
 
 /**
+ * Clips the camera on screen to the scene as it is now, or to the saved
+ * `radius`, and leaves the eye where the reader has it. Mol* does this for its
+ * own framing alone, so under a saved camera a larger structure loaded later
+ * is cut at the first one's depth. Asked for after a commit, since a request
+ * replaces one still waiting on it, such as the saved camera's own.
+ */
+function refreshClipping(
+  canvas: CameraCanvas | undefined,
+  { radius }: SavedCamera,
+) {
+  // `commited` replays its last commit to a new subscriber
+  let replayed = false
+  const subscription = canvas?.commited.subscribe(() => {
+    if (replayed) {
+      subscription?.unsubscribe()
+      canvas.requestCameraReset({
+        durationMs: 0,
+        snapshot: (scene, { state, transition }) => ({
+          ...(transition.inTransition ? transition.target : state),
+          radius: radius ?? scene.boundingSphereVisible.radius,
+        }),
+      })
+    }
+    replayed = true
+  })
+}
+
+/**
  * Hands the camera back to Mol*: its own projection and automatic framing,
  * so a structure loaded later is framed, and the canvas's fog and clipping,
  * then a reset onto the whole scene.
@@ -81,30 +109,48 @@ export function releaseSavedCamera(
 export interface CameraView<P extends { canvas3d?: CameraCanvas }> {
   readonly plugin: P | undefined
   readonly camera: SavedCamera | undefined
-  /** every structure loaded, so the camera frames them all */
+  /** every structure loaded and superposed, so the camera frames them all */
   readonly settled: boolean
 }
 
 /**
- * The body of the reaction that keeps a view's fixed camera on its canvas:
- * applied once every structure has loaded, and when the view's camera is
- * cleared while the canvas still holds one, handed back to Mol*. The canvas
- * says whether it holds one, so an undo or a snapshot clearing the camera
- * releases it as applyFigure does.
+ * Builds the body of the reaction that keeps a view's fixed camera on its
+ * canvas. Each camera is applied once per plugin, when every structure has
+ * settled; the reader moves it from there, and a later settling, after a chain
+ * pick or an added structure, only clips it to the new scene. When the view's
+ * camera is cleared while the canvas still holds one, it is handed back to
+ * Mol*. The canvas says whether it holds one, so an undo or a snapshot clearing
+ * the camera releases it as applyFigure does.
  */
 export function keepSavedCamera<P extends { canvas3d?: CameraCanvas }>(
   view: CameraView<P>,
   onFailure: (plugin: P) => (error: unknown) => void,
 ) {
+  let applied: { plugin: P; camera: SavedCamera } | undefined
   return () => {
     const { plugin, camera } = view
     const canvas = plugin?.canvas3d
+    if (!camera) {
+      applied = undefined
+    } else if (
+      !view.settled &&
+      applied &&
+      JSON.stringify(applied.camera) === JSON.stringify(camera)
+    ) {
+      // an undo reloads the structures and hands back an equal camera
+      applied = { ...applied, camera }
+    }
     if (plugin && camera && view.settled) {
-      loadMolstar()
-        .then(molstar => {
-          applySavedCamera(canvas, molstar, camera)
-        })
-        .catch(onFailure(plugin))
+      if (applied?.plugin === plugin && applied.camera === camera) {
+        refreshClipping(canvas, camera)
+      } else {
+        applied = { plugin, camera }
+        loadMolstar()
+          .then(molstar => {
+            applySavedCamera(canvas, molstar, camera)
+          })
+          .catch(onFailure(plugin))
+      }
     } else if (plugin && !camera && canvas?.props.camera.manualReset) {
       loadMolstar()
         .then(molstar => {
