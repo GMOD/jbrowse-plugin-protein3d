@@ -114,6 +114,11 @@ export async function resolveGeneNameLaunch({
     uniprotId,
     findStructure,
   })
+  if (preferred && launch.transcript.id() !== preferred.id()) {
+    throw new Error(
+      `could not translate a protein sequence for "${transcriptId}"`,
+    )
+  }
   return {
     feature: launch.transcript.toJSON(),
     userProvidedTranscriptSequence: launch.userProvidedTranscriptSequence,

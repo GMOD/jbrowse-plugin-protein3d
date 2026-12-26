@@ -2,9 +2,14 @@ import { ConfigurationSchema } from '@jbrowse/core/configuration'
 import { SimpleFeature } from '@jbrowse/core/util'
 import { expect, test, vi } from 'vitest'
 
-import { findGeneByName, geneUnderHits, noGeneFound } from './findGeneByName'
+import {
+  findGeneByName,
+  geneUnderHits,
+  noGeneFound,
+  resolveGeneNameLaunch,
+} from './findGeneByName'
 
-import type { AbstractSessionModel } from '@jbrowse/core/util'
+import type { AbstractSessionModel, Region } from '@jbrowse/core/util'
 
 const assembly = {
   isValidRefName: (refName: string) =>
@@ -110,6 +115,13 @@ test('no gene found says how many hits the assembly could not place', () => {
   )
 })
 
+const SEQUENCE = ConfigurationSchema('Assembly', {
+  sequence: ConfigurationSchema('Sequence', {
+    adapter: { type: 'frozen', defaultValue: {} },
+    metadata: { type: 'frozen', defaultValue: {} },
+  }),
+}).create()
+
 function codingGene(
   name: string,
   refName: string,
@@ -126,9 +138,9 @@ function codingGene(
   })
 }
 
-/** Finds a gene on a session whose index answers every search with every
- * gene, in file order, labelled by its name as the hosted hubs' are */
-function finderOf(genes: SimpleFeature[]) {
+/** A session whose index answers every search with every gene, in file order,
+ * labelled by its name as the hosted hubs' are, over a genome of `seq` */
+function sessionOf(genes: SimpleFeature[], seq = '') {
   const track = ConfigurationSchema(
     'FeatureTrack',
     {
@@ -137,7 +149,7 @@ function finderOf(genes: SimpleFeature[]) {
     },
     { explicitlyTyped: true },
   ).create({ trackId: 'genes', type: 'FeatureTrack' })
-  const session = {
+  return {
     textSearchManager: {
       search: async () =>
         genes.map(g => ({
@@ -148,19 +160,36 @@ function finderOf(genes: SimpleFeature[]) {
     },
     assemblyManager: {
       waitForAssembly: async () => ({
+        name: 'asm',
+        configuration: SEQUENCE,
+        getGeneticCodeId: () => undefined,
         isValidRefName: (r: string) => genes.some(g => g.get('refName') === r),
         getCanonicalRefName: (r: string) => r,
       }),
     },
     rpcManager: {
       call: async (
-        _id: string,
+        id: string,
         _method: string,
-        { regions }: { regions: { refName: string }[] },
-      ) => genes.filter(g => g.get('refName') === regions[0]?.refName),
+        { regions }: { regions: Region[] },
+      ) =>
+        id === 'getSequence'
+          ? regions.map(
+              r =>
+                new SimpleFeature({
+                  ...r,
+                  uniqueId: 'seq',
+                  seq: seq.slice(r.start, r.end),
+                }),
+            )
+          : genes.filter(g => g.get('refName') === regions[0]?.refName),
     },
     getTrackById: () => track,
   } as unknown as AbstractSessionModel
+}
+
+function finderOf(genes: SimpleFeature[]) {
+  const session = sessionOf(genes)
   return async (gene: string) =>
     (await findGeneByName({ session, gene, assemblyName: 'asm' })).feature.get(
       'name',
@@ -192,4 +221,42 @@ test("a gene's own symbol wins over another's synonym", async () => {
     codingGene('P53', 'chr2'),
   ])
   expect(await find('p53')).toBe('P53')
+})
+
+// the lookup by locus throws on one it cannot translate, and this opened another
+test('a named isoform that does not translate fails the launch rather than open another', async () => {
+  const row = { refName: 'chr1', start: 0, strand: 1 }
+  const isoform = (name: string, end: number) => ({
+    ...row,
+    end,
+    uniqueId: name,
+    type: 'mRNA',
+    name,
+    subfeatures: [{ ...row, end, uniqueId: `${name}-cds`, type: 'CDS' }],
+  })
+  const session = sessionOf(
+    [
+      new SimpleFeature({
+        ...row,
+        end: 200,
+        uniqueId: 'g',
+        type: 'gene',
+        name: 'G',
+        subfeatures: [isoform('whole', 9), isoform('stub', 0)],
+      }),
+    ],
+    'ATGAAATAA'.padEnd(200, 'A'),
+  )
+  const launch = (transcriptId: string) =>
+    resolveGeneNameLaunch({
+      session,
+      gene: 'G',
+      transcriptId,
+      findStructure: false,
+      assemblyName: 'asm',
+    })
+  expect((await launch('whole')).userProvidedTranscriptSequence).toBe('MK*')
+  await expect(launch('stub')).rejects.toThrow(
+    'could not translate a protein sequence for "stub"',
+  )
 })
