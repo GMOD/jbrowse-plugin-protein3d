@@ -13,7 +13,9 @@
   "main": "dist/jbrowse-plugin-protein3d.esm.js",
   "files": [
     "dist",
-    "src"
+    "src",
+    "!src/**/*.test.*",
+    "!src/test_data"
   ],
   "scripts": {
     "test": "vitest run",
