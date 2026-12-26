@@ -234,8 +234,9 @@ structure as a figure without a serialized transcript:
 
 - `camera`: position, target and up in the structure file's coordinates. `mode`
   is `perspective` or `orthographic`; `radius` clips to a slab that deep either
-  side of the target. A camera that does not place the eye, such as a point that
-  is not three numbers, is refused with the reason.
+  side of the target. It wins over the framing a selection written beside it,
+  such as `initialResidues`, would open on. A camera that does not place the
+  eye, such as a point that is not three numbers, is refused with the reason.
 - `surface`: a translucent molecular surface over each polymer, colored as the
   cartoon is; `encoding.opacity.value` is 0 to 1 and defaults to 0.45, the way a
   host display writes a part's constant, as in

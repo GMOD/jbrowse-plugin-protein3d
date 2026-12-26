@@ -375,3 +375,23 @@ test("a labelled highlight on an ensemble marks the residue in every model and w
   expect(spheres).toHaveLength(3)
   expect([...labelAnchors(plugin).values()].map(a => a.label)).toEqual(['Tyr5'])
 })
+
+test('a saved camera stays put beside a seeded residue, which is focused where it is', async () => {
+  const { view } = openView([
+    { data: HELIX, ...MAPPED, initialResidues: { start: 5, end: 5 } },
+  ])
+  view.applyFigure({
+    camera: { position: [0, 0, 50], target: [0, 0, 0], up: [0, 1, 0] },
+  })
+  const plugin = await newPlugin()
+  const moved = vi
+    .spyOn(plugin.managers.camera, 'focusLoci')
+    .mockImplementation(() => {})
+  const focused = vi.spyOn(plugin.managers.structure.focus, 'setFromLoci')
+  view.setMolstarPluginContext(plugin)
+  await vi.waitFor(() => {
+    expect(view.showLoading).toBe(false)
+    expect(focused).toHaveBeenCalled()
+  }, soon)
+  expect(moved).not.toHaveBeenCalled()
+})
