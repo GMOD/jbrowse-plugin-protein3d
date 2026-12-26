@@ -70,9 +70,10 @@ interface AnnotationViewArgs {
 
 /**
  * The entry's own AlphaFold model, whose file urls number the entry. An
- * isoform's model does not, and AlphaFold DB publishes AlphaMissense for human
- * entries alone, so both urls are asked for rather than spelled. A failed
- * lookup costs the tracks of those files and not the view.
+ * isoform's model does not, nor do those of a polyprotein's products, which
+ * the listing files under the entry's accession, and AlphaFold DB publishes
+ * AlphaMissense for human entries alone, so both urls are asked for rather than
+ * spelled. A failed lookup costs the tracks of those files and not the view.
  */
 async function fetchEntryModel(
   session: Pick<ProteinAnnotationSession, 'notifyError'>,
@@ -80,7 +81,7 @@ async function fetchEntryModel(
 ) {
   try {
     const models = await fetchAlphaFoldModels(uniprotId)
-    return models.find(m => m.accession === uniprotId)
+    return models.find(m => m.entity === `AF-${uniprotId}-F1`)
   } catch (e) {
     session.notifyError(
       `Could not look up the AlphaFold confidence and AlphaMissense tracks: ${e}`,

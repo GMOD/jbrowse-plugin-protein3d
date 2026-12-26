@@ -32,6 +32,7 @@ const FILES = 'https://alphafold.ebi.ac.uk/files'
 function prediction(accession: string, amAnnotationsUrl?: string) {
   return {
     uniprotAccession: accession,
+    modelEntityId: `AF-${accession}-F1`,
     cifUrl: `${FILES}/AF-${accession}-F1-model_v6.cif`,
     plddtDocUrl: `${FILES}/AF-${accession}-F1-confidence_v6.json`,
     amAnnotationsUrl,
@@ -214,6 +215,23 @@ test('an isoform model lends the entry neither of its files', async () => {
     session: s,
     feature,
     uniprotId: 'P11532',
+  })
+  expect(trackNames(s)).toEqual(['UniProt-features'])
+})
+
+// AlphaFold DB lists the products of P0DTD1, ORF1ab, each under its accession
+// and numbered from 1, the first of them residues 1368-1493
+test("a product's model lends the polyprotein's entry neither of its files", async () => {
+  stubFetch(() =>
+    Response.json([
+      { ...prediction('P0DTD1'), modelEntityId: 'AF-0000000365840311' },
+    ]),
+  )
+  const s = stubSession()
+  await launchProteinAnnotationView({
+    session: s,
+    feature,
+    uniprotId: 'P0DTD1',
   })
   expect(trackNames(s)).toEqual(['UniProt-features'])
 })
