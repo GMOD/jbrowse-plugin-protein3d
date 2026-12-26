@@ -10,11 +10,13 @@ import {
 } from '../ProteinView/color/expandedColor'
 import { checkedColorSetting } from '../ProteinView/color/setting'
 import { proteinViewSnapshot } from '../ProteinView/proteinViewSpec'
+import { errorMessage } from '../ProteinView/util'
 import { resolveDatasetStructures } from './datasetLaunch'
 import { resolveLaunchVariant } from './launchVariant'
 import { normalizeLaunch } from './normalizeLaunch'
 import { translateLaunchTranscript } from './resolveShortLaunch'
 import {
+  launchAssemblyName,
   resolveTranscriptLinkage,
   withConnectedGenomeView,
 } from './transcriptLinkage'
@@ -134,8 +136,9 @@ export function withGeneModel(
 
 /**
  * Each structure with the transcript it maps through, its own or the launch's,
- * and that transcript's protein: as written, else translated. An alignment the
- * launch supplies needs no protein.
+ * and that transcript's protein: as written, else translated, else the
+ * launch's. One with none of these opens unmapped, and `warnings` says why. An
+ * alignment the launch supplies needs no protein.
  */
 export async function withTranscripts(
   structures: readonly LaunchStructure[],
@@ -146,32 +149,40 @@ export async function withTranscripts(
   }: {
     feature?: SimpleFeatureSerialized
     sequence?: string
-    translate: (transcript: SimpleFeatureSerialized) => Promise<string>
+    translate: (
+      transcript: SimpleFeatureSerialized,
+      connectedViewId: string | undefined,
+    ) => Promise<string>
   },
-): Promise<LaunchStructure[]> {
-  const translations = new Map<SimpleFeatureSerialized, Promise<string>>()
-  const translateOnce = (transcript: SimpleFeatureSerialized) => {
-    const protein = translations.get(transcript) ?? translate(transcript)
-    translations.set(transcript, protein)
-    return protein
-  }
-  return Promise.all(
-    structures.map(async s => {
-      const feature = s.feature ?? launchFeature
-      const written =
-        s.userProvidedTranscriptSequence ??
-        (s.feature ? undefined : launchSequence)
-      return {
-        ...s,
-        feature,
-        userProvidedTranscriptSequence:
-          written ??
-          (feature && !s.pairwiseAlignment
-            ? await translateOnce(feature)
-            : undefined),
+) {
+  const warnings = new Set<string>()
+  const proteinOf = async (s: LaunchStructure) => {
+    const feature = s.feature ?? launchFeature
+    const written =
+      s.userProvidedTranscriptSequence ??
+      (s.feature ? undefined : launchSequence)
+    if (written !== undefined || !feature || s.pairwiseAlignment) {
+      return written
+    }
+    try {
+      return await translate(feature, s.connectedViewId)
+    } catch (e) {
+      if (launchSequence === undefined) {
+        warnings.add(`${errorMessage(e)}; its structure opens unmapped`)
       }
-    }),
-  )
+      return launchSequence
+    }
+  }
+  return {
+    structures: await Promise.all(
+      structures.map(async s => ({
+        ...s,
+        feature: s.feature ?? launchFeature,
+        userProvidedTranscriptSequence: await proteinOf(s),
+      })),
+    ),
+    warnings,
+  }
 }
 
 /**
@@ -182,13 +193,16 @@ export async function withTranscripts(
  */
 export async function launchProteinView(args: LaunchArgs) {
   const { session, ...launch } = args
+  const warn = (warnings: Iterable<string>) => {
+    for (const warning of warnings) {
+      console.warn(warning)
+      session.notify(`Protein view launch: ${warning}`, 'warning')
+    }
+  }
   const normalized = normalizeLaunch(
     await resolveDatasetStructures(session, launch),
   )
-  for (const warning of normalized.warnings) {
-    console.warn(warning)
-    session.notify(`Protein view launch: ${warning}`, 'warning')
-  }
+  warn(normalized.warnings)
   if ('error' in normalized) {
     throw new Error(normalized.error)
   }
@@ -231,18 +245,24 @@ export async function launchProteinView(args: LaunchArgs) {
     )
   }
   const launchFeature = feature ?? resolved?.feature
-  const structures = await withTranscripts(withGeneModel(normalized, named), {
-    feature: launchFeature,
-    sequence:
-      resolved?.userProvidedTranscriptSequence ??
-      userProvidedTranscriptSequence,
-    translate: transcript =>
-      translateLaunchTranscript({
-        session,
-        assemblyName,
-        transcript: new SimpleFeature(transcript),
-      }),
-  })
+  const { structures, warnings } = await withTranscripts(
+    withGeneModel(normalized, named),
+    {
+      feature: launchFeature,
+      sequence:
+        resolved?.userProvidedTranscriptSequence ??
+        userProvidedTranscriptSequence,
+      translate: (transcript, ownViewId) =>
+        translateLaunchTranscript({
+          session,
+          assemblyName:
+            launchAssemblyName(session, { connectedViewId: ownViewId }) ??
+            assemblyName,
+          transcript: new SimpleFeature(transcript),
+        }),
+    },
+  )
+  warn(warnings)
   const placedVariant = variant
     ? await resolveLaunchVariant({
         session,

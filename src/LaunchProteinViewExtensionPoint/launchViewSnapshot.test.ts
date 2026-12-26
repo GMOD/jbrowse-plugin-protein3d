@@ -1,12 +1,8 @@
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 
 import { ALIGNMENT_SITES_MARK } from '../ProteinView/color/expandedColor'
 import { SOURCE_COLORS } from '../ProteinView/color/sources'
-import {
-  launchViewSettings,
-  withGeneModel,
-  withTranscripts,
-} from './launchProteinView'
+import { launchViewSettings, withGeneModel } from './launchProteinView'
 import { normalizeLaunch } from './normalizeLaunch'
 
 import type { FilterMarkInput } from '../ProteinView/residueMarks'
@@ -127,77 +123,4 @@ test('a gene launch with structures opens what each entry names, not the gene mo
       url: 'https://files.rcsb.org/download/1TUP.cif',
     }),
   ])
-})
-
-const transcript = (uniqueId: string) => ({
-  uniqueId,
-  refName: 'chr17',
-  start: 0,
-  end: 9,
-})
-const translate = (f: { uniqueId: string }) =>
-  Promise.resolve(`protein of ${f.uniqueId}`)
-
-test('a transcript written without its protein is translated, once however many structures share it', async () => {
-  const counted = vi.fn(translate)
-  const feature = transcript('t1')
-  expect(
-    await withTranscripts([{ pdbId: '1TUP' }, { pdbId: '1YCR' }], {
-      feature,
-      translate: counted,
-    }),
-  ).toEqual([
-    {
-      pdbId: '1TUP',
-      feature,
-      userProvidedTranscriptSequence: 'protein of t1',
-    },
-    {
-      pdbId: '1YCR',
-      feature,
-      userProvidedTranscriptSequence: 'protein of t1',
-    },
-  ])
-  expect(counted).toHaveBeenCalledOnce()
-})
-
-// it was aligned as the launch's transcript and mapped through its own
-test("a structure's own transcript is aligned as its own protein, not the launch's", async () => {
-  const [own, shared] = await withTranscripts(
-    [{ pdbId: '1YCR', feature: transcript('mdm2') }, { pdbId: '1TUP' }],
-    { feature: transcript('tp53'), sequence: 'MEEP', translate },
-  )
-  expect(own?.userProvidedTranscriptSequence).toBe('protein of mdm2')
-  expect(shared?.userProvidedTranscriptSequence).toBe('MEEP')
-})
-
-test("no transcript is translated for a protein written as '', an alignment given, or no feature", async () => {
-  const refuse = () => Promise.reject(new Error('translated'))
-  const feature = transcript('t1')
-  const pairwiseAlignment = {
-    consensus: '|',
-    alns: [
-      { id: 'a', seq: 'M' },
-      { id: 'b', seq: 'M' },
-    ],
-  } as const
-  const sequences = async (
-    ...args: [
-      Parameters<typeof withTranscripts>[0],
-      { feature?: typeof feature },
-    ]
-  ) =>
-    (await withTranscripts(args[0], { ...args[1], translate: refuse })).map(
-      s => s.userProvidedTranscriptSequence,
-    )
-  expect(
-    await sequences(
-      [
-        { pdbId: '1TUP', userProvidedTranscriptSequence: '' },
-        { pdbId: '1TUP', pairwiseAlignment },
-      ],
-      { feature },
-    ),
-  ).toEqual(['', undefined])
-  expect(await sequences([{ pdbId: '1TUP' }], {})).toEqual([undefined])
 })

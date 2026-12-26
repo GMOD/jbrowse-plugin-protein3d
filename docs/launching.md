@@ -185,7 +185,10 @@ itself, and `transcriptId` is then not looked up.
 Spell out the inputs the genome↔protein mapping needs. Use this for hand-crafted
 links where no loaded track holds the transcript, or when an embedding app
 already holds the data. A `feature` written without its
-`userProvidedTranscriptSequence` is translated on the connected assembly:
+`userProvidedTranscriptSequence` is translated on the assembly of its
+structure's `connectedViewId`, else the launch's; one that cannot be, as where
+the session holds several assemblies and nothing names one, opens unmapped with
+a warning:
 
 ```js
 const session = `spec-${JSON.stringify({
@@ -960,7 +963,8 @@ Each entry of `structures` is one structure: a source (`url`, `data`,
 `userProvidedTranscriptSequence` and `connectedViewId` written on the launch are
 the defaults every entry shares, and an entry may carry its own. An entry with a
 `feature` of its own and no `userProvidedTranscriptSequence` is aligned to that
-feature's translation, not the launch's.
+feature's translation, and to the launch's sequence only where it cannot be
+translated.
 
 Written on the launch itself, the per-structure keys describe its one structure.
 Beside `structures` they apply to no structure, so the launch reports each by
