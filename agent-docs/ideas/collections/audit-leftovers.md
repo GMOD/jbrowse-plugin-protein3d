@@ -16,8 +16,6 @@ Each was reproduced unless marked traced.
 
 - Undo rebuilds the view's structures, so they load again and the selection
   goes. An identifier on the structure node would keep them.
-- A chain picked while the first alignment runs is dropped by a remount
-  (`structureAligner.ts`, the `choose` decision).
 
 ## Simplifications
 

@@ -562,6 +562,29 @@ test('reloading the same entities keeps a chain pick that is still aligning', as
   expect(model.mappedEntityId).toBe('1')
 })
 
+test('reloading the same entities keeps a chain pick made while the first alignment ran', async () => {
+  const parent = TestParent.create({
+    structures: [{ userProvidedTranscriptSequence: 'MKAA' }],
+  })
+  const model = parent.structures[0]!
+  // the automatic choice is 3, one residue off the transcript
+  const entities = [
+    THREE_CHAINS[0]!,
+    THREE_CHAINS[2]!,
+    { entityId: '4', seq: 'MKGG', seqIds: [1, 2, 3, 4], chains: ['D'] },
+  ]
+  model.setStructureData({ entities })
+  expect(model.aligning).toBe(true)
+  const picked = '4'
+  model.chooseEntity(picked)
+  model.setStructureData({ entities: entities.map(e => ({ ...e })) })
+  expect(model.pendingEntityId).toBe(picked)
+  await vi.waitFor(() => {
+    expect(model.alignmentPending).toBe(false)
+  })
+  expect(model.mappedEntityId).toBe(picked)
+})
+
 test('the structure reads settled only once the answer is in', async () => {
   const { model } = loadThreeChains()
   const seenWhenSettled: (string | undefined)[] = []
