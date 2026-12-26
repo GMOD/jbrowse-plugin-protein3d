@@ -555,6 +555,29 @@ test('a filter mark colored by a field paints each residue through the view colo
   })
 })
 
+test('a filter mark on an ordinal scale keys each number its field takes', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const { structures } = await loadCaOnly(plugin, twoChains)
+    const { keys } = await syncResidueMarks({
+      plugin,
+      structures: [{ molstarStructures: structures, tables: [CONFIDENT] }],
+      marks: [
+        {
+          mark: 'sphere',
+          filter: [{ field: 'residue', lte: 2 }],
+          encoding: { color: { field: 'residue', scale: { type: 'ordinal' } } },
+        },
+      ],
+      color: { transform: [], presets: viewPresets(colorSettingOf({})) },
+      labels: false,
+    })
+    expect(keys[0]?.key).toMatchObject({
+      entries: [{ label: '1' }, { label: '2' }],
+    })
+  })
+})
+
 const named = [
   {
     asym: 'A',

@@ -410,6 +410,44 @@ test('residue paints N to C over the polymers’ author numbers by default', asy
   })
 })
 
+test('a B-factor ramp and the chain key read what is drawn, not a chain or a water left out', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const residues = Array<string>(12).fill('ALA')
+    const { structures } = await loadCaOnly(
+      plugin,
+      [
+        { asym: 'A', entity: '1', residues, bFactors: residues.map(() => 20) },
+        { asym: 'B', entity: '2', residues, bFactors: residues.map(() => 90) },
+      ],
+      { drawChains: ['A'] },
+    )
+    const loaded = structures.map(molstarStructure => ({ molstarStructure }))
+    expect(await recolor(plugin, { field: 'chain' }, loaded)).toMatchObject({
+      paint: { keyed: ['A'] },
+    })
+    expect(await recolor(plugin, { field: 'bFactor' }, loaded)).toMatchObject({
+      paint: { type: 'ramp', domainMin: 20, domainMax: 20 },
+    })
+  })
+})
+
+test('an ordinal scale names each number of a field read off the structure', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const { structures } = await loadCaOnly(plugin, [chain])
+    const loaded = structures.map(molstarStructure => ({ molstarStructure }))
+    const scale = { type: 'ordinal' }
+    const numbered = await recolor(plugin, { field: 'residue', scale }, loaded)
+    expect(numbered).toMatchObject({ paint: { keyed: ['1', '2', '3'] } })
+    const painted = colorByResidue(structures[0]!, numbered!)
+    expect(new Set(Object.values(painted)).size).toBe(3)
+    expect(
+      await recolor(plugin, { field: 'hydrophobicity', scale }, loaded),
+    ).toMatchObject({ paint: { keyed: ['1.9', '-3.9', '1.8'] } })
+  })
+})
+
 test('a ramp of placed values keys its grey while a drawn residue of the mapped entity has none', () => {
   const placedValues = {
     entityId: '1',

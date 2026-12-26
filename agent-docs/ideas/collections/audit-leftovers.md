@@ -9,12 +9,8 @@ Each was reproduced unless marked traced.
 
 ## Drawing
 
-- `applyColorTheme.ts` `fieldValues`: a `bFactor` ramp and the `chain` key read
-  the whole structure, so waters and chains left out stretch the ramp and add
-  rows.
-- An ordinal scale over a numeric field paints grey on a mark, and on the view
-  for `residue`, with no notice (`residueSelection.ts` `residueColorValues`,
-  `color/proteinColorTheme.ts`).
+- An ordinal scale over `plddt` paints the view grey with no notice
+  (`applyColorTheme.ts` `fieldValues`); a mark's names each number.
 
 ## Lifecycle
 
