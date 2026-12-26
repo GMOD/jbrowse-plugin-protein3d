@@ -103,7 +103,7 @@ export default function useStructureLaunch({
     view,
     structureSequences,
     preferredTranscriptId,
-    resetKey: pivot?.key,
+    resetKey: pivot?.kind === 'alphafold' ? pivot.model.url : pivot?.key,
   })
 
   // Until the first structure's chains arrive the ranking has none and orders
