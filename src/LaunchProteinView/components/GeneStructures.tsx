@@ -362,7 +362,7 @@ const GeneStructures = observer(function GeneStructures({
                 ? []
                 : [
                     {
-                      message: `RCSB did not describe the added entries, so their ids are unconfirmed:${errorMessage(addedSummaries.error)}`,
+                      message: `RCSB did not describe the added entries, so their ids are unconfirmed: ${errorMessage(addedSummaries.error)}`,
                       retry: addedSummaries.retry,
                       retrying: addedSummaries.isLoading,
                     },
