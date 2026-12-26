@@ -5,6 +5,8 @@ import { UNIPROT_FEATURE_COLOR } from '../../ProteinView/uniprotFeatureTypes'
 import { proteinTrackConfs } from './proteinTrackSetup'
 
 const GFF = 'https://rest.uniprot.org/uniprotkb/P04637.gff'
+const alphaMissenseUrl =
+  'https://alphafold.ebi.ac.uk/files/AF-P04637-F1-aa-substitutions.csv'
 
 const alphaMissense = {
   type: 'MultiQuantitativeTrack',
@@ -13,9 +15,7 @@ const alphaMissense = {
   assemblyNames: ['P04637'],
   adapter: {
     type: 'AlphaMissensePathogenicityAdapter',
-    location: {
-      uri: 'https://alphafold.ebi.ac.uk/files/AF-P04637-F1-aa-substitutions.csv',
-    },
+    location: { uri: alphaMissenseUrl },
   },
   displays: [
     {
@@ -63,6 +63,7 @@ test('prefixed by the accession, the configs are the ones the session used to ho
       uniprotId: 'P04637',
       featureTypes: ['Chain', 'DNA binding'],
       confidenceUrl: 'https://example.org/confidence.json',
+      alphaMissenseUrl,
       idPrefix: 'P04637',
     }),
   ).toEqual([
@@ -104,15 +105,16 @@ test('prefixed by the accession, the configs are the ones the session used to ho
   ])
 })
 
-test('an entry with no confidence url gets no confidence track', () => {
+test('an entry with neither file gets neither track', () => {
   expect(
     proteinTrackConfs({
       uniprotId: 'P04637',
       featureTypes: [],
       confidenceUrl: undefined,
+      alphaMissenseUrl: undefined,
       idPrefix: 'P04637',
     }),
-  ).toEqual([featureTrack(60), alphaMissense])
+  ).toEqual([featureTrack(60)])
 })
 
 // TP53's fifteen types drew nineteen GPU tracks, three past the page's
@@ -122,6 +124,7 @@ test('every feature type is a section of one track, ordered and colored by one o
     uniprotId: 'P04637',
     featureTypes: ['Turn', 'Novel type', 'Chain', 'Domain', 'Another type'],
     confidenceUrl: undefined,
+    alphaMissenseUrl: undefined,
     idPrefix: 'P04637',
   })
   expect(features).toEqual(featureTrack(190))
@@ -134,6 +137,7 @@ test("the 1D track paints a type the 3D bar's color, and an unlisted one grey", 
     uniprotId: 'P04637',
     featureTypes: [],
     confidenceUrl: undefined,
+    alphaMissenseUrl: undefined,
     idPrefix: 'P04637',
   })
   const { scale } = (
@@ -158,6 +162,7 @@ test('the prefix reaches every track and display id, and nothing else', () => {
     uniprotId: 'P04637',
     featureTypes: ['Chain'],
     confidenceUrl: 'https://example.org/confidence.json',
+    alphaMissenseUrl,
   }
   const plain = proteinTrackConfs({ ...args, idPrefix: 'P04637' })
   const prefixed = proteinTrackConfs({ ...args, idPrefix: 'view1-P04637' })

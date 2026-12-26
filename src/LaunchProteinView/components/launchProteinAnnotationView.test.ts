@@ -26,10 +26,30 @@ const GFF = [
   '',
 ].join('\n')
 
-function stubGff() {
-  const fetched = vi.fn(async () => new Response(GFF))
-  vi.stubGlobal('fetch', fetched)
-  return fetched
+const FILES = 'https://alphafold.ebi.ac.uk/files'
+
+function prediction(accession: string, amAnnotationsUrl?: string) {
+  return {
+    uniprotAccession: accession,
+    cifUrl: `${FILES}/AF-${accession}-F1-model_v6.cif`,
+    plddtDocUrl: `${FILES}/AF-${accession}-F1-confidence_v6.json`,
+    amAnnotationsUrl,
+    sequence: 'MEEP',
+  }
+}
+
+const HUMAN = [
+  prediction('P04637', `${FILES}/AF-P04637-F1-aa-substitutions.csv`),
+  prediction('P04637-2'),
+]
+
+function stubFetch(models: () => Response = () => Response.json(HUMAN)) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url.includes('/api/prediction/') ? models() : new Response(GFF),
+    ),
+  )
 }
 
 interface StubView {
@@ -108,18 +128,18 @@ test('a failed UniProt download adds no assembly, track or view', async () => {
 // the session track list rejects a config naming a temporary assembly, and the
 // stub has no `addSessionTrackConf` to call
 test('every track config goes to the view, under ids the view prefixes', async () => {
-  stubGff()
+  stubFetch()
   const s = stubSession()
   await launchProteinAnnotationView({
     session: s,
     feature,
     uniprotId: 'P04637',
-    confidenceUrl: 'https://example.org/confidence.json',
   })
   const confs = proteinTrackConfs({
     uniprotId: 'P04637',
     featureTypes: ['Chain', 'DNA binding'],
-    confidenceUrl: 'https://example.org/confidence.json',
+    confidenceUrl: `${FILES}/AF-P04637-F1-confidence_v6.json`,
+    alphaMissenseUrl: `${FILES}/AF-P04637-F1-aa-substitutions.csv`,
     idPrefix: 'view1-P04637',
   })
   expect(confs).toHaveLength(3)
@@ -134,7 +154,7 @@ test('every track config goes to the view, under ids the view prefixes', async (
 // adding the assembly a second time made the host warn "already exists", and
 // another isoform of an entry is the usual reason for a second view
 test('a second view of an entry reuses its assembly and opens its own tracks', async () => {
-  const fetched = stubGff()
+  stubFetch()
   const s = stubSession()
   await launchProteinAnnotationView({
     session: s,
@@ -146,43 +166,68 @@ test('a second view of an entry reuses its assembly and opens its own tracks', a
     feature,
     uniprotId: 'P04637',
   })
-  expect(fetched).toHaveBeenCalledTimes(2)
   expect(s.addTemporaryAssembly).toHaveBeenCalledOnce()
   expect(s.addView).toHaveBeenCalledTimes(2)
   const idsOf = (viewId: string) =>
     s.launched.filter(l => l.viewId === viewId).map(l => l.trackId)
-  expect(idsOf('view1')).toHaveLength(2)
+  expect(idsOf('view1')).toHaveLength(3)
   expect(idsOf('view2')).toEqual(
     idsOf('view1').map(id => id.replace('view1-', 'view2-')),
   )
-  expect(new Set(s.launched.map(l => l.trackId)).size).toBe(4)
+  expect(new Set(s.launched.map(l => l.trackId)).size).toBe(6)
 })
 
-// a view that lost its confidence track used to hand that gap to every later
-// view of the entry, because the first launch's tracks were the only ones
-test('a later view gets the confidence track an earlier one had no url for', async () => {
-  stubGff()
+function trackNames(s: ReturnType<typeof stubSession>, viewId = 'view1') {
+  return s.launched
+    .filter(l => l.viewId === viewId)
+    .map(l => l.trackId.slice(l.trackId.indexOf('-', viewId.length + 1) + 1))
+}
+
+// AlphaFold DB publishes AlphaMissense for human entries alone, and the track
+// was opened on a url that answered 404
+test('an entry AlphaFold DB lists no AlphaMissense for gets no such track', async () => {
+  stubFetch(() => Response.json([prediction('P02340')]))
   const s = stubSession()
   await launchProteinAnnotationView({
     session: s,
     feature,
-    uniprotId: 'P04637',
+    uniprotId: 'P02340',
   })
+  expect(trackNames(s)).toEqual(['UniProt-features', 'AlphaFold-confidence'])
+  expect(s.notifyError).not.toHaveBeenCalled()
+})
+
+// dystrophin has isoform models and none of its entry
+test('an isoform model lends the entry neither of its files', async () => {
+  stubFetch(() => Response.json([prediction('P11532-4')]))
+  const s = stubSession()
   await launchProteinAnnotationView({
     session: s,
     feature,
-    uniprotId: 'P04637',
-    confidenceUrl: 'https://example.org/confidence.json',
+    uniprotId: 'P11532',
   })
-  expect(
-    s.launched
-      .filter(l => l.trackId.endsWith('-AlphaFold-confidence'))
-      .map(l => l.viewId),
-  ).toEqual(['view2'])
+  expect(trackNames(s)).toEqual(['UniProt-features'])
+})
+
+test('AlphaFold DB failing costs its tracks, by name, and not the view', async () => {
+  stubFetch(() => new Response('busy', { status: 503 }))
+  const s = stubSession()
+  const launch = () =>
+    launchProteinAnnotationView({ session: s, feature, uniprotId: 'P04637' })
+  await launch()
+  expect(trackNames(s)).toEqual(['UniProt-features'])
+  expect(s.notifyError).toHaveBeenCalledOnce()
+  expect(s.notifyError.mock.calls[0]?.[0]).toMatch(
+    /AlphaFold confidence and AlphaMissense tracks.*503/,
+  )
+  // a later view asks again
+  stubFetch()
+  await launch()
+  expect(trackNames(s, 'view2')).toHaveLength(3)
 })
 
 test('a track that fails to open is reported by name and the rest still open', async () => {
-  stubGff()
+  stubFetch()
   const s = stubSession(async trackId => {
     if (trackId.endsWith('-UniProt-features')) {
       throw new Error('no such adapter')
@@ -200,6 +245,7 @@ test('a track that fails to open is reported by name and the rest still open', a
   )
   expect(s.views[0]?.events).toEqual([
     'view1-P04637-UniProt-features',
+    'view1-P04637-AlphaFold-confidence',
     'view1-P04637-AlphaMissense-scores',
     'nav P04637 P04637',
   ])
@@ -216,7 +262,7 @@ const linkedArgs = {
 // the ClinVar track waits on an alignment and a range read of the VCF, so
 // the tracks that need only the entry do not wait with it
 test('the ClinVar track opens last, built for the view the linkage names', async () => {
-  stubGff()
+  stubFetch()
   const s = stubSession()
   const clinVar = vi.fn(
     async (linkage: { uniprotId: string }, idPrefix: string) => ({
@@ -243,7 +289,7 @@ test('the ClinVar track opens last, built for the view the linkage names', async
 })
 
 test('no ClinVar track where the source has none, and its failure is its own', async () => {
-  stubGff()
+  stubFetch()
   const none = stubSession()
   await launchProteinAnnotationView({
     session: none,
@@ -268,7 +314,7 @@ test('no ClinVar track where the source has none, and its failure is its own', a
 })
 
 test('an unlinked view asks for no ClinVar track', async () => {
-  stubGff()
+  stubFetch()
   const s = stubSession()
   const clinVar = vi.fn(async () => undefined)
   await launchProteinAnnotationView({
@@ -283,7 +329,7 @@ test('an unlinked view asks for no ClinVar track', async () => {
 // the host snackbars a config it rejects and resolves undefined, so a second
 // message from here would say the same thing twice
 test('a track the host declines adds no second error', async () => {
-  stubGff()
+  stubFetch()
   const s = stubSession(async () => undefined)
   await launchProteinAnnotationView({
     session: s,
@@ -295,7 +341,7 @@ test('a track the host declines adds no second error', async () => {
 })
 
 test('a view that cannot open tracks fails the launch', async () => {
-  stubGff()
+  stubFetch()
   const s = { ...stubSession(), addView: vi.fn(() => ({ id: 'view1' })) }
   await expect(
     launchProteinAnnotationView({ session: s, feature, uniprotId: 'P04637' }),
@@ -339,14 +385,14 @@ function dialogLaunch(
 }
 
 test('the dialog 1D launch with the box ticked splits the view off to the right', async () => {
-  stubGff()
+  stubFetch()
   const { s, moves } = splitSession()
   await dialogLaunch(s, true)
   expect(moves).toEqual([{ type: 'splitRight', viewId: 'view1' }])
 })
 
 test('the dialog 1D launch with the box unticked stacks the view', async () => {
-  stubGff()
+  stubFetch()
   const { s, moves } = splitSession()
   await dialogLaunch(s, false)
   expect(s.addView).toHaveBeenCalledTimes(1)
@@ -354,7 +400,7 @@ test('the dialog 1D launch with the box unticked stacks the view', async () => {
 })
 
 test('a 1D launch passing no sideBySide stacks the view, preference or not', async () => {
-  stubGff()
+  stubFetch()
   vi.stubGlobal('localStorage', {
     getItem: () => 'true',
     setItem: () => {},
@@ -366,7 +412,7 @@ test('a 1D launch passing no sideBySide stacks the view, preference or not', asy
 })
 
 test('a 1D launch passing the stored preference reads it at click', async () => {
-  stubGff()
+  stubFetch()
   let stored = false
   const { s, moves } = splitSession()
   const { launch1D } = getConditionalProteinLaunches({
@@ -420,7 +466,7 @@ function cellSession() {
 }
 
 test('two 1D launches beside the genome view share the one other cell', async () => {
-  stubGff()
+  stubFetch()
   const { s, cells } = cellSession()
   const transcript = new SimpleFeature({
     uniqueId: 'tx',

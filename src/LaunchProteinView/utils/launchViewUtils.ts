@@ -105,24 +105,18 @@ async function launch1DProteinView({
   feature,
   selectedTranscript,
   uniprotId,
-  confidenceUrl,
   sideBySide,
 }: Omit<LaunchViewParams, 'session' | 'uniprotId'> & {
   session: AbstractSessionModel & TemporaryAssemblySession
   uniprotId: string
-  confidenceUrl?: string
   // explicit only: left undefined the view is added below
   sideBySide?: boolean
 }) {
-  // An isoform's pLDDT is in the isoform's numbering and has no place on the
-  // entry
-  const entry = uniProtEntry(uniprotId)
   await launchProteinAnnotationView({
     session,
     selectedTranscript,
     feature,
-    uniprotId: entry,
-    confidenceUrl: entry === uniprotId ? confidenceUrl : undefined,
+    uniprotId: uniProtEntry(uniprotId),
     connectedViewId: view.id,
     connectedAssemblyName: view.assemblyNames[0],
     sideBySide,
@@ -153,10 +147,8 @@ export function getConditionalProteinLaunches({
   feature,
   selectedTranscript,
   uniprotId,
-  confidenceUrl,
   sideBySide,
 }: LaunchViewParams & {
-  confidenceUrl?: string
   // A function is read when the launch runs, for a caller whose answer is a
   // stored preference that may change while its menu stays mounted
   sideBySide?: boolean | (() => boolean)
@@ -172,7 +164,6 @@ export function getConditionalProteinLaunches({
               feature,
               selectedTranscript,
               uniprotId,
-              confidenceUrl,
               sideBySide:
                 typeof sideBySide === 'function' ? sideBySide() : sideBySide,
             })

@@ -1,3 +1,5 @@
+import { fetchAlphaFoldModels } from 'p2s_mapper'
+
 import { formatViewName } from '../utils/launchViewUtils'
 import { maybeLaunchSideBySide } from '../utils/sideBySide'
 import { setupProteinAssembly } from './proteinAssemblySetup'
@@ -60,7 +62,6 @@ interface AnnotationViewArgs {
   feature?: Feature
   selectedTranscript?: Feature
   uniprotId: string
-  confidenceUrl?: string
   connectedViewId?: string
   connectedAssemblyName?: string
   clinVar?: ClinVarTrackSource
@@ -70,26 +71,45 @@ interface AnnotationViewArgs {
   sideBySide?: boolean
 }
 
-export async function launchProteinAnnotationView(args: AnnotationViewArgs) {
-  // Fetched before anything is added: a failed download would otherwise
-  // leave a temporary assembly behind with no view on it
-  const featureTypes = await fetchUniProtFeatureTypes(args.uniprotId)
-  await openProteinAnnotationView({ ...args, featureTypes })
+/**
+ * The entry's own AlphaFold model, whose file urls number the entry. An
+ * isoform's model does not, and AlphaFold DB publishes AlphaMissense for human
+ * entries alone, so both urls are asked for rather than spelled. A failed
+ * lookup costs the tracks of those files and not the view.
+ */
+async function fetchEntryModel(
+  session: Pick<ProteinAnnotationSession, 'notifyError'>,
+  uniprotId: string,
+) {
+  try {
+    const models = await fetchAlphaFoldModels(uniprotId)
+    return models.find(m => m.accession === uniprotId)
+  } catch (e) {
+    session.notifyError(
+      `Could not look up the AlphaFold confidence and AlphaMissense tracks: ${e}`,
+      e,
+    )
+    return undefined
+  }
 }
 
-/** The view, once the entry's feature types are in hand. */
-export async function openProteinAnnotationView({
+export async function launchProteinAnnotationView({
   session,
   feature,
   selectedTranscript,
   uniprotId,
-  confidenceUrl,
   connectedViewId,
   connectedAssemblyName,
-  featureTypes,
   clinVar,
   sideBySide,
-}: AnnotationViewArgs & { featureTypes: string[] }) {
+}: AnnotationViewArgs) {
+  // Fetched before anything is added: a failed download would otherwise
+  // leave a temporary assembly behind with no view on it
+  const [featureTypes, model] = await Promise.all([
+    fetchUniProtFeatureTypes(uniprotId),
+    fetchEntryModel(session, uniprotId),
+  ])
+
   // A second view of an entry, another isoform's say, shares the first's
   // assembly; adding it again makes the host warn. `has`, because `get` reports
   // an unknown name to every plugin that resolves assemblies, and on a
@@ -157,7 +177,8 @@ export async function openProteinAnnotationView({
   for (const conf of proteinTrackConfs({
     uniprotId,
     featureTypes,
-    confidenceUrl,
+    confidenceUrl: model?.confidenceUrl,
+    alphaMissenseUrl: model?.alphaMissenseUrl,
     idPrefix,
   })) {
     await open(conf)

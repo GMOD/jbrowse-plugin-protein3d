@@ -39,10 +39,6 @@ Each was reproduced unless marked traced.
 - `launchProteinView.ts`: a `feature` with no sequence is never translated,
   which the schema says it is, and an entry of `structures` with a `feature` of
   its own takes the launch's sequence.
-- `proteinTrackSetup.ts`: the 1D view's AlphaMissense url is spelled by hand and
-  404s for any protein that is not human. Taking it and the pLDDT url from
-  `fetchAlphaFoldModels` where the view opens would also stop an isoform's pLDDT
-  landing on the entry, and drop `confidenceUrl` from five signatures.
 - `launchSpec.ts` `colorMembers`: a view whose alignment sites mark was turned
   off comes back with it.
 - `upgradeSnapshot.ts`: a mark's misplaced `color` or `label` of the wrong type

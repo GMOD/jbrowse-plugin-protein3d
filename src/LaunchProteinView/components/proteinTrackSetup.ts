@@ -113,10 +113,15 @@ function alphaFoldConfidenceTrackConf({
   }
 }
 
-function alphaMissenseTrackConf(
-  uniprotId: string,
-  idPrefix: string,
-): ProteinTrackConf {
+function alphaMissenseTrackConf({
+  uniprotId,
+  alphaMissenseUrl,
+  idPrefix,
+}: {
+  uniprotId: string
+  alphaMissenseUrl: string
+  idPrefix: string
+}): ProteinTrackConf {
   return {
     type: 'MultiQuantitativeTrack',
     trackId: `${idPrefix}-AlphaMissense-scores`,
@@ -125,7 +130,7 @@ function alphaMissenseTrackConf(
     adapter: {
       type: 'AlphaMissensePathogenicityAdapter',
       location: {
-        uri: `https://alphafold.ebi.ac.uk/files/AF-${uniprotId}-F1-aa-substitutions.csv`,
+        uri: alphaMissenseUrl,
       },
     },
     displays: [
@@ -150,11 +155,13 @@ export function proteinTrackConfs({
   uniprotId,
   featureTypes,
   confidenceUrl,
+  alphaMissenseUrl,
   idPrefix,
 }: {
   uniprotId: string
   featureTypes: string[]
   confidenceUrl: string | undefined
+  alphaMissenseUrl: string | undefined
   idPrefix: string
 }): ProteinTrackConf[] {
   return [
@@ -162,6 +169,8 @@ export function proteinTrackConfs({
     ...(confidenceUrl
       ? [alphaFoldConfidenceTrackConf({ uniprotId, confidenceUrl, idPrefix })]
       : []),
-    alphaMissenseTrackConf(uniprotId, idPrefix),
+    ...(alphaMissenseUrl
+      ? [alphaMissenseTrackConf({ uniprotId, alphaMissenseUrl, idPrefix })]
+      : []),
   ]
 }
