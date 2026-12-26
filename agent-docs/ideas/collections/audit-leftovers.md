@@ -36,9 +36,5 @@ Each was reproduced unless marked traced.
 
 ## Other repos
 
-- `p2s_mapper`: RCSB aligns a fluorescent protein's chromophore as one residue
-  where UniProt has three, so features past it sit two residues off (1EMA).
-- `g2p_mapper`: on the reverse strand CDS rows sort by start where JBrowse sorts
-  by end, which differs only when one row holds another.
 - msaview: `genomeToMSA` compares a hover's refName and not its assembly, so a
   hover on another genome's chr17 lights a column.
