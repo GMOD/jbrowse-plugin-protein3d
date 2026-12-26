@@ -1,6 +1,10 @@
+import { ConfigurationSchema } from '@jbrowse/core/configuration'
+import { SimpleFeature } from '@jbrowse/core/util'
 import { expect, test, vi } from 'vitest'
 
-import { geneUnderHits, noGeneFound } from './findGeneByName'
+import { findGeneByName, geneUnderHits, noGeneFound } from './findGeneByName'
+
+import type { AbstractSessionModel } from '@jbrowse/core/util'
 
 const assembly = {
   isValidRefName: (refName: string) =>
@@ -104,4 +108,88 @@ test('no gene found says how many hits the assembly could not place', () => {
   ).toBe(
     'no coding gene named "TP53" in the tracks the GRCh38 search index names; 1 of the 2 search hits name a location GRCh38 cannot place, such as "chr17:7668421-7687550"; an index written with other reference names (chr17 for 17) needs refName aliases on the assembly',
   )
+})
+
+function codingGene(
+  name: string,
+  refName: string,
+  names: Record<string, string | string[]> = {},
+) {
+  const row = { refName, start: 100, end: 109, strand: 1 }
+  return new SimpleFeature({
+    ...row,
+    ...names,
+    uniqueId: name,
+    type: 'gene',
+    name,
+    subfeatures: [{ ...row, uniqueId: `${name}-cds`, type: 'CDS' }],
+  })
+}
+
+/** Finds a gene on a session whose index answers every search with every
+ * gene, in file order, labelled by its name as the hosted hubs' are */
+function finderOf(genes: SimpleFeature[]) {
+  const track = ConfigurationSchema(
+    'FeatureTrack',
+    {
+      trackId: { type: 'string', defaultValue: '' },
+      adapter: { type: 'frozen', defaultValue: {} },
+    },
+    { explicitlyTyped: true },
+  ).create({ trackId: 'genes', type: 'FeatureTrack' })
+  const session = {
+    textSearchManager: {
+      search: async () =>
+        genes.map(g => ({
+          getLabel: () => g.get('name'),
+          getLocation: () => `${g.get('refName')}:101-109`,
+          getTrackId: () => 'genes',
+        })),
+    },
+    assemblyManager: {
+      waitForAssembly: async () => ({
+        isValidRefName: (r: string) => genes.some(g => g.get('refName') === r),
+        getCanonicalRefName: (r: string) => r,
+      }),
+    },
+    rpcManager: {
+      call: async (
+        _id: string,
+        _method: string,
+        { regions }: { regions: { refName: string }[] },
+      ) => genes.filter(g => g.get('refName') === regions[0]?.refName),
+    },
+    getTrackById: () => track,
+  } as unknown as AbstractSessionModel
+  return async (gene: string) =>
+    (await findGeneByName({ session, gene, assemblyName: 'asm' })).feature.get(
+      'name',
+    )
+}
+
+// Delta and dorsal: the index ignores case and answers with both
+test("a fly's Dl is not its dl", async () => {
+  const find = finderOf([codingGene('dl', 'chr2L'), codingGene('Dl', 'chr3R')])
+  expect(await find('Dl')).toBe('Dl')
+  expect(await find('dl')).toBe('dl')
+  expect(await find('DL')).toBe('dl')
+})
+
+// the hubs index both beside Name, so the search found the gene and the launch
+// said it was not there
+test('a gene is found by its locus tag and its synonyms', async () => {
+  const find = finderOf([
+    codingGene('katG', 'NC_000962.3', { locus_tag: 'Rv1908c' }),
+    codingGene('ERBB2', 'chr17', { gene_synonym: ['CD340', 'HER2'] }),
+  ])
+  expect(await find('Rv1908c')).toBe('katG')
+  expect(await find('HER2')).toBe('ERBB2')
+})
+
+test("a gene's own symbol wins over another's synonym", async () => {
+  const find = finderOf([
+    codingGene('TP53BP2', 'chr1', { gene_synonym: 'p53' }),
+    codingGene('P53', 'chr2'),
+  ])
+  expect(await find('p53')).toBe('P53')
 })

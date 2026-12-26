@@ -24,24 +24,46 @@ interface FoundGene {
   trackId: string
 }
 
-const GENE_NAME_ATTRIBUTES = ['gene_name', 'gene', 'name', 'id', 'gene_id']
+const OWN_NAMES = ['gene_name', 'gene', 'name', 'id', 'gene_id']
+const OTHER_NAMES = ['locus_tag', 'old_locus_tag', 'gene_synonym']
 
-function isNamed(feature: Feature, name: string) {
-  return GENE_NAME_ATTRIBUTES.some(attribute => {
-    const value: unknown = feature.get(attribute)
-    return typeof value === 'string' && value.toLowerCase() === name
-  })
+function isNamed(
+  feature: Feature,
+  name: string,
+  attributes: readonly string[],
+) {
+  return attributes.some(attribute =>
+    [feature.get(attribute)]
+      .flat()
+      .some(value => typeof value === 'string' && value.toLowerCase() === name),
+  )
+}
+
+/**
+ * The hits in the order a name means them: labelled with it as written, then in
+ * another case, then found by another attribute, as a synonym is. The index
+ * ignores case, and a fly's `Dl` (Delta) and `dl` (dorsal) are two genes.
+ */
+function closestLabelFirst<H extends { getLabel: () => string }>(
+  hits: readonly H[],
+  gene: string,
+) {
+  const rank = (label: string) =>
+    label === gene ? 0 : label.toLowerCase() === gene.toLowerCase() ? 1 : 2
+  return hits.toSorted((a, b) => rank(a.getLabel()) - rank(b.getLabel()))
 }
 
 // A text index lists a hit per indexed feature, so a search for TP53 answers
 // with the gene and, where the transcripts carry its name, each of them too.
-// The gene is the one whose own attributes, or whose transcripts', say so.
+// The gene is the one whose own attributes, or whose transcripts', say so, by
+// its symbol before its locus tag or a synonym.
 function geneNamed(features: Feature[], name: string) {
-  return features.find(
-    f =>
-      isCodingFeature(f) &&
-      (isNamed(f, name) || codingTranscripts(f).some(t => isNamed(t, name))),
-  )
+  const genes = features.filter(isCodingFeature)
+  const namedBy = (attributes: readonly string[]) =>
+    genes.find(f =>
+      [f, ...codingTranscripts(f)].some(t => isNamed(t, name, attributes)),
+    )
+  return namedBy(OWN_NAMES) ?? namedBy(OTHER_NAMES)
 }
 
 /**
@@ -256,9 +278,12 @@ export async function findGeneByName({
   if (!assembly) {
     throw new Error(`assembly "${assemblyName}" not found`)
   }
-  const hits = await textSearchManager.search(
-    { queryString: gene, searchType: 'exact' },
-    assemblyName,
+  const hits = closestLabelFirst(
+    await textSearchManager.search(
+      { queryString: gene, searchType: 'exact' },
+      assemblyName,
+    ),
+    gene,
   )
   const name = gene.toLowerCase()
   const found = await geneUnderHits({
