@@ -303,7 +303,11 @@ async function drawHighlights({
   }
   for (const { molstarStructure, marks, filter, residueKeys } of structures) {
     const root = structureRootCell(plugin, molstar, molstarStructure)
-    if (!root) {
+    // the root holds the file's coordinates, and a superposition hangs its
+    // transform under it
+    const placed =
+      plugin.helpers.substructureParent.get(molstarStructure)?.transform.ref
+    if (!root || placed === undefined) {
       continue
     }
     const { chainTest, residueTest } = drawnTests(MS, {
@@ -353,14 +357,11 @@ async function drawHighlights({
         const anchor = update.toRoot().apply(
           StateTransforms.Model.MultiStructureSelectionFromExpression,
           {
-            selections: [{ key: 'a', ref: root.transform.ref, expression }],
+            selections: [{ key: 'a', ref: placed, expression }],
             isTransitive: true,
             label,
           },
-          {
-            dependsOn: [root.transform.ref],
-            tags: [SESSION_HIGHLIGHTS_TAG],
-          },
+          { dependsOn: [placed], tags: [SESSION_HIGHLIGHTS_TAG] },
         )
         anchors.set(anchor.ref, {
           label,

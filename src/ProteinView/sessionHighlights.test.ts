@@ -11,6 +11,7 @@ import { RESIDUE_MARKS_TAG, syncResidueMarks } from './residueMarks'
 import {
   DEFAULT_HIGHLIGHT_COLOR,
   SESSION_HIGHLIGHTS_TAG,
+  anchorLoci,
   copyCenters,
   highlightCameraSnapshot,
   labelAnchors,
@@ -22,6 +23,7 @@ import {
   withoutLabelledResidues,
 } from './sessionHighlights'
 import { setStructuresHidden } from './structureVisibility'
+import { superposeStructures } from './superposeStructures'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
 import type { StructureFilter } from './residueFilter'
@@ -468,4 +470,57 @@ test('a protein change over two codons reads as its N-terminal residue', () => {
     labels: true,
   })
   expect(mark?.label).toBe('Gly12')
+})
+
+test('the label of a superposed structure points at its residue where the superposition put it', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    const load = async (asym: string[]) => {
+      const { structures } = await loadCaOnly(
+        plugin,
+        asym.map((a, i) => ({
+          asym: a,
+          entity: `${asym.length - i}`,
+          residues: Array(30).fill('ALA'),
+        })),
+      )
+      return structures
+    }
+    const mapping = {
+      entityId: '1',
+      residues: new Map(
+        Array.from(
+          { length: 30 },
+          (_, i) => [i + 1, { transcript: i, code: 'A' }] as const,
+        ),
+      ),
+    }
+    const pivot = await load(['A'])
+    // its mapped chain sits 20 Å along x from the pivot's
+    const mobile = await load(['B', 'A'])
+    const sync = () =>
+      syncSessionHighlightMarks({
+        plugin,
+        structures: [
+          {
+            molstarStructure: mobile[0]!,
+            marks: residues([codon(104, 'G12')]),
+          },
+        ],
+      })
+    const molstar = await loadMolstar()
+    const labelX = () =>
+      copyCenters(
+        molstar,
+        anchorLoci(molstar, tagged(plugin).anchors[0]?.obj)!,
+      )[0]?.center[0]
+    await sync()
+    const inFile = labelX()!
+    await superposeStructures(plugin, [
+      { label: 'pivot', structures: pivot, mapping },
+      { label: 'mobile', structures: mobile, mapping },
+    ])
+    expect(labelX()).toBeCloseTo(inFile - 20)
+    await sync()
+    expect(labelX()).toBeCloseTo(inFile - 20)
+  })
 })
