@@ -28,6 +28,7 @@ type GenomeNavigator = Pick<
   | 'bpToPx'
   | 'bpPerPx'
   | 'width'
+  | 'displayedRegions'
 >
 
 type NavigateToResiduesModel = IAnyStateTreeNode &
@@ -129,7 +130,7 @@ export async function navigateToResidues({
       // chromosome the view goes there at the scale it has
       const half = Math.round((connectedView.bpPerPx * connectedView.width) / 2)
       await connectedView.navToLocString(
-        `${refName}:${Math.max(1, center - half)}-${center + half}`,
+        `${refName}:${Math.max(1, center - half)}-${center + half}${connectedView.displayedRegions[0]?.reversed ? '[rev]' : ''}`,
       )
     }
   }

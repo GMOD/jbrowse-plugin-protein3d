@@ -225,6 +225,7 @@ test('navigation without base-level zoom centers on the middle of the range', as
     assemblyNames: ['hg38'],
     bpPerPx: 10,
     width: 800,
+    displayedRegions: [],
     bpToPx: () => ({ index: 0, offsetPx: 0 }),
     async navToLocString() {
       return true
@@ -245,27 +246,41 @@ test('navigation without base-level zoom centers on the middle of the range', as
 
 // centerAt does nothing on a chromosome the view does not display, so a click
 // went unanswered
-test('navigation without base-level zoom goes to the chromosome at the scale the view has', async () => {
+test('navigation without base-level zoom goes to the chromosome at the scale and orientation the view has', async () => {
   const model = makeModel()
-  const navigated: string[] = []
-  const connectedView = {
-    assemblyNames: ['hg38'],
-    bpPerPx: 10,
-    width: 800,
-    bpToPx: () => undefined,
-    async navToLocString(input: string) {
-      navigated.push(input)
-      return true
-    },
-    centerAt: () => {},
+  const navigatedFrom = async (reversed: boolean) => {
+    const navigated: string[] = []
+    const connectedView = {
+      assemblyNames: ['hg38'],
+      bpPerPx: 10,
+      width: 800,
+      displayedRegions: [
+        {
+          assemblyName: 'hg38',
+          refName: 'chr1',
+          start: 0,
+          end: 9,
+          reversed,
+        },
+      ],
+      bpToPx: () => undefined,
+      async navToLocString(input: string) {
+        navigated.push(input)
+        return true
+      },
+      centerAt: () => {},
+    }
+    await navigateToResidues({
+      model: { ...mappingModel(model), connectedView, zoomToBaseLevel: false },
+      ranges: [{ start: 100, end: 101 }],
+    })
+    return navigated
   }
   const [start, end] = codonSpan(mappingModel(model), 100)!
-  await navigateToResidues({
-    model: { ...mappingModel(model), connectedView, zoomToBaseLevel: false },
-    ranges: [{ start: 100, end: 101 }],
-  })
   const center = Math.floor((start + end) / 2)
-  expect(navigated).toEqual([`chr17:${center - 4000}-${center + 4000}`])
+  const loc = `chr17:${center - 4000}-${center + 4000}`
+  expect(await navigatedFrom(false)).toEqual([loc])
+  expect(await navigatedFrom(true)).toEqual([`${loc}[rev]`])
 })
 
 test('genome<->protein hover directions are mutual inverses', () => {
