@@ -2,7 +2,9 @@
 // real browser, so the docs can't silently rot (e.g. an AlphaFold URL version
 // bump, or a regression in the connectedView launch wiring).
 //
-// It loads four specs through the local dev app:
+// It loads four specs through the local dev app, 1, 3 and 4 as the page writes
+// them, on the local config's tracks; the page elides the sequence and feature
+// of the 2nd, so that one is spelled out here:
 //   1. standalone ProteinView (structure streams + sequence extracted)
 //   2. connected ProteinView + LinearGenomeView via the `connectedView` param
 //      (genome<->protein mapping built, structure aligned, genome tracks render)
@@ -18,6 +20,8 @@
 //
 // Exits non-zero if any assertion failed. Writes a screenshot of the
 // connected view to test-screenshots/docs-connected.png on success.
+
+import { readFileSync } from 'node:fs'
 
 import puppeteer from 'puppeteer'
 
@@ -72,12 +76,49 @@ const TP53_FEATURE = {
 const STRUCTURE_URL =
   'https://alphafold.ebi.ac.uk/files/AF-P04637-F1-model_v6.cif'
 
-const standaloneSpec = { views: [{ type: 'ProteinView', url: STRUCTURE_URL }] }
 const CONNECTED_VIEW = {
   assembly: 'hg38',
   loc: 'chr17:7,668,421-7,687,550',
   tracks: ['hg38-ncbiRefSeq', 'clinvar_ncbi_hg38'],
 }
+
+const documented = [
+  ...readFileSync('docs/launching.md', 'utf8').matchAll(
+    /&session=spec-(\{.*\})$/gm,
+  ),
+].map(([, spec]) => JSON.parse(spec).views[0])
+
+/** The page's example taking exactly these arguments */
+function documentedSpec(...keys) {
+  const view = documented.find(
+    ({ type, ...args }) =>
+      type === 'ProteinView' &&
+      Object.keys(args).toSorted().join() === keys.toSorted().join(),
+  )
+  if (!view) {
+    throw new Error(
+      `docs/launching.md has no ProteinView example of ${keys.join(', ')}`,
+    )
+  }
+  return {
+    views: [
+      {
+        ...view,
+        ...(view.connectedView
+          ? {
+              height: 540,
+              connectedView: {
+                ...view.connectedView,
+                tracks: CONNECTED_VIEW.tracks,
+              },
+            }
+          : {}),
+      },
+    ],
+  }
+}
+
+const standaloneSpec = documentedSpec('url')
 const connectedSpec = {
   views: [
     {
@@ -92,32 +133,12 @@ const connectedSpec = {
 }
 // Short form: url/feature/sequence all derived from uniprotId + transcriptId,
 // resolved out of the hg38-ncbiRefSeq track at `loc`.
-const shortSpec = {
-  views: [
-    {
-      type: 'ProteinView',
-      height: 540,
-      uniprotId: 'P04637',
-      transcriptId: 'NM_000546.6',
-      connectedView: CONNECTED_VIEW,
-    },
-  ],
-}
+const shortSpec = documentedSpec('uniprotId', 'transcriptId', 'connectedView')
 // Short form against an experimental structure. 1TUP is p53's core domain bound
 // to DNA: entity [0] and [1] are the DNA strands and the protein is entity [2],
 // so this only maps correctly if chooseMappedEntity resolves the chain by
 // alignment rather than taking entity [0].
-const pdbShortSpec = {
-  views: [
-    {
-      type: 'ProteinView',
-      height: 540,
-      pdbId: '1TUP',
-      transcriptId: 'NM_000546.6',
-      connectedView: CONNECTED_VIEW,
-    },
-  ],
-}
+const pdbShortSpec = documentedSpec('pdbId', 'transcriptId', 'connectedView')
 
 // --- tiny harness -----------------------------------------------------------
 const failures = []

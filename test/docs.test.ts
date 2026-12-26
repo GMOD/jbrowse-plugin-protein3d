@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 
 import { expect, test } from 'vitest'
 
+import { normalizeAnnotationLaunch } from '../src/LaunchProteinViewExtensionPoint/normalizeAnnotationLaunch'
+import { normalizeLaunch } from '../src/LaunchProteinViewExtensionPoint/normalizeLaunch'
 import { MENU_FIELDS } from '../src/ProteinView/color/presets'
 import { SOURCE_COLORS } from '../src/ProteinView/color/sources'
 
@@ -69,4 +71,22 @@ test('the Color by table in docs/launching.md has a row for every field of the c
       ),
     ),
   )
+})
+
+test('every session spec link in docs/launching.md is one its launch takes without a warning', () => {
+  const views = [
+    ...read('docs/launching.md').matchAll(/&session=spec-(\{.*\})$/gm),
+  ].flatMap(([, spec = '']) => {
+    const parsed: { views: { type: string }[] } = JSON.parse(spec)
+    return parsed.views
+  })
+  expect(views.length).toBeGreaterThan(5)
+  for (const { type, ...launch } of views) {
+    const { warnings, ...rest } =
+      type === 'ProteinAnnotationView'
+        ? normalizeAnnotationLaunch(launch)
+        : normalizeLaunch(launch)
+    expect(rest).not.toHaveProperty('error')
+    expect(warnings).toEqual([])
+  }
 })

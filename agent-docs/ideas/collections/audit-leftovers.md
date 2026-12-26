@@ -52,10 +52,7 @@ Each was reproduced unless marked traced.
 
 ## Checks
 
-- `pnpm test:docs` runs hard-coded copies of the examples and never reads
-  `docs/launching.md`.
 - No workflow runs `check-demos`, and `check-host-floor` runs only at release.
-- The npm package carries the tests and `src/test_data`, about 1 MB.
 
 ## Other repos
 
