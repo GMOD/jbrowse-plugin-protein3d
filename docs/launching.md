@@ -154,11 +154,13 @@ Given `transcriptId`, the plugin:
   `tracks` and picks the first transcript whose name, ID or `transcript_id`
   matches `transcriptId` (trailing version optional, so `NM_000546` matches
   `NM_000546.6`; `transcript_id` is how an Ensembl GFF3 spells the ID without
-  its `transcript:` prefix). The accession of its protein matches too: a
-  bacterial or viral gene has no transcript record, and one that codes for
-  several proteins, as SARS-CoV-2's ORF1ab does, lists each by its own, so
-  `YP_009724389` names the polyprotein read through the ribosomal slip and
-  `YP_009725295` the shorter one that stops before it,
+  its `transcript:` prefix). A transcript whose id is `transcriptId` as written
+  wins over another version of it, so TAIR's `AT1G01020.2` is not answered by
+  `AT1G01020.1`. The accession of its protein matches too: a bacterial or viral
+  gene has no transcript record, and one that codes for several proteins, as
+  SARS-CoV-2's ORF1ab does, lists each by its own, so `YP_009724389` names the
+  polyprotein read through the ribosomal slip and `YP_009725295` the shorter one
+  that stops before it,
 - translates that transcript's CDS against the connected assembly to build the
   alignment sequence.
 

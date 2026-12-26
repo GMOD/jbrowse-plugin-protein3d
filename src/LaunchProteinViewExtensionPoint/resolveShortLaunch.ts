@@ -3,6 +3,10 @@ import { parseLocString } from '@jbrowse/core/util'
 import { stripTrailingVersion } from 'p2s_mapper'
 
 import { codingTranscripts } from '../LaunchProteinView/codingFeature'
+import {
+  bareId,
+  transcriptIds,
+} from '../LaunchProteinView/utils/structureDatasets'
 import { fetchProteinSeq } from '../LaunchProteinView/utils/translateTranscripts'
 import { trackConfigNode } from '../trackConfigNode'
 
@@ -32,24 +36,22 @@ export function getTrackId(track: string | Record<string, unknown>) {
   return typeof trackId === 'string' ? trackId : undefined
 }
 
-// `transcript_id` because Ensembl's GFF3 prefixes the ID (`transcript:ENST…`),
-// and the protein's accession because a bacterial or viral gene has no other
-// name for what it codes for
-export function transcriptMatches(transcript: Feature, transcriptId: string) {
-  const target = stripTrailingVersion(transcriptId)
-  return [
-    transcript.get('name'),
-    transcript.get('id'),
-    transcript.get('transcript_id'),
-    transcript.id(),
-    transcript.get('protein_id'),
-    ...(transcript.get('subfeatures') ?? []).map(sub => sub.get('protein_id')),
-  ].some(
-    candidate =>
-      typeof candidate === 'string' &&
-      (candidate === transcriptId ||
-        stripTrailingVersion(candidate) === target),
-  )
+/**
+ * The transcript an id names, with or without its version. The id as written
+ * wins over another version of it, since TAIR numbers a gene's isoforms that
+ * way: `AT1G01010.2` is not `AT1G01010.1`.
+ */
+export function findTranscript(transcripts: Feature[], transcriptId: string) {
+  const id = bareId(transcriptId)
+  const base = stripTrailingVersion(id)
+  const listed = transcripts.map(transcript => ({
+    transcript,
+    ids: [transcript.id(), ...transcriptIds(transcript)].map(bareId),
+  }))
+  return (
+    listed.find(({ ids }) => ids.includes(id)) ??
+    listed.find(({ ids }) => ids.some(i => stripTrailingVersion(i) === base))
+  )?.transcript
 }
 
 // Gene models live on feature tracks; a spec's variant or alignments track
@@ -64,7 +66,7 @@ export function featureTrackConfig(
     : undefined
 }
 
-async function findTranscript({
+async function fetchTranscript({
   session,
   trackConfs,
   region,
@@ -85,13 +87,9 @@ async function findTranscript({
         regions: [region],
       },
     )
-    for (const feat of feats) {
-      const hit = codingTranscripts(feat).find(t =>
-        transcriptMatches(t, transcriptId),
-      )
-      if (hit) {
-        return hit
-      }
+    const hit = findTranscript(feats.flatMap(codingTranscripts), transcriptId)
+    if (hit) {
+      return hit
     }
   }
   return undefined
@@ -148,7 +146,7 @@ export async function resolveShortLaunch({
   }
 
   const trackIds = trackSpecs.map(getTrackId).filter(t => t !== undefined)
-  const transcript = await findTranscript({
+  const transcript = await fetchTranscript({
     session,
     trackConfs: trackIds.flatMap(trackId => {
       const conf = featureTrackConfig(session, trackId)

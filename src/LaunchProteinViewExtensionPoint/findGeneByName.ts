@@ -12,8 +12,8 @@ import {
 import { formatViewName } from '../LaunchProteinView/utils/launchViewUtils'
 import {
   featureTrackConfig,
+  findTranscript,
   getTrackId,
-  transcriptMatches,
 } from './resolveShortLaunch'
 
 import type { ConnectedViewSpec } from './resolveShortLaunch'
@@ -80,7 +80,7 @@ export async function resolveGeneNameLaunch({
     preferredLoc: connectedView?.loc,
   })
   const preferred = transcriptId
-    ? codingTranscripts(feature).find(t => transcriptMatches(t, transcriptId))
+    ? findTranscript(codingTranscripts(feature), transcriptId)
     : undefined
   if (transcriptId && !preferred) {
     throw new Error(`transcript "${transcriptId}" not found in ${gene}`)

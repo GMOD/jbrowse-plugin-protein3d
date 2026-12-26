@@ -2,7 +2,7 @@ import { ConfigurationSchema } from '@jbrowse/core/configuration'
 import { SimpleFeature } from '@jbrowse/core/util'
 import { expect, test, vi } from 'vitest'
 
-import { resolveShortLaunch, transcriptMatches } from './resolveShortLaunch'
+import { findTranscript, resolveShortLaunch } from './resolveShortLaunch'
 
 import type { AbstractSessionModel } from '@jbrowse/core/util'
 
@@ -176,7 +176,27 @@ test("finds a bacterial gene's protein by accession, version or not", async () =
       { ...row, uniqueId: 'cds', type: 'CDS', protein_id: 'NP_417179.1' },
     ],
   })
-  expect(transcriptMatches(gene, 'NP_417179')).toBe(true)
-  expect(transcriptMatches(gene, 'NP_417179.1')).toBe(true)
-  expect(transcriptMatches(gene, 'NP_417180')).toBe(false)
+  expect(findTranscript([gene], 'NP_417179')).toBe(gene)
+  expect(findTranscript([gene], 'NP_417179.1')).toBe(gene)
+  expect(findTranscript([gene], 'NP_417180')).toBeUndefined()
+})
+
+// TAIR writes a gene's isoforms as versions of its id, and the first of them
+// answered for every other
+test('a transcript named with its version is that one, not the first of its id', () => {
+  const isoform = (name: string) =>
+    new SimpleFeature({
+      uniqueId: name,
+      refName: 'Chr1',
+      start: 0,
+      end: 9,
+      type: 'mRNA',
+      name,
+    })
+  const isoforms = ['AT1G01020.1', 'AT1G01020.2'].map(isoform)
+  const named = (id: string) => findTranscript(isoforms, id)?.get('name')
+  expect(named('AT1G01020.2')).toBe('AT1G01020.2')
+  expect(named('AT1G01020')).toBe('AT1G01020.1')
+  // an accession whose annotation has moved on a version still opens
+  expect(findTranscript([isoform('NM_000546.6')], 'NM_000546.5')).toBeDefined()
 })

@@ -79,7 +79,8 @@ export function readStructureDatasets(jbrowse: object): StructureDataset[] {
 const ID_PREFIX = /^(?:transcript:|gene:|rna-|gene-|cds-)/
 const VERSION = /\.\d+$/
 
-function bareId(id: string) {
+/** An id without the type prefix Ensembl and NCBI write in a GFF3 `ID` */
+export function bareId(id: string) {
   return id.trim().replace(ID_PREFIX, '')
 }
 
@@ -163,7 +164,9 @@ const TRANSCRIPT_IDS = ['name', 'Name', 'id', 'ID', 'transcript_id']
 const PROTEIN_IDS = ['protein_id']
 const GENE_IDS = ['gene_name', 'gene', 'name', 'Name', 'gene_id', 'id', 'ID']
 
-function transcriptIds(transcript: Feature) {
+/** Every id a file gives a coding transcript, its protein's accession among
+ * them: a bacterial or viral gene has no other name for what it codes for */
+export function transcriptIds(transcript: Feature) {
   const cds = transcript
     .get('subfeatures')
     ?.find(sub => sub.get('type')?.toLowerCase() === 'cds')
