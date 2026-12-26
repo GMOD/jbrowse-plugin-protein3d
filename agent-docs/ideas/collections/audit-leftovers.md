@@ -38,8 +38,6 @@ Each was reproduced unless marked traced.
 
 - `fieldPredicates.ts`: `gt: 5, lt: 5` and `equal` beside a `noneOf` of the same
   value pass validation.
-- With "Zoom to base level" off, a click does nothing while the genome view
-  shows another chromosome (`proteinToGenomeMapping.ts`, traced).
 
 ## Simplifications
 

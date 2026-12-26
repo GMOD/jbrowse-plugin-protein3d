@@ -22,7 +22,12 @@ interface ProteinGenomeMappingModel {
 
 type GenomeNavigator = Pick<
   LinearGenomeViewModel,
-  'assemblyNames' | 'navToLocString' | 'centerAt'
+  | 'assemblyNames'
+  | 'navToLocString'
+  | 'centerAt'
+  | 'bpToPx'
+  | 'bpPerPx'
+  | 'width'
 >
 
 type NavigateToResiduesModel = IAnyStateTreeNode &
@@ -76,7 +81,7 @@ export function structureRangesToGenomeRegions({
 }
 
 /** Moves the connected genome view to the codons of `ranges`, introns and any
- * residues between them included. */
+ * residues between them included, keeping its scale unless it zooms to bases. */
 export async function navigateToResidues({
   model,
   ranges,
@@ -116,7 +121,17 @@ export async function navigateToResidues({
     const { assemblyManager } = session
     const assembly = assemblyManager.get(assemblyName)
     const canonicalRefName = assembly?.getCanonicalRefName(refName) ?? refName
-    connectedView.centerAt((start + end) / 2, canonicalRefName)
+    const center = Math.floor((start + end) / 2)
+    if (connectedView.bpToPx({ refName: canonicalRefName, coord: center })) {
+      connectedView.centerAt(center, canonicalRefName)
+    } else {
+      // centerAt moves only along what the view displays, so on another
+      // chromosome the view goes there at the scale it has
+      const half = Math.round((connectedView.bpPerPx * connectedView.width) / 2)
+      await connectedView.navToLocString(
+        `${refName}:${Math.max(1, center - half)}-${center + half}`,
+      )
+    }
   }
 }
 
