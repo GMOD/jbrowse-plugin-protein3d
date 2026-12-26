@@ -4,6 +4,7 @@ import { clinVarTrackConfFor } from '../components/clinVarTrackSource'
 import { launchProteinAnnotationView } from '../components/launchProteinAnnotationView'
 import { canAddTemporaryAssembly } from '../components/proteinAssemblySetup'
 import { maybeLaunchSideBySide } from './sideBySide'
+import { uniProtEntry } from './uniprotAccession'
 import { getGeneDisplayName, getTranscriptDisplayName } from './util'
 
 import type { ProteinStructureSpec } from '../../ProteinView/proteinViewSpec'
@@ -83,16 +84,6 @@ export async function launch3DProteinView({
   const proteinView = await addProteinView(session, snap)
   maybeLaunchSideBySide(session, proteinView.id, sideBySide, view.id)
   return proteinView
-}
-
-/**
- * The entry a 1D view opens for an accession. UniProt publishes features for
- * the entry, not for `P04637-7`, whose GFF is a header alone. The view aligns
- * the transcript to the entry's sequence, so an isoform's residues still land
- * on their own codons.
- */
-export function uniProtEntry(uniprotId: string) {
-  return uniprotId.replace(/-\d+$/, '')
 }
 
 // The 1D annotation view adds a temporary assembly, so it requires a session

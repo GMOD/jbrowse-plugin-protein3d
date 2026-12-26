@@ -4,7 +4,7 @@ import { clinVarTrackConfFor } from '../LaunchProteinView/components/clinVarTrac
 import { launchProteinAnnotationView } from '../LaunchProteinView/components/launchProteinAnnotationView'
 import { canAddTemporaryAssembly } from '../LaunchProteinView/components/proteinAssemblySetup'
 import { describeMissingStructure } from '../LaunchProteinView/resolveGeneLaunch'
-import { uniProtEntry } from '../LaunchProteinView/utils/launchViewUtils'
+import { uniProtEntry } from '../LaunchProteinView/utils/uniprotAccession'
 import { normalizeAnnotationLaunch } from './normalizeAnnotationLaunch'
 import {
   resolveTranscriptLinkage,
