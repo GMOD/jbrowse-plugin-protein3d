@@ -72,12 +72,26 @@ function withChannel(encoding: unknown, color: unknown): Entry | undefined {
     : { ...rest, ...(color === undefined ? {} : { color }) }
 }
 
-function isText(value: unknown): value is string | undefined {
-  return value === undefined || typeof value === 'string'
+/** A banner line for each `members` entry of a layer that is no text, which is
+ * all any release wrote there; the upgrade drops it */
+function strayMembers(
+  list: 'marks' | 'distances',
+  layers: unknown,
+  members: readonly string[],
+) {
+  return (Array.isArray(layers) ? layers : []).flatMap((layer: unknown, i) =>
+    isRecord(layer)
+      ? members
+          .filter(m => layer[m] !== undefined && typeof layer[m] !== 'string')
+          .map(
+            m =>
+              `${list}[${i}] was saved with a ${m} the view does not read, and opens without it`,
+          )
+      : [],
+  )
 }
 
-// 1.24 `style` and string `color`, 2.x string `legend` and plural types. A
-// `color` or `legend` no release wrote stays for the view to refuse by name
+// 1.24 `style` and string `color`, 2.x string `legend` and plural types
 function upgradedLayer({ style, color, legend, ...rest }: Entry): Entry {
   const written = isRecord(rest.encoding) ? rest.encoding.color : undefined
   const base =
@@ -94,8 +108,6 @@ function upgradedLayer({ style, color, legend, ...rest }: Entry): Entry {
   const encoding = withChannel(rest.encoding, upgradedChannel(named))
   return {
     ...rest,
-    ...(isText(color) ? {} : { color }),
-    ...(isText(legend) ? {} : { legend }),
     ...(mark === undefined
       ? {}
       : {
@@ -137,13 +149,11 @@ function upgradedMarks(marks: unknown) {
         return [m]
       }
       const { label, ...mark } = m
-      return !isText(label)
-        ? [m]
-        : mark.mark === 'none'
-          ? label?.trim()
-            ? [textMark(mark, label)]
-            : []
-          : [mark]
+      return mark.mark === 'none'
+        ? typeof label === 'string' && label.trim() !== ''
+          ? [textMark(mark, label)]
+          : []
+        : [mark]
     }),
     ...layers.flatMap(m =>
       isRecord(m) &&
@@ -251,6 +261,10 @@ export function upgradeSnapshot({
         ? {}
         : { surface: upgradedSurface(snapshot.surface) }),
     },
-    notices: upgraded.notices,
+    notices: [
+      ...upgraded.notices,
+      ...strayMembers('marks', snapshot.marks, ['color', 'legend', 'label']),
+      ...strayMembers('distances', snapshot.distances, ['color', 'legend']),
+    ],
   }
 }

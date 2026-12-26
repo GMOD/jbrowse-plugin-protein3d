@@ -156,16 +156,3 @@ test('1.24 and 2.x marks and distances read in the encoding spelling', () => {
     surface: { show: false, encoding: { opacity: { value: 0.5 } } },
   })
 })
-
-// dropped here, the view had nothing to refuse and drew the default color
-test('a color, legend or label no release wrote is left for the view to refuse', () => {
-  const snapshot = {
-    marks: [
-      { site: 'A:1', mark: 'sphere', color: { field: 'plddt' } },
-      { site: 'A:2', mark: 'sphere', legend: { title: 'x' } },
-      { site: 'A:3', mark: 'sphere', label: { value: 'G12' } },
-    ],
-    distances: [{ a: 'A:1', b: 'A:2', color: 3 }],
-  }
-  expect(upgradeSnapshot(snapshot).snapshot).toEqual(snapshot)
-})
