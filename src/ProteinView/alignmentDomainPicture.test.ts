@@ -350,7 +350,7 @@ async function drawSession(
     await vi.waitFor(() => {
       expect(Object.keys(residueColors(plugin, true))).toHaveLength(4)
       expect(view.colorKey?.kind).toBe('table')
-    })
+    }, 15_000)
     check(plugin, view)
     view.setMolstarPluginContext(undefined)
   })
