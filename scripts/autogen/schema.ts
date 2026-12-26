@@ -63,6 +63,15 @@ for (const [name, member] of Object.entries(launchMembers)) {
   }
 }
 
+// The core type asks every subfeature for a refName, and a transcript's CDS rows
+// take their transcript's here: the mapping reads the parent's alone
+for (const { schema } of generated) {
+  const subfeature = schema.$defs?.SimpleFeatureSerializedNoId
+  if (subfeature?.required) {
+    subfeature.required = subfeature.required.filter(name => name !== 'refName')
+  }
+}
+
 const format = formatter('node_modules/.bin/oxfmt')
 
 writeFiles(

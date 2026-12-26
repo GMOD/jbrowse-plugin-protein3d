@@ -1082,7 +1082,7 @@
           }
         }
       },
-      "required": ["start", "end", "refName"],
+      "required": ["start", "end"],
       "additionalProperties": {}
     },
     "SiteMarkInput": {

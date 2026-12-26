@@ -366,7 +366,7 @@ shows one rung; `mode` defaults to perspective.
 - `parentId`: `string`
 - `start` (required): `number`
 - `end` (required): `number`
-- `refName` (required): `string`
+- `refName`: `string`
 - `type`: `string`
 - `strand`: `number`
 - `name`: `string`
