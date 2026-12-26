@@ -45,7 +45,7 @@ test('a canvas click on an isoform fetches the gene and names the isoform', asyn
     },
     fetchFullFeature,
   })
-  expect(target?.preferredTranscriptId).toBe('mrna-2')
+  expect(target?.clickedId).toBe('mrna-2')
   expect(await target?.fetchFeature()).toBe(gene)
   expect(fetchFullFeature).toHaveBeenCalledWith('gene', 0)
 })
@@ -59,8 +59,8 @@ test('a click on the gene itself names no isoform', () => {
     },
     fetchFullFeature: () => Promise.resolve(gene),
   })
-  expect(target?.type).toBe('gene')
-  expect(target?.preferredTranscriptId).toBeUndefined()
+  expect(target).toBeDefined()
+  expect(target?.clickedId).toBeUndefined()
 })
 
 const hostItems = [{ label: 'Host row', onClick: () => {} }]
@@ -82,6 +82,28 @@ test.each([
     hostItems,
   )
   expect(items).toHaveLength(offered ? 2 : 1)
+})
+
+// the canvas draws SARS-CoV-2's ORF1ab as its cleavage products, so every click
+// on the gene lands on one and the gene offered no protein view
+test('a click on a cleavage product offers a protein view of its polyprotein', () => {
+  const items = withProteinMenuItems(
+    {
+      contextMenuItems: () => [],
+      contextMenuInfo: {
+        item: { featureId: 'gene', type: 'gene' },
+        subfeature: {
+          featureId: 'nsp12',
+          type: 'mature_protein_region_of_CDS',
+          parentFeatureId: 'gene',
+        },
+        displayedRegionIndex: 0,
+      },
+      fetchFullFeature: () => Promise.resolve(gene),
+    },
+    hostItems,
+  )
+  expect(items).toHaveLength(2)
 })
 
 const geneDisplay = {

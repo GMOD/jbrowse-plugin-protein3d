@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { genomeToTranscriptSeqMapping } from '../mappings'
 import {
+  clickedTranscriptId,
   codingTranscripts,
   hasInternalStop,
   isCodingFeature,
@@ -293,6 +294,35 @@ describe('the proteins of a viral or bacterial gene', () => {
     expect(
       await proteinsOf(row('cds', 0, 36, { name: 'orf', strand: undefined })),
     ).toEqual([{ name: 'orf', seq: 'MKRLASGHETW*' }])
+  })
+
+  // ORF1ab: pp1a stops where pp1ab slips past, and each lists its products
+  it("names the polyprotein of a cleavage product, and any other click's own id", () => {
+    const product = (uniqueId: string, start: number, end: number) => ({
+      ...row('mature_protein_region_of_CDS', start, end),
+      uniqueId,
+    })
+    const pp1ab = { name: 'pp1ab', protein_id: 'YP_1' }
+    const gene = new SimpleFeature(
+      row('gene', 0, 26, { name: 'ORF1ab' }, [
+        row('CDS', 0, 26, pp1ab, [
+          row('CDS', 0, 12, pp1ab),
+          row('CDS', 11, 26, pp1ab),
+          product('nsp12', 9, 26),
+        ]),
+        row('CDS', 0, 15, { name: 'pp1a', protein_id: 'YP_2' }, [
+          product('nsp11', 9, 15),
+        ]),
+      ]),
+    )
+    const nameOf = (id: string) =>
+      codingTranscripts(gene)
+        .find(t => t.id() === clickedTranscriptId(gene, id))
+        ?.get('name')
+    expect(nameOf('nsp12')).toBe('pp1ab')
+    expect(nameOf('nsp11')).toBe('pp1a')
+    expect(clickedTranscriptId(gene, 'an-ncrna')).toBe('an-ncrna')
+    expect(clickedTranscriptId(gene)).toBeUndefined()
   })
 
   it('answers with the same transcripts each time it is asked', () => {
