@@ -155,13 +155,19 @@ async function searchForEntry(
     if (ids.recognizedIds.length === 0 && !geneName) {
       return {}
     }
-    const { entries } = await host.searchUniProtEntries({
+    const search = await host.searchUniProtEntries({
       recognizedIds: ids.recognizedIds,
       geneId: ids.geneId,
       geneName,
       organismId,
     })
-    return { uniprotId: unambiguousEntry(entries)?.accession }
+    const { entries, attemptedCount, failedCount } = search
+    const entry = unambiguousEntry(entries)
+    return entry || failedCount === 0
+      ? { uniprotId: entry?.accession }
+      : {
+          lookupError: `${failedCount} of ${attemptedCount} searches did not answer`,
+        }
   } catch (e) {
     return { lookupError: e }
   }

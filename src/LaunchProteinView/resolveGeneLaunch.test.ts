@@ -63,9 +63,12 @@ function host({
   models = [model('P11111', SHORT)],
   seqs = { short: SHORT, long: LONG },
   taxonId = 9606,
+  failedCount = 0,
 }: {
   entries?: UniProtEntry[] | Error
   taxonId?: number | null
+  /** of two searches */
+  failedCount?: number
   models?: AlphaFoldModel[] | Error
   seqs?: Record<string, string>
 } = {}) {
@@ -81,7 +84,7 @@ function host({
       if (entries instanceof Error) {
         throw entries
       }
-      return { entries, attemptedCount: 1, failedCount: 0 }
+      return { entries, attemptedCount: 2, failedCount }
     },
     fetchAlphaFoldModels: async () => {
       if (models instanceof Error) {
@@ -230,6 +233,18 @@ test('an unreachable UniProt leaves the entry unresolved and says why', async ()
     'UniProt lookup failed for GENE1: Failed to fetch',
   )
   expect(launch.transcript.id()).toBe('long')
+})
+
+test('an empty answer beside a failed search is an outage, not a gene with no entry', async () => {
+  const { host: h } = host({ entries: [], failedCount: 1 })
+  const launch = await resolveGeneLaunch({ host: h, feature: gene() })
+  expect(describeMissingStructure('GENE1', launch)).toBe(
+    'UniProt lookup failed for GENE1: 1 of 2 searches did not answer',
+  )
+  const { host: found } = host({ failedCount: 1 })
+  expect(
+    await resolveGeneLaunch({ host: found, feature: gene() }),
+  ).toMatchObject({ uniprotId: 'P11111', lookupError: undefined })
 })
 
 test('a caller naming its own structure does not ask UniProt', async () => {
