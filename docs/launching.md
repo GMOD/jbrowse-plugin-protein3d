@@ -62,7 +62,7 @@ translation and genome view the lookup picks all follow the transcript it finds.
 Name the structure and a `connectedView` beside them, as the
 [explicit form](#explicit-form-url--feature--userprovidedtranscriptsequence)
 does. The launch warns that the `gene` was not looked up and names whichever of
-`feature`, `userProvidedTranscriptSequence` and a genome view it still lacks.
+`feature` and a genome view it still lacks.
 
 ```
 https://jbrowse.org/code/jb2/main/?config=/ucsc/hg38/config.json&session=spec-{"views":[{"type":"ProteinView","gene":"TP53","pdbId":"1TUP","initialResidues":{"start":248,"end":248}}]}
@@ -182,9 +182,10 @@ itself, and `transcriptId` is then not looked up.
 
 ### Explicit form: `url` + `feature` + `userProvidedTranscriptSequence`
 
-Spell out the three inputs the genome↔protein mapping needs. Use this for
-hand-crafted links where no loaded track holds the transcript, or when an
-embedding app already holds the data:
+Spell out the inputs the genome↔protein mapping needs. Use this for hand-crafted
+links where no loaded track holds the transcript, or when an embedding app
+already holds the data. A `feature` written without its
+`userProvidedTranscriptSequence` is translated on the connected assembly:
 
 ```js
 const session = `spec-${JSON.stringify({
@@ -192,7 +193,8 @@ const session = `spec-${JSON.stringify({
     {
       type: 'ProteinView',
       url: 'https://alphafold.ebi.ac.uk/files/AF-P04637-F1-model_v6.cif',
-      // the transcript's translation, aligned to the structure's sequence
+      // the transcript's translation, aligned to the structure's sequence;
+      // left out, the launch translates `feature`
       userProvidedTranscriptSequence: 'MEEPQSDPSVEPPLSQETFSDLWKLLPENN...',
       feature: transcriptFeature, // see "Feature shape" below
       connectedView: {
@@ -556,7 +558,7 @@ spec entry or from code.
 | `gene`                           | Yes\*    | Gene name, found through the assembly's text search index; enough on its own                                                                                                                                                                                  |
 | `datasetId`                      | Yes\*    | A dataset of the config's `protein3d.datasets`; see [below](#datasetid)                                                                                                                                                                                       |
 | `transcriptId`                   | No       | Transcript id/name to resolve from `connectedView` (required with the short form)                                                                                                                                                                             |
-| `userProvidedTranscriptSequence` | No       | Protein sequence for alignment                                                                                                                                                                                                                                |
+| `userProvidedTranscriptSequence` | No       | Protein sequence for alignment; absent, the transcript's translation                                                                                                                                                                                          |
 | `feature`                        | No       | Genomic feature for cross-linking                                                                                                                                                                                                                             |
 | `connectedViewId`                | No       | ID of an existing connected LinearGenomeView                                                                                                                                                                                                                  |
 | `connectedView`                  | No       | LinearGenomeView settings (`loc`/`assembly`/`tracks`) to create and connect one                                                                                                                                                                               |
@@ -956,7 +958,9 @@ Each entry of `structures` is one structure: a source (`url`, `data`,
 `chains`, `filter` and `fileName`, the name that labels a structure given as
 `data` (beside any other source it is ignored, with a warning). `feature`,
 `userProvidedTranscriptSequence` and `connectedViewId` written on the launch are
-the defaults every entry shares, and an entry may carry its own.
+the defaults every entry shares, and an entry may carry its own. An entry with a
+`feature` of its own and no `userProvidedTranscriptSequence` is aligned to that
+feature's translation, not the launch's.
 
 Written on the launch itself, the per-structure keys describe its one structure.
 Beside `structures` they apply to no structure, so the launch reports each by

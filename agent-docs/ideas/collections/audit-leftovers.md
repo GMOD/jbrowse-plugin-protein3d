@@ -36,9 +36,6 @@ Each was reproduced unless marked traced.
 
 ## Launches and sessions
 
-- `launchProteinView.ts`: a `feature` with no sequence is never translated,
-  which the schema says it is, and an entry of `structures` with a `feature` of
-  its own takes the launch's sequence.
 - `launchSpec.ts` `colorMembers`: a view whose alignment sites mark was turned
   off comes back with it.
 - `upgradeSnapshot.ts`: a mark's misplaced `color` or `label` of the wrong type

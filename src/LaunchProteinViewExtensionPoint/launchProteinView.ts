@@ -1,3 +1,4 @@
+import { SimpleFeature } from '@jbrowse/core/util'
 import { coerceAlignmentAlgorithm } from 'p2s_mapper'
 
 import { describeMissingStructure } from '../LaunchProteinView/resolveGeneLaunch'
@@ -12,6 +13,7 @@ import { proteinViewSnapshot } from '../ProteinView/proteinViewSpec'
 import { resolveDatasetStructures } from './datasetLaunch'
 import { resolveLaunchVariant } from './launchVariant'
 import { normalizeLaunch } from './normalizeLaunch'
+import { translateLaunchTranscript } from './resolveShortLaunch'
 import {
   resolveTranscriptLinkage,
   withConnectedGenomeView,
@@ -27,7 +29,10 @@ import type {
   NormalizedLaunch,
 } from './normalizeLaunch'
 import type { ConnectedViewSpec } from './resolveShortLaunch'
-import type { AbstractSessionModel } from '@jbrowse/core/util'
+import type {
+  AbstractSessionModel,
+  SimpleFeatureSerialized,
+} from '@jbrowse/core/util'
 
 /**
  * The settings as the view takes them: the algorithm coerced to the model's
@@ -128,6 +133,48 @@ export function withGeneModel(
 }
 
 /**
+ * Each structure with the transcript it maps through, its own or the launch's,
+ * and that transcript's protein: as written, else translated. An alignment the
+ * launch supplies needs no protein.
+ */
+export async function withTranscripts(
+  structures: readonly LaunchStructure[],
+  {
+    feature: launchFeature,
+    sequence: launchSequence,
+    translate,
+  }: {
+    feature?: SimpleFeatureSerialized
+    sequence?: string
+    translate: (transcript: SimpleFeatureSerialized) => Promise<string>
+  },
+): Promise<LaunchStructure[]> {
+  const translations = new Map<SimpleFeatureSerialized, Promise<string>>()
+  const translateOnce = (transcript: SimpleFeatureSerialized) => {
+    const protein = translations.get(transcript) ?? translate(transcript)
+    translations.set(transcript, protein)
+    return protein
+  }
+  return Promise.all(
+    structures.map(async s => {
+      const feature = s.feature ?? launchFeature
+      const written =
+        s.userProvidedTranscriptSequence ??
+        (s.feature ? undefined : launchSequence)
+      return {
+        ...s,
+        feature,
+        userProvidedTranscriptSequence:
+          written ??
+          (feature && !s.pairwiseAlignment
+            ? await translateOnce(feature)
+            : undefined),
+      }
+    }),
+  )
+}
+
+/**
  * A LaunchView point is a transformer, so the launch returns its extendee. A
  * failure throws: the host launches a spec through
  * `evaluateAsyncExtensionPointStrict`, reports the error on screen, and tells
@@ -184,24 +231,28 @@ export async function launchProteinView(args: LaunchArgs) {
     )
   }
   const launchFeature = feature ?? resolved?.feature
-  const withTranscripts = withGeneModel(normalized, named).map(s => ({
-    ...s,
-    userProvidedTranscriptSequence:
-      s.userProvidedTranscriptSequence ??
+  const structures = await withTranscripts(withGeneModel(normalized, named), {
+    feature: launchFeature,
+    sequence:
       resolved?.userProvidedTranscriptSequence ??
       userProvidedTranscriptSequence,
-    feature: s.feature ?? launchFeature,
-  }))
+    translate: transcript =>
+      translateLaunchTranscript({
+        session,
+        assemblyName,
+        transcript: new SimpleFeature(transcript),
+      }),
+  })
   const placedVariant = variant
     ? await resolveLaunchVariant({
         session,
         variant,
-        structures: withTranscripts,
+        structures,
         launchFeature,
         assemblyName,
       })
     : undefined
-  const requested = placedVariant?.structures ?? withTranscripts
+  const requested = placedVariant?.structures ?? structures
 
   const { proteinView, ownsConnectedView } = await withConnectedGenomeView(
     session,

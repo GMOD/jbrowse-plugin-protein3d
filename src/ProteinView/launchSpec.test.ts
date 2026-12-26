@@ -323,6 +323,11 @@ test('a structure with a transcript of its own carries it beside the launch-wide
         userProvidedTranscriptSequence: 'MKKV',
       },
       { pdbId: '2OCJ', userProvidedTranscriptSequence: '' },
+      {
+        pdbId: '2L14',
+        feature: other,
+        userProvidedTranscriptSequence: TRANSLATION,
+      },
     ],
   })
   const { entry } = await entryOf(view)
@@ -331,6 +336,11 @@ test('a structure with a transcript of its own carries it beside the launch-wide
     { pdbId: '1TUP' },
     { pdbId: '1YCR', feature: other, userProvidedTranscriptSequence: 'MKKV' },
     { pdbId: '2OCJ', userProvidedTranscriptSequence: '' },
+    {
+      pdbId: '2L14',
+      feature: other,
+      userProvidedTranscriptSequence: TRANSLATION,
+    },
   ])
   expect(viewState(launched(entry!))).toEqual(viewState(view))
 })

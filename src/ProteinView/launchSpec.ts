@@ -219,18 +219,17 @@ function transcriptMembers(
   launchWide: ReadStructure | undefined,
 ): ProteinStructureSpec {
   const sequence = s.userProvidedTranscriptSequence
-  return launchWide
-    ? {
-        ...(sameValue(s.feature, launchWide.feature)
-          ? {}
-          : { feature: s.feature }),
-        ...(sequence === launchWide.userProvidedTranscriptSequence
-          ? {}
-          : { userProvidedTranscriptSequence: sequence }),
-      }
+  // a feature goes with its sequence, '' included: a launch translates one
+  // written alone
+  return launchWide && sameValue(s.feature, launchWide.feature)
+    ? sequence === launchWide.userProvidedTranscriptSequence
+      ? {}
+      : { userProvidedTranscriptSequence: sequence }
     : {
         ...(s.feature ? { feature: s.feature } : {}),
-        ...(sequence ? { userProvidedTranscriptSequence: sequence } : {}),
+        ...(s.feature || sequence
+          ? { userProvidedTranscriptSequence: sequence }
+          : {}),
       }
 }
 

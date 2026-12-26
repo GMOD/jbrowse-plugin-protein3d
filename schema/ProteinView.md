@@ -285,7 +285,8 @@ hydrates — no imperative post-creation setup.
   genome-to-protein mapping follows
 - `userProvidedTranscriptSequence`: `string` — the protein sequence to align
   against; '' aligns the structure's own, as absent does in a snapshot, where in
-  a launch absent takes the launch's
+  a launch absent takes the translation of the structure's own `feature`, else
+  the launch's
 - `initialSelection`: `ResidueRanges` — residues selected on load as if clicked,
   as 0-based half-open structure-residue ranges `{ start, end }`, one or a list
 - `initialResidues`: `ResidueRanges` — residues selected on load, named by

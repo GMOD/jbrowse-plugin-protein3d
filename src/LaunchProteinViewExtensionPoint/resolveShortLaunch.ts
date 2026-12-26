@@ -8,6 +8,7 @@ import {
   transcriptIds,
 } from '../LaunchProteinView/utils/structureDatasets'
 import { fetchProteinSeq } from '../LaunchProteinView/utils/translateTranscripts'
+import { getTranscriptDisplayName } from '../LaunchProteinView/utils/util'
 import { trackConfigNode } from '../trackConfigNode'
 
 import type { AnyConfigurationModel } from '@jbrowse/core/configuration'
@@ -95,6 +96,33 @@ async function fetchTranscript({
   return undefined
 }
 
+/** A launch's transcript as protein, or an error naming the transcript */
+export async function translateLaunchTranscript({
+  session,
+  assemblyName,
+  transcript,
+}: {
+  session: AbstractSessionModel
+  assemblyName: string | undefined
+  transcript: Feature
+}) {
+  const name = getTranscriptDisplayName(transcript) || transcript.id()
+  if (!assemblyName) {
+    throw new Error(
+      `the transcript "${name}" is translated on one assembly, and this launch names none while the session holds several; give \`connectedView.assembly\`, a \`connectedViewId\` or its \`userProvidedTranscriptSequence\``,
+    )
+  }
+  const protein = await fetchProteinSeq({
+    session,
+    assemblyName,
+    feature: transcript,
+  })
+  if (!protein) {
+    throw new Error(`could not translate a protein sequence for "${name}"`)
+  }
+  return protein
+}
+
 /**
  * Headless counterpart of the interactive structure list → TranscriptSelector
  * flow. Given a `transcriptId` and a connected genome view spec, it derives the
@@ -161,19 +189,12 @@ export async function resolveShortLaunch({
     )
   }
 
-  const userProvidedTranscriptSequence = await fetchProteinSeq({
-    session,
-    assemblyName,
-    feature: transcript,
-  })
-  if (!userProvidedTranscriptSequence) {
-    throw new Error(
-      `could not translate a protein sequence for "${transcriptId}"`,
-    )
-  }
-
   return {
     feature: transcript.toJSON(),
-    userProvidedTranscriptSequence,
+    userProvidedTranscriptSequence: await translateLaunchTranscript({
+      session,
+      assemblyName,
+      transcript,
+    }),
   }
 }

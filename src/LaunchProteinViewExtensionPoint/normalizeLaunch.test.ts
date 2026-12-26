@@ -273,7 +273,7 @@ test('a feature the launch gives is its transcript, and no gene is looked up bes
   const withPdb = accepted({ gene: 'TP53', feature, pdbId: '1TUP' })
   expect(withPdb.linkage.feature).toEqual(feature)
   expect(withPdb.warnings).toEqual([
-    '`gene` is not looked up beside `feature`; give `userProvidedTranscriptSequence` (the translation the structure is aligned to) and a `connectedView` or `connectedViewId` (the genome view it links to)',
+    '`gene` is not looked up beside `feature`; give a `connectedView` or `connectedViewId` (the genome view it links to)',
   ])
   expect(
     accepted({
@@ -409,8 +409,8 @@ test('an unknown key of the launch is reported', () => {
     }).warnings,
   ).toEqual([
     'ignored unknown key(s): hieght',
-    '`gene` is not looked up beside `feature`; give `userProvidedTranscriptSequence` (the translation the structure is aligned to)',
-    '`transcriptId` is not looked up beside `feature`; give `userProvidedTranscriptSequence` (the translation the structure is aligned to)',
+    '`gene` is not looked up beside `feature`',
+    '`transcriptId` is not looked up beside `feature`',
   ])
   expect(rejected({ colour: 'red' }).warnings).toEqual([
     'ignored unknown key(s): colour',
