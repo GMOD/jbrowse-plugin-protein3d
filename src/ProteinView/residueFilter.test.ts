@@ -94,6 +94,18 @@ test.each([
     'filter[0] selects nothing: its bounds run from 200 to 100',
     [{ field: 'residue', gte: 200, lte: 100 }],
   ],
+  [
+    'filter[0] selects nothing: its bounds leave out 5, the one number they meet at',
+    [{ field: 'residue', gt: 5, lte: 5 }],
+  ],
+  [
+    'filter[0] selects nothing: its noneOf lists what its equal asks for',
+    [{ field: 'residueName', equal: 'ARG', noneOf: ['LYS', 'ARG'] }],
+  ],
+  [
+    'filter[0] selects nothing: its noneOf lists what its oneOf asks for',
+    [{ field: 'chain', oneOf: ['A'], noneOf: ['A'] }],
+  ],
 ])('%s', (problem, filter) => {
   expect(problemsOf(filter)).toEqual([problem])
 })
@@ -166,6 +178,18 @@ test('predicates on one field that together pass no value are a line of their ow
   ])
   expect(
     lines([
+      { field: 'residue', lt: 10 },
+      { field: 'residue', gte: 10 },
+    ]),
+  ).toEqual([
+    'filter selects nothing: its predicates on residue leave out 10, the one number they meet at',
+  ])
+  expect(lines([{ field: 'residue', gte: 10, lte: 10 }])).toEqual([])
+  expect(lines([{ field: 'residue', equal: 5, gt: 10 }])).toEqual([
+    'filter selects nothing: no residue passes every predicate on it',
+  ])
+  expect(
+    lines([
       { field: 'chain', oneOf: ['A', 'B'] },
       { field: 'chain', noneOf: ['A', 'B'] },
     ]),
@@ -183,8 +207,9 @@ test('predicates on one field that together pass no value are a line of their ow
       { field: 'af', noneOf: ['5'] },
     ]),
   ).toEqual([])
-  // one predicate's own contradiction is equal beside oneOf's line, not this
+  // a predicate refused by itself has a line of its own
   expect(lines([{ field: 'chain', equal: 'C', oneOf: ['A'] }])).toEqual([])
+  expect(lines([{ field: 'residue', gt: 5, lt: 5 }])).toEqual([])
   expect(
     problemsOf([
       { field: 'chain', oneOf: ['A'] },
@@ -323,9 +348,9 @@ test('a field of names refuses a name its reader never gives', () => {
       { field: 'residueName', equal: 'XYZ' },
     ]),
   ).toEqual([
-    'filter[0].equal names "ligand", which moleculeType never reads; it reads protein, DNA, RNA, PNA, saccharide, water, ion, lipid, other, unknown',
-    'filter[1].oneOf names "partner", which mappedChain never reads; it reads mapped, ligand, other',
-    'filter[2].equal names "helix", which secondaryStructure never reads; it reads alphaHelix, threeTenHelix, piHelix, betaStrand, turn, bend, coil, dna, rna, carbohydrate',
+    'filter[0].equal names "ligand", which moleculeType never holds; it holds protein, DNA, RNA, PNA, saccharide, water, ion, lipid, other, unknown',
+    'filter[1].oneOf names "partner", which mappedChain never holds; it holds mapped, ligand, other',
+    'filter[2].equal names "helix", which secondaryStructure never holds; it holds alphaHelix, threeTenHelix, piHelix, betaStrand, turn, bend, coil, dna, rna, carbohydrate',
   ])
 })
 

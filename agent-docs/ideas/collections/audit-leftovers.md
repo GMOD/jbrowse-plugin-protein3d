@@ -19,19 +19,12 @@ Each was reproduced unless marked traced.
 - A chain picked while the first alignment runs is dropped by a remount
   (`structureAligner.ts`, the `choose` decision).
 
-## Launches and sessions
-
-- `fieldPredicates.ts`: `gt: 5, lt: 5` and `equal` beside a `noneOf` of the same
-  value pass validation.
-
 ## Simplifications
 
 - `storedFigure.ts` re-parses what `checkedFigure` just validated. Dropping it
   passes every test, but over 200,000 random figures it differed in three ways
   to settle first: empty `encoding` objects kept, unknown `camera` members kept,
   and the caller's own objects stored, which MST freezes.
-- `closedValueProblems` (`color/sources.ts`) and `levelProblems`
-  (`residueFilter.ts`) are one check.
 - The paint, highlight, camera reset and marks reactions in `model.ts`
   `afterAttach` could be `make…` modules, as the loader and superposer are.
 

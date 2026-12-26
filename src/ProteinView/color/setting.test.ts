@@ -540,7 +540,7 @@ describe('a lookup of a named source', () => {
         { op: 'smallest', as: 'x' },
       ]),
     ).toEqual([
-      'transform[0].from.filter[0] tests kind for "motif", which the connected alignment never writes; it takes domain, site',
+      'transform[0].from.filter[0].equal names "motif", which kind never holds; it holds domain, site',
       'transform[0].ops[0].op is one of smallest, not "count"',
       'transform[0].ops[1] is { op: "smallest" } with no field: name the feature field it reads, such as accession',
     ])
@@ -597,7 +597,7 @@ describe('a lookup of a named source', () => {
         [{ op: 'count', as: 'n' }],
       ),
     ).toEqual([
-      'transform[0].from.filter[0] tests am_class for "likely_pathogenic", which AlphaMissense never writes; it takes LPath, Amb, LBen',
+      'transform[0].from.filter[0].equal names "likely_pathogenic", which am_class never holds; it holds LPath, Amb, LBen',
     ])
     expect(
       refusals(
@@ -608,7 +608,7 @@ describe('a lookup of a named source', () => {
         [{ op: 'count', as: 'n' }],
       ),
     ).toEqual([
-      'transform[0].from.filter[0] tests category for "Pathogenic", which ClinVar never writes; it takes pathogenic, likely pathogenic, conflicting, uncertain, likely benign, benign, other',
+      'transform[0].from.filter[0].oneOf names "Pathogenic", which category never holds; it holds pathogenic, likely pathogenic, conflicting, uncertain, likely benign, benign, other',
     ])
   })
 
@@ -638,7 +638,7 @@ describe('a lookup of a named source', () => {
       [{ op: 'count', as: 'n' }],
     )
     expect(typo).toMatch(
-      /^transform\[0\]\.from\.filter\[0\] tests type for "Active Site", which UniProt never writes; it takes Domain, .*Active site, Binding site/,
+      /^transform\[0\]\.from\.filter\[0\]\.equal names "Active Site", which type never holds; it holds Domain, .*Active site, Binding site/,
     )
     expect(
       refusals(
