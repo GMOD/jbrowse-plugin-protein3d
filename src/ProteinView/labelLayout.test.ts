@@ -60,25 +60,41 @@ test("no label box covers another residue's dot", () => {
   expect(coversSecondDot).toBe(false)
 })
 
+const canvas = { width: 734, height: 598 }
+const middle = { x: 367, y: 299 }
+
 // haemoglobin's four β chains each carry Val6; the label goes on the one in
 // front
 test('the nearest copy in front of the camera takes the label', () => {
   const copies = [
-    { chain: 'B', depth: 0.6 },
-    { chain: 'D', depth: 0.4 },
-    { chain: 'F', depth: -0.2 },
-    { chain: 'H', depth: 1.3 },
+    { ...middle, chain: 'B', depth: 0.6 },
+    { ...middle, chain: 'D', depth: 0.4 },
+    { ...middle, chain: 'F', depth: -0.2 },
+    { ...middle, chain: 'H', depth: 1.3 },
   ]
-  expect(nearestInFront(copies)?.chain).toBe('D')
-  expect(nearestInFront([{ chain: 'F', depth: -0.2 }])).toBeUndefined()
+  expect(nearestInFront(copies, canvas)?.chain).toBe('D')
+  expect(
+    nearestInFront([{ ...middle, chain: 'F', depth: -0.2 }], canvas),
+  ).toBeUndefined()
 })
 
 // the nearest copy of Val6 can sit behind another chain's cartoon
 test('a visible copy takes the label over a nearer hidden one', () => {
   const copies = [
-    { chain: 'B', depth: 0.3, visible: false },
-    { chain: 'H', depth: 0.5, visible: true },
-    { chain: 'D', depth: 0.6, visible: true },
+    { ...middle, chain: 'B', depth: 0.3, visible: false },
+    { ...middle, chain: 'H', depth: 0.5, visible: true },
+    { ...middle, chain: 'D', depth: 0.6, visible: true },
   ]
-  expect(nearestInFront(copies)?.chain).toBe('H')
+  expect(nearestInFront(copies, canvas)?.chain).toBe('H')
+})
+
+// 5MG7 from the R273H figure's camera: chain B's Arg273 is nearer the viewer
+// and above the canvas, and Lys132 covers the centre of the one framed
+test('a copy off the canvas leaves the label to the one in the frame', () => {
+  const copies = [
+    { chain: 'A', x: 329, y: 318, depth: 0.5, visible: false },
+    { chain: 'B', x: 631, y: -104, depth: 0.2, visible: false },
+  ]
+  expect(nearestInFront(copies, canvas)?.chain).toBe('A')
+  expect(nearestInFront(copies.slice(1), canvas)).toBeUndefined()
 })

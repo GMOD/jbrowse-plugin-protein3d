@@ -99,7 +99,7 @@ const HighlightLabels = observer(function HighlightLabels({
       const height = camera.viewport.height / pixelRatio
       const points = []
       for (const { ref, label, color, copies } of copiesOnScreen()) {
-        const nearest = nearestInFront(copies)
+        const nearest = nearestInFront(copies, { width, height })
         if (nearest) {
           points.push({
             ref,
