@@ -18,8 +18,6 @@ Each was reproduced unless marked traced.
 - An ordinal scale over a numeric field paints grey on a mark, and on the view
   for `residue`, with no notice (`residueSelection.ts` `residueColorValues`,
   `color/proteinColorTheme.ts`).
-- A labelled highlight does not fade a surface built after it (`model.ts` paints
-  the surface after the highlight sync).
 
 ## Lifecycle
 

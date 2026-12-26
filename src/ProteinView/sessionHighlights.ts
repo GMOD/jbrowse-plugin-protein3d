@@ -20,6 +20,7 @@ import { drawnTests } from './residueFilter'
 import { serialPerPlugin } from './serialPerPlugin'
 import {
   SESSION_HIGHLIGHTS_TAG,
+  SURFACE_TAG,
   drawnUnder,
   structureRepresentations,
   structureRootCell,
@@ -397,11 +398,12 @@ async function drawHighlights({
         ),
         'mol-script',
       )
+      // a surface stays as opaque as its opacity says, whichever drew first
       for (const representation of structureRepresentations(
         plugin,
         molstar,
         root,
-      )) {
+      ).filter(r => !r.transform.tags?.includes(SURFACE_TAG))) {
         update
           .to(representation)
           .apply(

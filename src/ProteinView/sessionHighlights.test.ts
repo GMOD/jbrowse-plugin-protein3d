@@ -22,8 +22,10 @@ import {
   syncSessionHighlightMarks,
   withoutLabelledResidues,
 } from './sessionHighlights'
+import { SURFACE_TAG } from './structureCells'
 import { setStructuresHidden } from './structureVisibility'
 import { superposeStructures } from './superposeStructures'
+import { syncSurfaces } from './surface'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
 
 import type { StructureFilter } from './residueFilter'
@@ -318,9 +320,16 @@ test('a labelled residue fades the cartoon around it, and an unlabelled one does
   })
 })
 
-test("the fade leaves a spec's residue mark opaque, whichever was drawn first", async () => {
+// a highlight synced before the surface was built left it opaque and one synced
+// after faded a hole in it, so the KRAS G12C figure depended on which won
+test("the fade leaves a spec's residue mark and the surface alone, whichever was drawn first", async () => {
   await withTemporaryMolstarPlugin(async plugin => {
     const molstarStructure = await helix(plugin)
+    await syncSurfaces({
+      plugin,
+      structures: [molstarStructure],
+      surface: {},
+    })
     await syncResidueMarks({
       plugin,
       structures: [{ molstarStructures: [molstarStructure] }],
@@ -340,7 +349,11 @@ test("the fade leaves a spec's residue mark opaque, whichever was drawn first", 
       .map(c => plugin.state.data.cells.get(c.transform.parent))
     expect(faded.length).toBeGreaterThan(0)
     expect(
-      faded.filter(c => c?.transform.tags?.includes(RESIDUE_MARKS_TAG)),
+      faded.filter(c =>
+        c?.transform.tags?.some(t =>
+          [RESIDUE_MARKS_TAG, SURFACE_TAG].includes(t),
+        ),
+      ),
     ).toEqual([])
   })
 })
