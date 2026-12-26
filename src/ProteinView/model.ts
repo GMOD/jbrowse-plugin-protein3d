@@ -845,6 +845,25 @@ function stateModelFactory() {
     .views(self => ({
       /**
        * #getter
+       * The exons the `exon` color deals and its key counts, of whichever
+       * structure's transcript has the most
+       */
+      get dealtExons() {
+        return self.structures
+          .flatMap(s => s.transcriptExons ?? [])
+          .toSorted((a, b) => b.blocks.length - a.blocks.length)[0]
+      },
+    }))
+    .views(self => ({
+      /**
+       * #getter
+       * The exon numbers the `exon` color deals, `1` on
+       */
+      get exonNumbers() {
+        return (self.dealtExons?.blocks ?? []).map((_, i) => `${i + 1}`)
+      },
+      /**
+       * #getter
        * Whether the track lanes are drawn compact, read from their height
        * because a drag on the resize handle overrides `compactTracks`.
        */
@@ -914,27 +933,13 @@ function stateModelFactory() {
       },
       /**
        * #getter
-       * The exon numbers the `exon` color deals, `1` on: every exon of
-       * whichever structure's transcript has the most
-       */
-      get exonNumbers() {
-        const count = Math.max(
-          0,
-          ...self.structures.map(s => s.transcriptExons?.blocks.length ?? 0),
-        )
-        return Array.from({ length: count }, (_, i) => `${i + 1}`)
-      },
-      /**
-       * #getter
        * The presets the color reads under: each protein field's, the exons'
        * numbering, and each lookup column's, titled by the track it reads or
        * in the colors the connected alignment deals the field it reads
        */
       get colorPresets() {
         const session = getSession(self)
-        const exons = self.structures.find(
-          s => s.transcriptExons,
-        )?.transcriptExons
+        const exons = self.dealtExons
         return viewPresets(
           { encoding: self.encoding, transform: self.transform },
           {
@@ -1357,9 +1362,7 @@ function stateModelFactory() {
        */
       get colorKey() {
         const painted = self.paintedColor
-        const exons = self.structures.find(
-          s => s.transcriptExons,
-        )?.transcriptExons
+        const exons = self.dealtExons
         const shown = self.structures.filter(s => s.loadedToMolstar && s.show)
         return painted?.kind === 'field' &&
           self.structures.some(s => s.loadedToMolstar || s.loading)

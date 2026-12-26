@@ -1891,6 +1891,22 @@ test('the exon color deals every exon of the longest transcript, not the first s
     ],
   })
   expect(view.exonNumbers).toEqual(['1', '2', '3', '4'])
+  const exonTitleOf = (types: string[]) =>
+    loaded({
+      type: 'ProteinView',
+      structures: types.map((type, i) => {
+        const feature = transcript(2 + i)
+        return {
+          url: `${i}.cif`,
+          feature: {
+            ...feature,
+            subfeatures: feature.subfeatures.map(row => ({ ...row, type })),
+          },
+        }
+      }),
+    }).colorPresets.exon?.legend?.title
+  expect(exonTitleOf(['CDS', 'exon'])).toBe('Exon')
+  expect(exonTitleOf(['exon', 'CDS'])).toBe('Coding exon')
   expect(makeView().exonNumbers).toEqual([])
 })
 
@@ -1906,6 +1922,9 @@ test('removing the last structure clears what the key shows', () => {
   for (const structure of [...view.structures]) {
     view.removeStructure(structure)
   }
+  expect(view.colorKey).toBeUndefined()
+  // nor does the next structure open under it before it is painted
+  view.addStructure({ url: 'c.cif' })
   expect(view.colorKey).toBeUndefined()
 })
 
@@ -1923,9 +1942,6 @@ test('superposeOn is set by its action or applyFigure, saved, and refused by nam
   view.applyFigure({ superposeOn: lid })
   expect(view.superposeOn).toEqual(lid)
   expect(loaded({ ...getSnapshot(view) }).superposeOn).toEqual(lid)
-  // nor does the next structure open under it before it is painted
-  view.addStructure({ url: 'c.cif' })
-  expect(view.colorKey).toBeUndefined()
   expect(() =>
     proteinViewSnapshot({
       structures: [{ url: 'a.cif' }],

@@ -423,6 +423,15 @@ The view's color setting, its channel and the lookups it reads
 colorSetting: ColorSetting
 ```
 
+#### getter: dealtExons
+
+The exons the `exon` color deals and its key counts, of whichever structure's
+transcript has the most
+
+```ts
+dealtExons: TranscriptExons
+```
+
 #### getter: displayToggles
 
 What the header's Tune menu offers: the layout choices, remembered for views
@@ -437,8 +446,7 @@ displayToggles: ({…} | { key: "alignmentZoom"; label: string; checked: boolean
 
 #### getter: exonNumbers
 
-The exon numbers the `exon` color deals, `1` on: every exon of whichever
-structure's transcript has the most
+The exon numbers the `exon` color deals, `1` on
 
 ```ts
 exonNumbers: string[]
