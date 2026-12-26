@@ -34,3 +34,5 @@ Unparseable = "Unparseable"
 hiden = "hiden"
 hieght = "hieght"
 Viewe = "Viewe"
+# Mol*'s own spelling of its canvas's commit event
+commited = "commited"
