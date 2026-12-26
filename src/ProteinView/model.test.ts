@@ -1835,6 +1835,32 @@ test('the structure color keeps each structure’s color as another is added and
   expect(colors()[third]).not.toBe(colors()[view!.structures[2]!.structureId])
 })
 
+test('the exon color deals every exon of the longest transcript, not the first structure’s alone', () => {
+  const transcript = (exons: number) => ({
+    uniqueId: `t${exons}`,
+    refName: 'chr1',
+    start: 0,
+    end: exons * 100,
+    strand: 1,
+    subfeatures: Array.from({ length: exons }, (_, i) => ({
+      type: 'exon',
+      refName: 'chr1',
+      start: i * 100,
+      end: i * 100 + 30,
+    })),
+  })
+  const view = loaded({
+    type: 'ProteinView',
+    structures: [
+      { url: 'a.cif', feature: transcript(2) },
+      { url: 'b.cif' },
+      { url: 'c.cif', feature: transcript(4) },
+    ],
+  })
+  expect(view.exonNumbers).toEqual(['1', '2', '3', '4'])
+  expect(makeView().exonNumbers).toEqual([])
+})
+
 test('removing the last structure clears what the key shows', () => {
   const view = makeView()
   view.setPaintedColor({

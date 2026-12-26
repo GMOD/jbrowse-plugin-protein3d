@@ -916,6 +916,18 @@ function stateModelFactory() {
       },
       /**
        * #getter
+       * The exon numbers the `exon` color deals, `1` on: every exon of
+       * whichever structure's transcript has the most
+       */
+      get exonNumbers() {
+        const count = Math.max(
+          0,
+          ...self.structures.map(s => s.transcriptExons?.blocks.length ?? 0),
+        )
+        return Array.from({ length: count }, (_, i) => `${i + 1}`)
+      },
+      /**
+       * #getter
        * The presets the color reads under: each protein field's, the exons'
        * numbering, and each lookup column's, titled by the track it reads or
        * in the colors the connected alignment deals the field it reads
@@ -1042,15 +1054,9 @@ function stateModelFactory() {
               molstarPluginContext,
               colorSetting: setting,
               colorPresets: presets,
+              exonNumbers: exons,
               surface,
             } = self
-            const exonCount =
-              self.structures.find(s => s.transcriptExons)?.transcriptExons
-                ?.blocks.length ?? 0
-            const exons = Array.from(
-              { length: exonCount },
-              (_, i) => `${i + 1}`,
-            )
             const structures = self.structures.flatMap(s =>
               s.molstarStructures.map(molstarStructure => ({
                 molstarStructure,

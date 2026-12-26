@@ -9,9 +9,6 @@ Each was reproduced unless marked traced.
 
 ## Drawing
 
-- `applyColorTheme.ts` `fieldValues`: the `exon` color takes its exon count from
-  the first structure with a transcript, so a second transcript's higher exons
-  paint grey and are missing from the key.
 - `applyColorTheme.ts` `fieldValues`: a `bFactor` ramp and the `chain` key read
   the whole structure, so waters and chains left out stretch the ramp and add
   rows.

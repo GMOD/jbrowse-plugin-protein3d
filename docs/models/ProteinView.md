@@ -435,6 +435,15 @@ view has no panel to draw (see noPanelReason).
 displayToggles: ({…} | { key: "alignmentZoom"; label: string; checked: boolean; disabled: boolean; toggle: () => void; })[]
 ```
 
+#### getter: exonNumbers
+
+The exon numbers the `exon` color deals, `1` on: every exon of whichever
+structure's transcript has the most
+
+```ts
+exonNumbers: string[]
+```
+
 #### getter: loadingMessages
 
 What each still-settling structure is doing, for the canvas overlay. Each line
