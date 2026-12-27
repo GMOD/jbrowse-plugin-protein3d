@@ -93,14 +93,17 @@ test('a genome view named on the structure alone is assembly enough', async () =
   ).toEqual(['trp53 on mm10'])
 })
 
-test("with several assemblies and none named, a structure's own transcript takes the launch's sequence", async () => {
+test("with several assemblies and none named, a structure's own transcript takes the launch's sequence, with a warning", async () => {
   expect(
     await proteinsOf({
       userProvidedTranscriptSequence: 'MK',
       structures: [{ url, feature: transcript('t') }],
     }),
   ).toEqual(['MK'])
-  expect(notify).not.toHaveBeenCalled()
+  expect(notify).toHaveBeenCalledOnce()
+  expect(notify.mock.calls[0]?.[0]).toMatch(
+    /"t" .*names none while the session holds several.*aligned to the launch's/,
+  )
 })
 
 test("no transcript is translated for a protein written as '', an alignment given, or no feature", async () => {

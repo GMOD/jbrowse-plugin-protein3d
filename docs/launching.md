@@ -967,8 +967,8 @@ Each entry of `structures` is one structure: a source (`url`, `data`,
 `userProvidedTranscriptSequence` and `connectedViewId` written on the launch are
 the defaults every entry shares, and an entry may carry its own. An entry with a
 `feature` of its own and no `userProvidedTranscriptSequence` is aligned to that
-feature's translation, and to the launch's sequence only where it cannot be
-translated.
+feature's translation, and to the launch's sequence, with a warning, only where
+it cannot be translated.
 
 Written on the launch itself, the per-structure keys describe its one structure.
 Beside `structures` they apply to no structure, so the launch reports each by
