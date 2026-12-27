@@ -1,3 +1,24 @@
+## [5.11.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.10.1...v5.11.0) (2026-12-27)
+
+### Bug Fixes
+
+- Structures opened together take their chain colors in the view's order, where the first file to download took the first colors and the same view opened in different ones ([23fccd1](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/23fccd12ee07d7058563fe52df8f50796c46b9ab))
+- Foldseek's results leave out the probability column when the server gave none, where a 99% identical hit read 0.0% ([d198183](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/d19818368441afa8c77a09cb42aa14cb5c656a2c))
+- An alignment column beside a ribosomal slip on the minus strand lights its own residue, where it lit the next one, and a highlight or an alignment's domain ending at a slip leaves the residue past it alone ([18d853a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/18d853a3b9901ac0fd3df5c374cd941426f87b94))
+
+### Chores
+
+- The hidden-structure screenshot shows chain colors in the view's order ([fc78733](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/fc787332e38947640fc06dd333c026251e940850))
+
+### Documentation
+
+- Msaview's hover reads its own genome now; its column marks and clicks do not ([ab0407d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ab0407df52565e55f6a9442d63b8b2c0c4f3722f))
+
+### Features
+
+- A gene with no structures listed links to the search by its protein sequence, which finds a sea turtle's SOD1 where UniProt's ids and names do not ([4a5fd5a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4a5fd5a83e3dfd877822f819c38fc7166175cf37))
+- A scrub jay, alligator or other gene whose UniProt entry is unreviewed and cites no RefSeq transcript finds its structure by name, through p2s_mapper 3.9.0 ([be3b20a](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/be3b20a15077611a3540b0c48fcf387401867ddc))
+
 ## [5.10.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.10.0...v5.10.1) (2026-12-27)
 
 ### Bug Fixes
