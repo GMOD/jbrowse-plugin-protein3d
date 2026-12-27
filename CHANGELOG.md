@@ -1,3 +1,14 @@
+## [5.10.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.10.0...v5.10.1) (2026-12-27)
+
+### Bug Fixes
+
+- An ordinal color scale over pLDDT names each value a model carries, where it painted the model grey under a key reading no value ([ecce097](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/ecce097d3ee760a40e49b0ff34f95989edc8cb37))
+- A launch warns when a structure's own transcript cannot be translated and its structure is aligned to the launch's sequence, where another transcript's protein mapped to the wrong codons in silence ([3ab75aa](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/3ab75aa12dd827dba84fbe7c0c8fca5281509c70))
+
+### Refactoring
+
+- A saved mark's color, legend or label that is no text is dropped without a banner line, since no release wrote one ([dc240ca](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/dc240cacabdd8ad4b2041d72f431bbce8f32d4d2))
+
 ## [5.10.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.9.0...v5.10.0) (2026-12-26)
 
 ### Bug Fixes
