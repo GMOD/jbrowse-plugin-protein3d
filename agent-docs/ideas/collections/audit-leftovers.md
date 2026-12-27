@@ -24,6 +24,10 @@ description:
 
 ## Other repos
 
-- msaview: `genomeToMSA` compares a hover's refName and not its assembly, so in
-  a connected view showing two genomes, a hover on the other one's chr17 lights
-  a column. A hover in another view is already left out.
+- msaview: in a connected view showing two genomes, which takes a location typed
+  for each (`{hg38}chr17:… {mm39}chr17:…`), a hover or a click on an alignment
+  column can mark or scroll to the other genome's chromosome of the same name:
+  `bpToPx` takes the first region holding the name and the coordinate. A MAF
+  region names its assembly, but a transcript does not and is read as the view's
+  first one, so store the assembly with `connectedFeature` first; mapping
+  several genomes (msaview #45) needs that too.
