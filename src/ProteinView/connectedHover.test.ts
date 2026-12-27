@@ -1,3 +1,4 @@
+import { genomeToTranscriptSeqMapping } from 'g2p_mapper'
 import { expect, test } from 'vitest'
 
 import { literalNaming } from '../test_data/naming'
@@ -7,6 +8,7 @@ import { connectedHoverTranscriptPos } from './connectedHover'
 const mapping = {
   refName: 'chr17',
   g2p: { 105: 0, 104: 0, 103: 0, 102: 1, 101: 1, 100: 1 },
+  p2gCodon: { 0: [105, 104, 103], 1: [102, 101, 100] },
 }
 
 function msa(connectedViewId: string, start?: number) {
@@ -138,4 +140,29 @@ test('an alignment codon spelled the annotation way still maps', () => {
       },
     }),
   ).toEqual({ transcriptPos: 0, source: 'msa' })
+})
+
+// the ribosome reads base 105 twice, ending residue 1's codon and starting
+// residue 2's, which on the minus strand is the lowest base of residue 1's
+test('an alignment hover on a codon ending in a twice-read base names that codon', () => {
+  const slipped = genomeToTranscriptSeqMapping({
+    refName: 'chr17',
+    start: 100,
+    end: 111,
+    strand: -1,
+    subfeatures: [
+      { refName: 'chr17', type: 'CDS', start: 105, end: 111, phase: 0 },
+      { refName: 'chr17', type: 'CDS', start: 100, end: 106, phase: 0 },
+    ],
+  })
+  const residueAt = (start: number) =>
+    connectedHoverTranscriptPos({
+      naming: literalNaming,
+      hovered: undefined,
+      views: [msa('lgv', start)],
+      mapping: slipped,
+      connectedViewId: 'lgv',
+      genomeViewReady: true,
+    })?.transcriptPos
+  expect([108, 105, 103, 100].map(residueAt)).toEqual([0, 1, 2, 3])
 })

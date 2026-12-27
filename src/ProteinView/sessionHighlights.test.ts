@@ -39,15 +39,12 @@ import type { PluginContext } from 'molstar/lib/mol-plugin/context'
 
 // minus strand: residue 0 on bases 109..107, residue 1 on 106..104, residue 2
 // on 103..101; the structure starts at residue 1, numbered label_seq_id 5..
-const g2p: Record<number, number> = {}
-for (let base = 101; base < 110; base++) {
-  g2p[base] = Math.floor((109 - base) / 3)
-}
+const p2gCodon = { 0: [109, 108, 107], 1: [106, 105, 104], 2: [103, 102, 101] }
 
 function residues(highlights: GenomeHighlight[], labels = true) {
   return sessionHighlightResidues({
     highlights,
-    mapping: { g2p, refName: 'chr12' },
+    mapping: { p2gCodon, refName: 'chr12' },
     naming: {
       canonicalRefName: r => r.replace(/^chr/, ''),
       isAssembly: name => name === 'hg38',
@@ -565,7 +562,7 @@ test('a protein-change label reads as the residue each structure has', () => {
 test('a protein change over two codons reads as its N-terminal residue', () => {
   const [mark] = sessionHighlightResidues({
     highlights: [{ ...codon(101, 'G12V'), end: 107 }],
-    mapping: { g2p, refName: 'chr12' },
+    mapping: { p2gCodon, refName: 'chr12' },
     naming: {
       canonicalRefName: r => r.replace(/^chr/, ''),
       isAssembly: name => name === 'hg38',

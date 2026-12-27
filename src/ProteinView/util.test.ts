@@ -1,7 +1,12 @@
+import { genomeToTranscriptSeqMapping } from 'g2p_mapper'
 import { expect, test } from 'vitest'
 
 import { literalNaming } from '../test_data/naming'
-import { assemblyNaming, genomeHoverToTranscriptPos } from './util'
+import {
+  assemblyNaming,
+  genomeHoverToTranscriptPos,
+  residuesInRegions,
+} from './util'
 
 // g2p is keyed by 0-based genome position; hovered.coord is 1-based display
 const mapping = { refName: 'chr17', g2p: { 999: 4, 1002: 5 } }
@@ -123,4 +128,35 @@ test('assemblyNaming accepts no named hover for an assembly it cannot find', () 
   const { isAssembly } = assemblyNaming(assemblyManager(true), undefined)
   expect(isAssembly('hg38')).toBe(false)
   expect(isAssembly(undefined)).toBe(true)
+})
+
+// SARS-CoV-2's ORF1ab, join(266..13468,13468..21555) of NC_045512.2: base
+// 13468 ends N4401 and starts R4402
+test('residuesInRegions names one residue for a codon beside a ribosomal slip', () => {
+  const orf1ab = genomeToTranscriptSeqMapping({
+    refName: 'NC_045512.2',
+    start: 265,
+    end: 21_555,
+    strand: 1,
+    subfeatures: [
+      { refName: 'NC_045512.2', type: 'CDS', start: 265, end: 13_468 },
+      { refName: 'NC_045512.2', type: 'CDS', start: 13_467, end: 21_555 },
+    ],
+  })
+  const at = (start: number, end: number) =>
+    residuesInRegions(orf1ab, [{ start, end }])
+  expect(at(13_465, 13_468)).toEqual([4400])
+  expect(at(13_467, 13_470)).toEqual([4401])
+  expect(at(13_465, 13_470)).toEqual([4400, 4401])
+  expect(at(13_467, 13_468)).toEqual([4400, 4401])
+})
+
+test('residuesInRegions names a codon an intron splits once, from both its pieces', () => {
+  const p2gCodon = { 0: [10, 11, 50], 1: [51, 52, 53] }
+  expect(
+    residuesInRegions({ p2gCodon }, [
+      { start: 10, end: 12 },
+      { start: 50, end: 51 },
+    ]),
+  ).toEqual([0])
 })
