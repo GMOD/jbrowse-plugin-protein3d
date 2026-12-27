@@ -3,6 +3,10 @@
 Opens a Mol\* protein view from a genomic feature. Rationale, measurements and
 runbooks: `agent-docs/reference/`.
 
+**Before a release or a change to what the bundle exports or imports, read
+`~/src/jbrowse-plugin-list/agent-docs/plugin-repos/README.md`**: the rules every
+plugin repo shares, such as never publishing a file under the frozen UMD's name.
+
 ## Writing a session or a config
 
 - **Read `schema/*.md` before writing a ProteinView session, a session-spec
