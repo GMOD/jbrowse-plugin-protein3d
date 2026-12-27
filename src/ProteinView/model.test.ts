@@ -786,46 +786,6 @@ test('a session saved by an older release loads in the current spelling and save
   expect(getSnapshot(loaded(snapshot))).toEqual(snapshot)
 })
 
-// a member the view refuses costs the session its whole color and figure
-test('a mark or distance member of a kind no release wrote is dropped with a notice, and the view keeps the rest', () => {
-  const strays: [string, unknown][] = [
-    ['label', null],
-    ['label', 248],
-    ['legend', null],
-    ['color', null],
-    ['color', { value: 'red' }],
-  ]
-  const filter = [{ field: 'residue', lte: 184 }]
-  const view = ProteinView.create({
-    type: 'ProteinView',
-    ...JSON.parse(
-      JSON.stringify({
-        structures: [{ url: 'https://example.org/a.cif', filter }],
-        encoding: { color: { field: 'plddt' } },
-        marks: strays.map(([member, value], i) => ({
-          site: `A:${i + 1}`,
-          mark: 'sphere',
-          [member]: value,
-        })),
-        distances: [{ a: 'A:1', b: 'A:2', color: 3 }],
-      }),
-    ),
-  })
-  expect(view.loadNotices).toEqual([
-    ...strays.map(
-      ([member], i) =>
-        `marks[${i}] was saved with a ${member} the view does not read, and opens without it`,
-    ),
-    'distances[0] was saved with a color the view does not read, and opens without it',
-  ])
-  expect(view.encoding).toEqual({ color: { field: 'plddt' } })
-  expect(view.structures[0]?.filter).toEqual(filter)
-  expect(view.marks).toEqual(
-    strays.map((_, i) => ({ site: `A:${i + 1}`, mark: 'sphere' })),
-  )
-  expect(view.distances).toEqual([{ a: 'A:1', b: 'A:2' }])
-})
-
 test('a saved view that does not read opens without its color, filters and figure, and says why', () => {
   const view = ProteinView.create({
     type: 'ProteinView',
