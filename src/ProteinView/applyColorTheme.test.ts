@@ -3,6 +3,7 @@ import {
   StructureElement,
   StructureProperties as SP,
 } from 'molstar/lib/mol-model/structure'
+import { createStructureColorThemeParams } from 'molstar/lib/mol-plugin-state/helpers/structure-representation-params'
 import { StateTransforms } from 'molstar/lib/mol-plugin-state/transforms'
 import { StateSelection } from 'molstar/lib/mol-state'
 import { Color } from 'molstar/lib/mol-util/color'
@@ -93,11 +94,89 @@ test("no field puts each representation's own default theme back", async () => {
     registerColorThemes(plugin)
     const { structures } = await loadCaOnly(plugin, [chain])
     const loaded = structures.map(molstarStructure => ({ molstarStructure }))
+    const [preset] = themes(plugin)
+    await recolor(plugin, {}, loaded)
     const [original] = themes(plugin)
+    expect(original?.name).toBe(preset?.name)
     await recolor(plugin, { field: 'secondaryStructure' }, loaded)
     await recolor(plugin, {}, loaded)
     expect(themes(plugin)).toEqual([original])
   })
+})
+
+/** The color each chain of a structure is painted, read off the geometry: a
+ * theme can change and draw nothing new. */
+function paintedChains(plugin: PluginContext, structure: Structure) {
+  return plugin.state.data
+    .select(
+      StateSelection.Generators.ofTransformer(
+        StateTransforms.Representation.StructureRepresentation3D,
+      ),
+    )
+    .filter(c => c.obj?.data.sourceData.root === structure.root)
+    .flatMap(c => c.obj?.data.repr.renderObjects ?? [])
+    .flatMap(({ values }) =>
+      values.tColor
+        ? [[...values.tColor.ref.value.array.slice(0, 3)].join()]
+        : [],
+    )
+}
+
+/** The color of each chain in a theme Mol* makes for itself now, as it does
+ * for the sticks around a focused residue. */
+function molstarChains(plugin: PluginContext, structure: Structure) {
+  const { name, params } = createStructureColorThemeParams(
+    plugin,
+    structure,
+    'cartoon',
+  )
+  const theme =
+    plugin.representation.structure.themes.colorThemeRegistry.create(
+      name,
+      { structure },
+      params,
+    )
+  return structure.units.map(unit =>
+    'color' in theme
+      ? Color.toRgb(
+          theme.color(
+            StructureElement.Location.create(structure, unit, unit.elements[0]),
+            false,
+          ),
+        ).join()
+      : undefined,
+  )
+}
+
+test("Mol*'s own chain colors follow the view's order, whichever file landed first", async () => {
+  const files = [
+    [chain],
+    [
+      { ...chain, asym: 'B' },
+      { ...chain, asym: 'C', entity: '2' },
+    ],
+  ]
+  const painted = (landing: readonly number[]) =>
+    withTemporaryMolstarPlugin(async plugin => {
+      registerColorThemes(plugin)
+      const landed: Structure[][] = [[], []]
+      for (const file of landing) {
+        landed[file] = (await loadCaOnly(plugin, files[file]!)).structures
+        await recolor(
+          plugin,
+          undefined,
+          landed.flat().map(molstarStructure => ({ molstarStructure })),
+        )
+      }
+      const colors = landed.flat().flatMap(s => paintedChains(plugin, s))
+      expect(landed.flat().flatMap(s => molstarChains(plugin, s))).toEqual(
+        colors,
+      )
+      return colors
+    })
+  const inOrder = await painted([0, 1])
+  expect(new Set(inOrder).size).toBe(3)
+  expect(await painted([1, 0])).toEqual(inOrder)
 })
 
 // An NMR ensemble loads as one Mol* structure per model. Recoloring only the
