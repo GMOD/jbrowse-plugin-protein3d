@@ -467,6 +467,27 @@ test('an ordinal scale names each number of a field read off the structure', asy
   })
 })
 
+test('an ordinal scale names each pLDDT of a model', async () => {
+  await withTemporaryMolstarPlugin(async plugin => {
+    registerColorThemes(plugin)
+    const { structures } = await loadCaOnly(plugin, [
+      { ...chain, bFactors: [95, 45.2, 80] },
+    ])
+    const painted = await recolor(
+      plugin,
+      { field: 'plddt', scale: { type: 'ordinal' } },
+      structures.map(molstarStructure => ({
+        molstarStructure,
+        confidence: true,
+      })),
+    )
+    expect(painted).toMatchObject({ paint: { keyed: ['95', '45.2', '80'] } })
+    expect(painted?.unvalued?.size).toBe(0)
+    const colors = Object.values(colorByResidue(structures[0]!, painted!))
+    expect(new Set(colors).size).toBe(3)
+  })
+})
+
 test('a ramp of placed values keys its grey while a drawn residue of the mapped entity has none', () => {
   const placedValues = {
     entityId: '1',

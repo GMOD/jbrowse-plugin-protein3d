@@ -36,7 +36,8 @@ async function fieldValues(
   exons: readonly string[],
 ): Promise<FieldValues> {
   const values = placedValues(structures)
-  return field === 'chain' ||
+  return field === 'plddt' ||
+    field === 'chain' ||
     field === 'residueName' ||
     field === 'residueCitation' ||
     field === 'bFactor' ||
