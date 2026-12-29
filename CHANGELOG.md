@@ -1,3 +1,20 @@
+## [5.11.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.11.0...v5.11.1) (2026-12-29)
+
+### Bug Fixes
+
+- A gene whose own Ensembl id is its only identifier is searched in UniProt, and a Dbxref id without its version ([53c2b45](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/53c2b4529ade13d770a8c002f8f3c494968ead07))
+- An AlphaFold model of one chain is not labelled a complex, as a P0DTD1 cleavage product's was ([5ab7229](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5ab722928eadce761981c0faf2cb3be523905727))
+- A PDB id typed in its extended form is the entry the list already has, not a second row ([2096cce](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/2096cce963dfdbc7e31441e3a19d0226956269b6))
+- P2s_mapper 3.10.0, which retries a rate-limited lookup, finds an entry by its extended PDB id and names unreviewed UniProt entries ([0c9119e](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/0c9119e68c63d745095399f1bd186c940b48999a))
+
+### Chores
+
+- Take @gmod/tabix 3.13.4 ([65e9ed8](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/65e9ed8e69a81c7a198bfb0222e46c19e21429dc))
+
+### Other Changes
+
+- CLAUDE.md names the rules the plugin repos share, now in jbrowse-plugin-list ([4b9e165](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/4b9e165957381a242af79d6a367e6d3e247264dc))
+
 ## [5.11.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.10.1...v5.11.0) (2026-12-27)
 
 ### Bug Fixes
