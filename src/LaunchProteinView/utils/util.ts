@@ -1,4 +1,8 @@
-import { isRecognizedDatabaseId, matchDbIdPattern } from 'p2s_mapper'
+import {
+  isRecognizedDatabaseId,
+  matchDbIdPattern,
+  stripTrailingVersion,
+} from 'p2s_mapper'
 
 import {
   codingTranscripts,
@@ -62,7 +66,9 @@ function extractIdsFromDbxref(dbxrefEntries: string[]): string[] {
   for (const entry of dbxrefEntries) {
     // Handle formats like "Ensembl:ENST00000123456" or "RefSeq:NM_001234"
     const parts = entry.split(':')
-    const lastPart = parts[parts.length - 1]
+    // UniProt matches only its own current version, so NM_000546.5 from an
+    // older annotation finds nothing
+    const lastPart = stripTrailingVersion(parts[parts.length - 1])
     if (lastPart && isRecognizedDatabaseId(lastPart)) {
       ids.push(lastPart)
     }
@@ -155,7 +161,9 @@ export interface FeatureIdentifiers {
  * Extract all useful identifiers from a feature for UniProt lookup.
  * If the feature is a gene, prioritizes identifiers from the preferred
  * transcript, else its MANE Select, else its first. Otherwise, extracts identifiers from the feature
- * itself. geneId and geneName are always extracted from the parent feature 'f'.
+ * itself. geneId and geneName are always extracted from the parent feature 'f',
+ * and a geneId UniProt can search is one of the recognizedIds, last: for some
+ * genes it is the only one.
  */
 export function extractFeatureIdentifiers(
   f?: Feature,
@@ -184,9 +192,18 @@ export function extractFeatureIdentifiers(
   const cds = featureToProcess
     .get('subfeatures')
     ?.find(sub => sub.get('type')?.toLowerCase() === 'cds')
+  // gene_id and gene_name are attributes of the parent gene, not the transcript
+  const geneId: unknown = f.get('gene_id') ?? f.get('ID')
+  const geneName =
+    f.get('gene_name') ?? f.get('gene') ?? f.get('name') ?? f.get('Name')
+  const searchableGeneId =
+    typeof geneId === 'string' ? stripTrailingVersion(geneId) : undefined
   const recognizedIds = [
     ...findRecognizedDbIds(featureToProcess),
     ...findRecognizedDbIds(cds),
+    ...(searchableGeneId && isRecognizedDatabaseId(searchableGeneId)
+      ? [searchableGeneId]
+      : []),
   ]
 
   // Handle UniProt ID from feature attributes (trust that it's valid if present)
@@ -201,12 +218,6 @@ export function extractFeatureIdentifiers(
     typeof uniprotIdAttr === 'string' && uniprotIdAttr.length > 0
       ? uniprotIdAttr
       : undefined
-
-  // --- Get gene ID and name as fallbacks from the original parent feature 'f' ---
-  // This assumes gene_id and gene_name are attributes of the parent gene, not the transcript.
-  const geneId = f.get('gene_id') ?? f.get('ID')
-  const geneName =
-    f.get('gene_name') ?? f.get('gene') ?? f.get('name') ?? f.get('Name')
 
   return {
     recognizedIds: [...new Set(recognizedIds)], // Ensure unique IDs

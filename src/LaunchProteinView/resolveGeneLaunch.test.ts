@@ -223,6 +223,36 @@ test('a gene name is not searched on an assembly with no taxon', async () => {
   expect(launch.uniprotId).toBeUndefined()
 })
 
+test("a gene's own id is searched where it is the only identifier", async () => {
+  const { host: h, searched } = host({ taxonId: null })
+  const launch = await resolveGeneLaunch({
+    host: h,
+    feature: gene({ gene_id: 'ENSG00000141510.11' }),
+  })
+  expect(searched).toMatchObject([
+    { recognizedIds: ['ENSG00000141510'], geneName: undefined },
+  ])
+  expect(launch.uniprotId).toBe('P11111')
+})
+
+test('a Dbxref is searched without its version, once', async () => {
+  const { host: h, searched } = host()
+  await resolveGeneLaunch({
+    host: h,
+    feature: gene({
+      subfeatures: [
+        transcript('short', {
+          transcript_id: 'NM_000546.5',
+          Dbxref: ['GeneID:7157', 'Genbank:NM_000546.5', 'HGNC:HGNC:11998'],
+        }),
+      ],
+    }),
+  })
+  expect(searched).toMatchObject([
+    { recognizedIds: ['NM_000546', 'GeneID:7157', 'HGNC:11998'] },
+  ])
+})
+
 test('an unreachable UniProt leaves the entry unresolved and says why', async () => {
   const outage = new Error('Failed to fetch')
   const { host: h } = host({ entries: outage })

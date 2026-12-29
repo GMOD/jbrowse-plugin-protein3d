@@ -19,6 +19,24 @@ function renderLookup() {
   )
 }
 
+test('a gene whose own id is its only identifier opens on the search', () => {
+  const { result } = renderHook(() =>
+    useUniProtIdLookup({
+      feature: new SimpleFeature({
+        uniqueId: 'g',
+        refName: 'chr17',
+        start: 0,
+        end: 10,
+        type: 'gene',
+        gene_id: 'ENSG00000141510.11',
+      }),
+      view: { assemblyNames: [] },
+    }),
+  )
+  expect(result.current.lookupMode).toBe('auto')
+  expect(result.current.recognizedIds).toEqual(['ENSG00000141510'])
+})
+
 test('a pasted accession is trimmed and upper-cased', async () => {
   const { result } = renderLookup()
   act(() => {

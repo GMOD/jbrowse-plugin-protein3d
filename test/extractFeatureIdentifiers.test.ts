@@ -285,12 +285,10 @@ describe('extractFeatureIdentifiers', () => {
     // Assertions:
     // recognizedIds should come from the transcript's attributes (ENST, HGNC, RefSeq)
     expect(identifiers.recognizedIds).toEqual(
-      expect.arrayContaining([
-        'ENST00000123456',
-        'HGNC:5678',
-        'NM_001310462.2',
-      ]),
+      expect.arrayContaining(['ENST00000123456', 'HGNC:5678', 'NM_001310462']),
     )
+    // UniProt matches only its own current version
+    expect(identifiers.recognizedIds).not.toContain('NM_001310462.2')
     // UniProt ID should come from the transcript
     expect(identifiers.uniprotId).toBe('P12345')
     // Gene ID and Gene Name should come from the parent gene
