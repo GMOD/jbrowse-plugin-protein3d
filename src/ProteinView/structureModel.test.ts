@@ -244,7 +244,8 @@ test("an AlphaFold complex takes each chain's UniProt entry from its file", () =
   })
   const s = parent.structures[0]!
   expect(s.complexId).toBe('AF-0000000210612662')
-  expect(s.label).toBe('AlphaFold complex AF-0000000210612662')
+  // the url alone does not say it is a complex
+  expect(s.label).toBe('AlphaFold AF-0000000210612662')
   expect(s.report.source).toBe('alphafold')
 
   s.setStructureData({ entities: GSTP1_GSTM1 })
