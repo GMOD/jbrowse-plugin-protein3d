@@ -960,8 +960,11 @@ const Structure = types
       const members = this.complexId
         ? complexMembersLabel(self.entities)
         : undefined
+      // the file of a polyprotein's product is named like a complex's, and
+      // holds one chain
+      const chainCount = self.entities?.flatMap(e => e.chains).length ?? 0
       return members
-        ? `AlphaFold complex ${members}`
+        ? `AlphaFold ${chainCount > 1 ? 'complex ' : ''}${members}`
         : ((self.data === undefined ? undefined : self.fileName) ??
             structureDisplayLabel(self))
     },

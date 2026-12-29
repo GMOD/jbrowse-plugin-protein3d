@@ -268,6 +268,16 @@ test('a homodimer is named by its protein and its copies', () => {
   expect(s.uniProtEntry.uniprotId).toBe('P09211')
 })
 
+// P0DTD1's models are one per cleavage product, their ids like a complex's
+test('a single chain under a complex-style id is not called a complex', () => {
+  const parent = TestParent.create({ structures: [{ url: COMPLEX_URL }] })
+  const s = parent.structures[0]!
+  s.setStructureData({
+    entities: [{ ...GSTP1_GSTM1[1]!, chains: ['A'] }],
+  })
+  expect(s.label).toBe('AlphaFold GSTP1')
+})
+
 test('keeps an alphaFoldComplexId shorthand for the loader', () => {
   const parent = TestParent.create({
     structures: [{ alphaFoldComplexId: 'AF-0000000066211449' }],
