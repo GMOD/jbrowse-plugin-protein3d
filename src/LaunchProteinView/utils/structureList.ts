@@ -412,6 +412,12 @@ export function structureRows({
   ]
 }
 
+/** A typed PDB id as the listing spells it: lower case, and `pdb_00001tup` as
+ * 1tup, which RCSB names it by, so an entry has one row however it is typed. */
+export function listedPdbId(text: string) {
+  return text.toLowerCase().replace(/^pdb_0000(?=[1-9][a-z0-9]{3}$)/, '')
+}
+
 /**
  * The rows of the entries added by id that the listing does not already hold,
  * and the ids RCSB described no entry for. An entry RCSB has not described

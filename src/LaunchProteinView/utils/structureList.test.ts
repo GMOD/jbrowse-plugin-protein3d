@@ -8,6 +8,7 @@ import {
   firstRowsAndChecked,
   ligandTags,
   listOrder,
+  listedPdbId,
   matchesFilter,
   partnerTags,
   sentenceCase,
@@ -342,6 +343,13 @@ describe('structureRows', () => {
     ).toEqual(['alphafold', 'complex:AF-0000000210513113'])
     expect(rows.filter(r => matchesFilter(r, 'all'))).toHaveLength(6)
   })
+})
+
+it('a typed PDB id is the one the listing uses, extended or not', () => {
+  expect(listedPdbId('1TUP')).toBe('1tup')
+  expect(listedPdbId('pdb_00001TUP')).toBe('1tup')
+  // an entry issued by an extended id alone has no short one
+  expect(listedPdbId('PDB_1A2B3C4D')).toBe('pdb_1a2b3c4d')
 })
 
 describe('addedRows', () => {

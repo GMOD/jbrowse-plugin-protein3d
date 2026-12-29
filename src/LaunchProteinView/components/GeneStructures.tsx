@@ -27,6 +27,7 @@ import {
   addedRows,
   checkedKeys,
   defaultChecked,
+  listedPdbId,
   matchesFilter,
   splitChecked,
   toggleStructure,
@@ -276,7 +277,7 @@ const GeneStructures = observer(function GeneStructures({
   const addTypedPdbId = () => {
     setEnteredInvalid(!typedPdbIdValid)
     if (typedPdbIdValid) {
-      const pdbId = trimmedTypedPdbId.toLowerCase()
+      const pdbId = listedPdbId(trimmedTypedPdbId)
       applyChecked(
         addPdbId({
           pdbId,
