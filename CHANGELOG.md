@@ -1,3 +1,13 @@
+## [5.12.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.11.1...v5.12.0) (2026-12-31)
+
+### Chores
+
+- Take @jbrowse/autogen 2.0.3, which reads an overridden member's default from the later model ([1adcbb6](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/1adcbb6ac89c6c04082b5e571a602060e0bba16a))
+
+### Features
+
+- JBrowse 5.0.0-rc.4 and mobx-state-tree 7, and an alignment superseded while it waits for the worker is dropped there ([6b2b0f4](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/6b2b0f47ce7b58c47366a763a333e1230cfad3d6))
+
 ## [5.11.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.11.0...v5.11.1) (2026-12-29)
 
 ### Bug Fixes
