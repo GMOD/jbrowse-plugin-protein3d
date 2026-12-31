@@ -16,11 +16,11 @@ comment. A type name refers to a section under Types.
 ## Members
 
 - `type` (required): `"ProteinView"` — the view type
+- `id`: `string` — id of the view, generated when a snapshot leaves it out
 - `displayName`: `string` — displayName is displayed in the header of the view,
   or assembly names being used if none is specified
 - `minimized`: `boolean` — collapse the view to its header bar and keep it in
   the session
-- `id`: `string` — id of the view, generated when a snapshot leaves it out
 - `structures`: `ProteinStructureSpec[]` — the structures the view shows, each
   with the transcript feature it connects to and their pairwise alignment
 - `showControls`: `boolean`, default `false` — show Mol*'s own controls in the

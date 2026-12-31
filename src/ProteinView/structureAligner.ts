@@ -60,15 +60,20 @@ interface AlignmentRun<M extends AlignmentMethod> {
  *
  * An answer is applied only if no alignment has started since it was asked
  * for: a changed transcript or entity list, or another chain the user picked,
- * supersedes whatever is still running in the worker. The worker finishes a
- * superseded DP regardless; only its answer is dropped.
+ * supersedes whatever is still running in the worker. Superseding aborts the
+ * call, which the worker sees between DPs: one still queued never runs, and the
+ * one running finishes with its answer dropped.
  */
 export function makeStructureAligner(host: StructureAlignerHost) {
-  let latestRequest = 0
+  let running: AbortController | undefined
   let realigning: string | undefined
 
+  function abortRunning() {
+    running?.abort()
+  }
+
   function supersede() {
-    latestRequest++
+    abortRunning()
     host.setAligning(false)
   }
 
@@ -99,8 +104,9 @@ export function makeStructureAligner(host: StructureAlignerHost) {
         host.setError(e)
       }
     } else {
-      const request = ++latestRequest
-      const current = () => request === latestRequest && isAlive(host)
+      abortRunning()
+      const { signal } = (running = new AbortController())
+      const current = () => !signal.aborted && isAlive(host)
       host.setAligning(true, pendingEntityId)
       alignOffThread({
         rpcManager: getSession(host).rpcManager,
@@ -108,6 +114,7 @@ export function makeStructureAligner(host: StructureAlignerHost) {
         args,
         inPlace,
         current,
+        signal,
       }).then(
         result => {
           if (current()) {
@@ -286,5 +293,5 @@ export function makeStructureAligner(host: StructureAlignerHost) {
     }
   }
 
-  return { decide, chooseEntity, runAlignment, supersede }
+  return { decide, chooseEntity, runAlignment, supersede, abortRunning }
 }

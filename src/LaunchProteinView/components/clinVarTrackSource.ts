@@ -12,6 +12,7 @@ import {
 } from '../../ProteinView/clinVar'
 import { placeClinVarOnTranscript } from '../../ProteinView/clinVarSource'
 import { withTimeout } from '../../ProteinView/variantEffectSource'
+import { assemblySpellings } from '../../assemblyNames'
 import { clinVarTrackConf, clinVarTrackFeatures } from './clinVarTrack'
 
 import type { Protein1DLinkage } from '../../Protein1DLinkage/linkage'
@@ -44,10 +45,7 @@ export async function clinVarTrackConfFor({
   const assembly = assemblyName
     ? session.assemblyManager.get(assemblyName)
     : undefined
-  const build = clinVarBuild([
-    ...(assemblyName ? [assemblyName] : []),
-    ...(assembly ? [assembly.name, ...assembly.aliases] : []),
-  ])
+  const build = clinVarBuild(assemblySpellings(assemblyName, assembly))
   if (
     !assemblyName ||
     !build ||

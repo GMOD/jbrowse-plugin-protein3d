@@ -8,6 +8,10 @@
       "description": "the view type",
       "const": "ProteinView"
     },
+    "id": {
+      "description": "id of the view, generated when a snapshot leaves it out",
+      "type": "string"
+    },
     "displayName": {
       "description": "displayName is displayed in the header of the view, or assembly names\nbeing used if none is specified",
       "type": "string"
@@ -15,10 +19,6 @@
     "minimized": {
       "description": "collapse the view to its header bar and keep it in the session",
       "type": "boolean"
-    },
-    "id": {
-      "description": "id of the view, generated when a snapshot leaves it out",
-      "type": "string"
     },
     "structures": {
       "description": "the structures the view shows, each with the transcript feature it\nconnects to and their pairwise alignment",

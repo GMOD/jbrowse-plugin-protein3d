@@ -1,6 +1,8 @@
 import { readConfObject } from '@jbrowse/core/configuration'
+import { getConfAssemblyNamesOrNone } from '@jbrowse/core/util/tracks'
 import { codingSpans } from 'p2s_mapper'
 
+import { assemblySpellings, isTrackOnAssembly } from '../assemblyNames'
 import { genomeToTranscriptSeqMapping } from '../mappings'
 import { trackConfigNode } from '../trackConfigNode'
 import {
@@ -167,14 +169,9 @@ export async function fetchTrackScores({
   if (!assembly) {
     throw new Error(`assembly ${assemblyName} not found`)
   }
-  const trackAssemblies: unknown = readConfObject(conf, 'assemblyNames')
-  const names = new Set([assembly.name, ...assembly.aliases])
-  if (
-    Array.isArray(trackAssemblies) &&
-    !trackAssemblies.some(n => typeof n === 'string' && names.has(n))
-  ) {
+  if (!isTrackOnAssembly(conf, assemblySpellings(assemblyName, assembly))) {
     throw new VariantEffectRefusal(
-      `Track "${trackId}" is on ${trackAssemblies.join(', ')}, not ${assembly.name}`,
+      `Track "${trackId}" is on ${getConfAssemblyNamesOrNone(conf).join(', ')}, not ${assembly.name}`,
     )
   }
   const { p2gCodon, refName } = genomeToTranscriptSeqMapping(feature)

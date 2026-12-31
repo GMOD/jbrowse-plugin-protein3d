@@ -642,7 +642,7 @@ confidenceCells: { col: number; value: number; }[]
 #### getter: connectedView
 
 ```ts
-connectedView: (ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) | …
+connectedView: (ModelInstanceTypeProps<…> & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & {…} & IStateTreeNode<…>) | …
 ```
 
 #### getter: coordinateMapper
@@ -713,7 +713,7 @@ genomeNaming: GenomeNaming
 #### getter: genomeToTranscriptSeqMapping
 
 ```ts
-genomeToTranscriptSeqMapping: { g2p: Record<number, number>; p2g: Record<number, number>; p2gCodon: Record<number, number[]>; refName: string; strand: number; } | undefined
+genomeToTranscriptSeqMapping: { g2p: Record<number, number>; p2g: Record<number, number>; p2gCodon: Record<number, number[]>; refName: string; strand: -1 | 1; } | undefined
 ```
 
 #### getter: hoverGenomeHighlights

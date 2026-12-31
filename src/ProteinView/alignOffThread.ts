@@ -20,6 +20,7 @@ export async function alignOffThread<M extends AlignmentMethod>({
   args,
   inPlace,
   current = () => true,
+  signal,
 }: {
   rpcManager: Pick<RpcManager, 'call'>
   name: M
@@ -27,9 +28,15 @@ export async function alignOffThread<M extends AlignmentMethod>({
   inPlace: () => RpcCallReturn<M>
   /** whether the answer is still wanted, so a superseded one is not redone */
   current?: () => boolean
+  /** aborted once the answer is superseded, which drops a call the worker has
+   * not started */
+  signal?: AbortSignal
 }): Promise<RpcCallReturn<M>> {
   try {
-    return await rpcManager.call(ALIGNMENT_RPC_SESSION, name, args)
+    return await rpcManager.call(ALIGNMENT_RPC_SESSION, name, {
+      ...args,
+      signal,
+    })
   } catch (e) {
     if (!current()) {
       throw e

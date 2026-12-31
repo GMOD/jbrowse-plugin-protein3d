@@ -21,6 +21,5 @@ Live unfinished state sits in [handoffs/](handoffs/).
 
 | Item                                                                         | Area       | First move                                                                                                 |
 | ---------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------- |
-| [Cancel superseded alignments](todo/cancel-superseded-alignment.md)          | alignment  | Add a stop check to the DP loop, wired to the RPC call's abort `signal`.                                   |
 | [Drop unused p2s_mapper functions](todo/drop-p2s-mapper-unused-functions.md) | p2s_mapper | Delete both functions when cutting the next major.                                                         |
 | [Map a complex's partner chain](todo/hover-partner-chain.md)                 | hover      | Find the partner's gene with `findGeneByName` and keep the transcript whose translation matches the chain. |

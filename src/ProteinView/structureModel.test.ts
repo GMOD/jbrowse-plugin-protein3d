@@ -563,6 +563,30 @@ test('picking the chain on screen again cancels a pick still aligning', async ()
   expect(model.mappedEntityId).toBe('2')
 })
 
+test('a superseded alignment is aborted, by another pick or by closing the structure', () => {
+  const signals: AbortSignal[] = []
+  const session = testSession.current
+  testSession.current = () => ({
+    ...session(),
+    rpcManager: {
+      call: (_id: string, _name: string, args: { signal: AbortSignal }) => {
+        signals.push(args.signal)
+        return new Promise(() => {})
+      },
+    },
+  })
+  try {
+    const { parent, model } = loadThreeChains()
+    model.chooseEntity('1')
+    model.chooseEntity('3')
+    expect(signals.map(s => s.aborted)).toEqual([true, false])
+    destroy(parent)
+    expect(signals.map(s => s.aborted)).toEqual([true, true])
+  } finally {
+    testSession.current = session
+  }
+})
+
 test('reloading the same entities keeps a chain pick that is still aligning', async () => {
   const { model } = loadThreeChains()
   model.chooseEntity('1')

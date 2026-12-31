@@ -1,4 +1,5 @@
 import { RpcMethodType } from '@jbrowse/core/pluggableElementTypes'
+import { createAbortBreakpoint } from '@jbrowse/core/util/aborting'
 
 import type { IsoformRanking } from './isoformRanking'
 import type PluginManager from '@jbrowse/core/PluginManager'
@@ -27,6 +28,24 @@ interface RankArgs {
   structureSequences: string[]
 }
 
+interface Abortable {
+  signal?: AbortSignal
+}
+
+/**
+ * Loads the aligner, then lets a call superseded while it waited behind another
+ * drop out before its DP. An abort reaches the worker as a posted message, which
+ * a DP already running never sees, so the event loop gets a turn first.
+ */
+async function loadUnlessAborted<T>(
+  load: () => Promise<T>,
+  signal: AbortSignal | undefined,
+) {
+  const loaded = await load()
+  await createAbortBreakpoint(signal).yield()
+  return loaded
+}
+
 declare module '@jbrowse/core/rpc/RpcRegistry' {
   interface RpcRegistry {
     ProteinChooseMappedEntity: {
@@ -52,8 +71,16 @@ declare module '@jbrowse/core/rpc/RpcRegistry' {
 export class ProteinChooseMappedEntity extends RpcMethodType<'ProteinChooseMappedEntity'> {
   name = 'ProteinChooseMappedEntity' as const
 
-  async execute({ transcript, entities, algorithm }: ChooseArgs) {
-    const { chooseMappedEntity } = await import('p2s_mapper')
+  async execute({
+    transcript,
+    entities,
+    algorithm,
+    signal,
+  }: ChooseArgs & Abortable) {
+    const { chooseMappedEntity } = await loadUnlessAborted(
+      () => import('p2s_mapper'),
+      signal,
+    )
     return chooseMappedEntity(transcript, entities, algorithm)
   }
 }
@@ -61,8 +88,16 @@ export class ProteinChooseMappedEntity extends RpcMethodType<'ProteinChooseMappe
 export class ProteinAlignTranscriptToEntity extends RpcMethodType<'ProteinAlignTranscriptToEntity'> {
   name = 'ProteinAlignTranscriptToEntity' as const
 
-  async execute({ transcript, entitySeq, algorithm }: AlignArgs) {
-    const { alignTranscriptToEntity } = await import('p2s_mapper')
+  async execute({
+    transcript,
+    entitySeq,
+    algorithm,
+    signal,
+  }: AlignArgs & Abortable) {
+    const { alignTranscriptToEntity } = await loadUnlessAborted(
+      () => import('p2s_mapper'),
+      signal,
+    )
     return alignTranscriptToEntity(transcript, entitySeq, algorithm)
   }
 }
@@ -70,8 +105,15 @@ export class ProteinAlignTranscriptToEntity extends RpcMethodType<'ProteinAlignT
 export class ProteinRankIsoforms extends RpcMethodType<'ProteinRankIsoforms'> {
   name = 'ProteinRankIsoforms' as const
 
-  async execute({ isoforms, structureSequences }: RankArgs) {
-    const { rankIsoforms } = await import('./isoformRanking')
+  async execute({
+    isoforms,
+    structureSequences,
+    signal,
+  }: RankArgs & Abortable) {
+    const { rankIsoforms } = await loadUnlessAborted(
+      () => import('./isoformRanking'),
+      signal,
+    )
     return rankIsoforms(isoforms, structureSequences)
   }
 }

@@ -39,6 +39,7 @@ import {
   unmapStructurePositions,
 } from 'p2s_mapper'
 
+import { assemblySpellings } from '../assemblyNames'
 import { genomeToTranscriptSeqMapping } from '../mappings'
 import { loadPdbEntry } from '../pdbEntryCache'
 import {
@@ -1584,12 +1585,7 @@ const Structure = types
                     {
                       feature: self.feature,
                       assemblyName,
-                      assemblyNames: [
-                        ...(assemblyName ? [assemblyName] : []),
-                        ...(assembly
-                          ? [assembly.name, ...assembly.aliases]
-                          : []),
-                      ],
+                      assemblyNames: assemblySpellings(assemblyName, assembly),
                     },
                     read,
                   )
@@ -2632,6 +2628,7 @@ const Structure = types
         chooseEntity: aligner.chooseEntity,
         afterAttach() {
           addDisposer(self, autorun(aligner.decide))
+          addDisposer(self, aligner.abortRunning)
         },
       },
     }

@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
 
-import { readConfObject } from '@jbrowse/core/configuration'
 import { getSession, getTrackName } from '@jbrowse/core/util'
 import {
   Button,
@@ -14,6 +13,7 @@ import {
 } from '@mui/material'
 import { observer } from 'mobx-react'
 
+import { assemblySpellings, isTrackOnAssembly } from '../../assemblyNames'
 import { trackConfigNode } from '../../trackConfigNode'
 import { trackColorSetting } from '../color/genomeTrackColor'
 import { colorColumn } from '../color/setting'
@@ -53,20 +53,14 @@ const GenomeTrackColorDialog = observer(function GenomeTrackColorDialog({
   const assembly = assemblyName
     ? session.assemblyManager.get(assemblyName)
     : undefined
-  const assemblyNames = new Set([
-    ...(assemblyName ? [assemblyName] : []),
-    ...(assembly ? [assembly.name, ...assembly.aliases] : []),
-  ])
+  const spellings = assemblySpellings(assemblyName, assembly)
   const tracks = session.tracks
     .filter(entry => TRACK_TYPES.has(entry.type))
     .filter(entry => {
       const conf = trackConfigNode(session, entry)
       return (
         conf !== undefined &&
-        (assemblyNames.size === 0 ||
-          readConfObject(conf, 'assemblyNames').some((n: string) =>
-            assemblyNames.has(n),
-          ))
+        (spellings.length === 0 || isTrackOnAssembly(conf, spellings))
       )
     })
     .map(entry => ({
