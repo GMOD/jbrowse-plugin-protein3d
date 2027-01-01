@@ -9,7 +9,8 @@ import type { ResidueRanges } from 'p2s_mapper'
  * the rigid core of all their pairs: 1-based inclusive residues of the
  * transcript's own translation, as `initialTranscriptResidues` names them, so
  * one domain lies residue on residue in every structure whatever its
- * numbering.
+ * numbering. Where the structures map to different transcripts, the residues
+ * are the first structure's.
  */
 export interface SuperposeOn {
   transcriptResidues: ResidueRanges
@@ -68,7 +69,8 @@ export function isSuperposeOn(value: unknown): value is SuperposeOn {
   return value !== undefined && superposeOnProblems(value).length === 0
 }
 
-/** Whether a 0-based transcript position lies in the region. */
+/** Whether a 0-based position, along the transcript the region counts along,
+ * lies in it. */
 export function inSuperposeOn(
   { transcriptResidues }: SuperposeOn,
   position: number,

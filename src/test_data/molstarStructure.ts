@@ -18,6 +18,8 @@ export interface TestChain {
   polyType?: string
   /** laid out as a straight strand rather than the default α-helix */
   extended?: boolean
+  /** each residue's CA where a test needs a real fold, in place of the helix */
+  ca?: readonly (readonly [number, number, number])[]
   /** each residue's B_iso_or_equiv, a model's pLDDT; the file writes the
    * column only when a chain gives them, and `?` for a chain that does not */
   bFactors?: number[]
@@ -88,7 +90,7 @@ ${vector}
 
 /**
  * A CA-only mmCIF, one atom per residue numbered from label_seq_id 1. Each
- * chain is an α-helix of its own, so a superposition has real geometry to fit,
+ * chain is an α-helix of its own unless it gives its `ca`, so a superposition has real geometry to fit,
  * and every model after the first is nudged, as an NMR ensemble's are.
  */
 export function caOnlyMmcif(
@@ -103,18 +105,18 @@ export function caOnlyMmcif(
   for (let model = 1; model <= models; model++) {
     chains.forEach(
       (
-        { asym, entity, residues, extended, bFactors, authFrom = 1 },
+        { asym, entity, residues, extended, ca, bFactors, authFrom = 1 },
         chainIndex,
       ) => {
         residues.forEach((comp, i) => {
           const b = withB ? ` ${bFactors?.[i] ?? '?'}` : ''
           const turn = (i * 100 * Math.PI) / 180
-          const x =
-            (extended ? 0 : 2.3 * Math.cos(turn)) +
-            20 * chainIndex +
-            0.2 * (model - 1)
-          const y = extended ? (i % 2) * 1.0 : 2.3 * Math.sin(turn)
-          const z = (extended ? 3.3 : 1.5) * i
+          const [x0, y, z] = ca?.[i] ?? [
+            extended ? 0 : 2.3 * Math.cos(turn),
+            extended ? (i % 2) * 1.0 : 2.3 * Math.sin(turn),
+            (extended ? 3.3 : 1.5) * i,
+          ]
+          const x = x0 + 20 * chainIndex + 0.2 * (model - 1)
           rows.push(
             `ATOM ${rows.length + 1} C CA ${comp} ${asym} ${entity} ${i + 1} ${x.toFixed(3)} ${y.toFixed(3)} ${z.toFixed(3)} ${authFrom + i} ${asym} ${model}${b}`,
           )

@@ -1,3 +1,5 @@
+import { sameProtein } from 'p2s_mapper'
+
 import { coreFit, placedPairs } from './coreFit'
 import loadMolstar from './loadMolstar'
 import { serialPerPlugin } from './serialPerPlugin'
@@ -10,6 +12,7 @@ import {
   pairsCorrespond,
   shortChain,
 } from './superpositionOutcome'
+import { makeTranscriptLifts } from './transcriptLift'
 
 import type * as MolstarExports from './molstarExports'
 import type { SuperposeOn } from './superposeOn'
@@ -20,6 +23,7 @@ import type {
   SuperposedChain,
   SuperpositionOutcome,
 } from './superpositionOutcome'
+import type { TranscriptLifts } from './transcriptLift'
 import type { Mat4 } from 'molstar/lib/mol-math/linear-algebra'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
@@ -32,6 +36,9 @@ const SuperpositionTag = 'SuperpositionTransform'
 
 export interface LoadMapping {
   entityId: string
+  /** the transcript's translation, which the positions in `residues` count
+   * along */
+  translation: string
   /** each aligned residue's transcript position and one-letter code, by
    * label_seq_id */
   residues: ReadonlyMap<number, { transcript: number; code: string }>
@@ -47,13 +54,13 @@ export interface SuperposedLoad {
 }
 
 /**
- * Superpose every load onto the first, directly or through the load it shares
- * most transcript positions with, one load per structure of the view. A
- * load's first model decides its transform and all its models take the same
- * one, so an NMR ensemble moves as a unit and keeps its spread. The loads come
- * from the view rather than `hierarchy.current.structures`, which lists an
- * ensemble's models as separate structures: it used to align each of them on
- * its own, twenty TM-aligns for one NMR entry.
+ * Superpose every load onto the first, directly or through the load it pairs
+ * most residues with, one load per structure of the view. A load's first model
+ * decides its transform and all its models take the same one, so an NMR
+ * ensemble moves as a unit and keeps its spread. The loads come from the view
+ * rather than `hierarchy.current.structures`, which lists an ensemble's models
+ * as separate structures: it used to align each of them on its own, twenty
+ * TM-aligns for one NMR entry.
  *
  * A mapped load aligns by one copy of its mapped chain, the first one drawn,
  * as its highlight labels are placed: TM-align flattens every chain it is
@@ -61,6 +68,11 @@ export interface SuperposedLoad {
  * steered the fit, and a peptide's partner landed where the peptide should.
  * With `superposeOn`, two mapped chains are fit on their pairs inside it
  * instead, when they have enough there to place by.
+ *
+ * Two loads mapped to one transcript pair the residues at the same position.
+ * Two mapped to different ones, each isoform or species on its own, pair the
+ * residues their translations align (`makeTranscriptLifts`), and `superposeOn`
+ * counts along the first mapped load's transcript.
  *
  * Ends in a camera reset onto the structures as placed, unless `framed` says
  * by then that something else places the camera.
@@ -193,21 +205,34 @@ function loadTrace(
         loci,
         chain: { label, chain: traced.chain } satisfies SuperposedChain,
         residues: molstar.StructureElement.Loci.size(loci),
-        trace:
+        mapped:
           traced.chain !== undefined && mapping
-            ? transcriptTrace(molstar, loci, mapping.residues)
+            ? {
+                translation: mapping.translation,
+                points: transcriptTrace(molstar, loci, mapping.residues),
+              }
             : undefined,
       }
     : undefined
 }
 
-function residuePairs(
-  pivot: ReadonlyMap<number, Point>,
-  mobile: ReadonlyMap<number, Point>,
-) {
-  return [...mobile].flatMap(([t, b]) => {
-    const a = pivot.get(t)
-    return a ? [{ a, b, transcript: t }] : []
+type Trace = NonNullable<ReturnType<typeof loadTrace>>
+
+// the residues of two chains that correspond, by their position in the pivot's
+// transcript; none when either maps to no transcript
+function residuePairs(pivot: Trace, mobile: Trace, lifts: TranscriptLifts) {
+  const { mapped: a } = pivot
+  const { mapped: b } = mobile
+  if (!a || !b) {
+    return []
+  }
+  const lift = lifts(b.translation, a.translation)
+  return [...b.points].flatMap(([position, point]) => {
+    const transcript = lift(position)
+    const onto = transcript === undefined ? undefined : a.points.get(transcript)
+    return transcript !== undefined && onto
+      ? [{ a: onto, b: point, transcript }]
+      : []
   })
 }
 
@@ -242,14 +267,25 @@ function fitPairs({ MinimizeRmsd }: Molstar, pairs: Pairs) {
   }).bTransform
 }
 
-type Trace = NonNullable<ReturnType<typeof loadTrace>>
+// what every outcome says of the two chains
+function chainsOf(pivot: Trace, mobile: Trace) {
+  const twoTranscripts =
+    pivot.mapped &&
+    mobile.mapped &&
+    !sameProtein(pivot.mapped.translation, mobile.mapped.translation)
+  return {
+    structure: mobile.chain,
+    pivot: pivot.chain,
+    ...(twoTranscripts ? { transcriptsAligned: true as const } : {}),
+  }
+}
 
 /**
  * Where `mobile` goes to lie on `pivot`, as placed by its file. Two chains of
- * one protein, mapped to the transcript, lie on the rigid core of the
- * residues aligned to the same transcript positions (`coreFit`). Any other
- * pair takes TM-align's placement, unless both chains map to the transcript
- * and the shorter is too short to have a fold or TM-align finds none, in which
+ * one protein, mapped to a transcript, lie on the rigid core of the residues
+ * they pair through it (`residuePairs`, `coreFit`). Any other pair takes
+ * TM-align's placement, unless both chains map to a transcript and the
+ * shorter is too short to have a fold or TM-align finds none, in which
  * case all those residues decide; with too few of them, or too few identical
  * to be the same protein's, it stays where its file places it.
  */
@@ -259,9 +295,9 @@ function placeOnAll(
   mobile: Trace,
   pairs: Pairs,
 ) {
-  const mapped = !!pivot.trace && !!mobile.trace
+  const mapped = !!pivot.mapped && !!mobile.mapped
   const stats = pairStats(pairs)
-  const ends = { structure: mobile.chain, pivot: pivot.chain }
+  const chains = chainsOf(pivot, mobile)
 
   const fallBack = (reason: FallbackReason) => {
     const fit = pairsCorrespond(stats) ? fitPairs(molstar, pairs) : undefined
@@ -270,7 +306,7 @@ function placeOnAll(
           transform: fit,
           outcome: {
             method: 'residue-pairs',
-            ...ends,
+            ...chains,
             reason,
             pairs: placedFit(molstar, pairs, fit),
           } satisfies SuperpositionOutcome,
@@ -279,7 +315,7 @@ function placeOnAll(
           transform: undefined,
           outcome: {
             method: 'unmoved',
-            ...ends,
+            ...chains,
             reason,
             pairs: stats,
           } satisfies SuperpositionOutcome,
@@ -296,7 +332,7 @@ function placeOnAll(
           transform: tm.bTransform,
           outcome: {
             method: 'tm-align',
-            ...ends,
+            ...chains,
             tmScore,
             rmsd: tm.rmsd,
             alignedLength: tm.alignedLength,
@@ -313,7 +349,7 @@ function placeOnAll(
       transform,
       outcome: {
         method: 'residue-core',
-        ...ends,
+        ...chains,
         pairs: placedFit(molstar, pairs, transform),
       } satisfies SuperpositionOutcome,
     }
@@ -329,6 +365,40 @@ function placeOnAll(
     : tmAligned(molstar.tmAlign(pivot.loci, mobile.loci))
 }
 
+/** `superposeOn`, with the load whose transcript its residues count along. */
+interface Region {
+  superposeOn: SuperposeOn
+  label: string
+  translation: string
+}
+
+// the pairs inside the region, or undefined for a chain no transcript maps
+function regionPairs(
+  { mapped: pivot }: Trace,
+  { mapped: mobile }: Trace,
+  pairs: Pairs,
+  lifts: TranscriptLifts,
+  { superposeOn, label, translation }: Region,
+) {
+  if (!pivot || !mobile) {
+    return undefined
+  }
+  const lift = lifts(pivot.translation, translation)
+  const own = [pivot, mobile].every(m =>
+    sameProtein(m.translation, translation),
+  )
+  return {
+    on: {
+      transcriptResidues: superposeOn.transcriptResidues,
+      ...(own ? {} : { transcriptOf: label }),
+    },
+    pairs: pairs.filter(({ transcript }) => {
+      const position = lift(transcript)
+      return position !== undefined && inSuperposeOn(superposeOn, position)
+    }),
+  }
+}
+
 /**
  * `placeOnAll`, unless `superposeOn` names a region both chains have enough
  * pairs in, alike enough, to lie on its rigid core instead. A chain no
@@ -338,28 +408,22 @@ function place(
   molstar: Molstar,
   pivot: Trace,
   mobile: Trace,
-  superposeOn: SuperposeOn | undefined,
+  lifts: TranscriptLifts,
+  superposeOn: Region | undefined,
 ): { transform: Mat4 | undefined; outcome: SuperpositionOutcome } {
-  const pairs =
-    pivot.trace && mobile.trace ? residuePairs(pivot.trace, mobile.trace) : []
+  const pairs = residuePairs(pivot, mobile, lifts)
   const region =
-    superposeOn && pivot.trace && mobile.trace
-      ? {
-          transcriptResidues: superposeOn.transcriptResidues,
-          pairs: pairs.filter(p => inSuperposeOn(superposeOn, p.transcript)),
-        }
-      : undefined
+    superposeOn && regionPairs(pivot, mobile, pairs, lifts, superposeOn)
   if (region && coreCorresponds(pairStats(region.pairs))) {
     const { transform } = coreFit(molstar, region.pairs)
     return {
       transform,
       outcome: {
         method: 'residue-core',
-        structure: mobile.chain,
-        pivot: pivot.chain,
+        ...chainsOf(pivot, mobile),
         pairs: placedFit(molstar, pairs, transform),
         superposeOn: {
-          transcriptResidues: region.transcriptResidues,
+          ...region.on,
           use: 'fit',
           pairs: placedFit(molstar, region.pairs, transform),
         },
@@ -373,7 +437,7 @@ function place(
         outcome: {
           ...placed.outcome,
           superposeOn: {
-            transcriptResidues: region.transcriptResidues,
+            ...region.on,
             use: 'unused',
             pairs: pairStats(region.pairs),
           },
@@ -382,32 +446,25 @@ function place(
     : placed
 }
 
-function sharedPositions(a: Trace, b: Trace) {
-  const { trace } = b
-  return a.trace && trace
-    ? [...a.trace.keys()].filter(t => trace.has(t)).length
-    : 0
-}
-
 /**
  * The order the mobile traces are placed in, each with the placed trace it
- * lies on: of those waiting, the one sharing the most transcript positions
- * with one already placed goes next, onto that one. One sharing none with any
- * goes onto the first, in view order. So 1YCR's p53 peptide, sharing nothing
- * with 1TUP's DNA-binding domain, lies on the AlphaFold model loaded after it
- * rather than staying where its file put it. `placed` grows as the caller
- * places each.
+ * lies on: of those waiting, the one pairing the most residues with one
+ * already placed goes next, onto that one. One pairing none with any goes onto
+ * the first, in view order. So 1YCR's p53 peptide, sharing nothing with 1TUP's
+ * DNA-binding domain, lies on the AlphaFold model loaded after it rather than
+ * staying where its file put it. `placed` grows as the caller places each.
  */
 function* placementOrder<M extends Trace, P extends { trace: Trace }>(
   placed: readonly P[],
   mobile: readonly M[],
+  lifts: TranscriptLifts,
 ) {
   const waiting = [...mobile]
   while (waiting.length > 0) {
     let next = { i: 0, onto: placed[0], shared: 0 }
     waiting.forEach((trace, i) => {
       for (const onto of placed) {
-        const shared = sharedPositions(trace, onto.trace)
+        const shared = residuePairs(onto.trace, trace, lifts).length
         if (shared > next.shared) {
           next = { i, onto, shared }
         }
@@ -451,13 +508,24 @@ async function superpose(
     )[0]
     const coordinateSystem = pivotTransform?.obj?.data.coordinateSystem
 
+    const lifts = makeTranscriptLifts()
+    const counted = loads.find(load => load.mapping)
+    const region =
+      superposeOn && counted?.mapping
+        ? {
+            superposeOn,
+            label: counted.label,
+            translation: counted.mapping.translation,
+          }
+        : undefined
     const placed = [{ trace: pivot, transform: undefined as Mat4 | undefined }]
-    for (const { trace, onto } of placementOrder(placed, mobile)) {
+    for (const { trace, onto } of placementOrder(placed, mobile, lifts)) {
       const { transform, outcome } = place(
         molstar,
         onto.trace,
         trace,
-        superposeOn,
+        lifts,
+        region,
       )
       // the transform lays it on `onto` as its file places it, and `onto`
       // has moved by its own

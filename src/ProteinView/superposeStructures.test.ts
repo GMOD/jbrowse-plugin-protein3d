@@ -5,6 +5,7 @@ import { StateSelection } from 'molstar/lib/mol-state'
 import { expect, test, vi } from 'vitest'
 
 import { loadCaOnly } from '../test_data/molstarPlugin'
+import { PAX6_CANONICAL, PAX6_ISOFORM_B } from '../test_data/pax6'
 import { superposeStructures } from './superposeStructures'
 import { describeSuperposition } from './superpositionOutcome'
 import { withTemporaryMolstarPlugin } from './withTemporaryMolstarPlugin'
@@ -33,7 +34,8 @@ const residues = (n: number, comp = 'ALA') =>
   Array.from({ length: n }, () => comp)
 
 // label_seq_id 1.. aligned to transcript positions from `start`, each
-// spelled `code`
+// spelled `code`; the chains of one test map to one transcript unless it gives
+// them a `translation` each
 function mapped(
   entityId: string,
   n: number,
@@ -41,14 +43,17 @@ function mapped(
     start = 0,
     drawsChain,
     code = 'A',
+    translation = 'A'.repeat(80),
   }: {
     start?: number
     drawsChain?: (chain: string) => boolean
     code?: string
+    translation?: string
   } = {},
 ) {
   return {
     entityId,
+    translation,
     residues: new Map(
       Array.from(
         { length: n },
@@ -395,4 +400,108 @@ test('a structure no transcript maps ignores superposeOn', async () => {
   )
   expect(outcome?.method).toBe('tm-align')
   expect(outcome?.superposeOn).toBeUndefined()
+})
+
+// a model of `seq` as AlphaFold DB has one, on a transcript of its own
+function isoform({ seq, ca }: typeof PAX6_CANONICAL) {
+  const chains: TestChain[] = [
+    { asym: 'A', entity: '1', residues: residues(seq.length), ca },
+  ]
+  const mapping: LoadMapping = {
+    entityId: '1',
+    translation: seq,
+    residues: new Map(
+      Array.from(seq, (code, i) => [i + 1, { transcript: i, code }] as const),
+    ),
+  }
+  return { chains, mapping }
+}
+
+// PAX6's isoform b holds 14 residues after canonical residue 47, so past it the
+// two transcripts number one residue 14 apart. Paired by number they were 18%
+// identical and fell to TM-align, 15 Å off
+test('two isoforms, each on its own transcript, pair the residues they share', async () => {
+  const b = isoform(PAX6_ISOFORM_B)
+  const canonical = isoform(PAX6_CANONICAL)
+  const { outcome } = await superposeTwo(
+    b.chains,
+    b.mapping,
+    canonical.chains,
+    canonical.mapping,
+  )
+  expect(outcome).toMatchObject({
+    method: 'residue-core',
+    transcriptsAligned: true,
+    pairs: { count: 422, identity: 1 },
+  })
+  expect(outcome && describeSuperposition(outcome)).toMatch(
+    /by the rigid core of the 422 residues paired by aligning their two transcripts: 15\d lie within 3 Å/,
+  )
+})
+
+// the homeodomain is residues 210-269 of the canonical isoform and 224-283 of b
+test.each([
+  [PAX6_CANONICAL, PAX6_ISOFORM_B, { start: 210, end: 269 }],
+  [PAX6_ISOFORM_B, PAX6_CANONICAL, { start: 224, end: 283 }],
+])(
+  "superposeOn counts along the first structure's transcript",
+  async (first, second, transcriptResidues) => {
+    const pivot = isoform(first)
+    const mobile = isoform(second)
+    const { outcome } = await superposeTwo(
+      pivot.chains,
+      pivot.mapping,
+      mobile.chains,
+      mobile.mapping,
+      { superposeOn: { transcriptResidues } },
+    )
+    expect(outcome).toMatchObject({
+      method: 'residue-core',
+      superposeOn: {
+        transcriptResidues,
+        transcriptOf: 'pivot',
+        use: 'fit',
+        pairs: { count: 60, identity: 1 },
+      },
+    })
+    const on = outcome?.superposeOn
+    expect(on?.use === 'fit' && on.pairs.core.count).toBeGreaterThan(50)
+  },
+)
+
+// numbered alike and sharing nothing, two genes' chains pair no residue, so a
+// third lies on the one its own transcript is
+test('residues of unrelated transcripts do not pair by number', async () => {
+  const other = 'W'.repeat(80)
+  let result: Awaited<ReturnType<typeof superposeStructures>> = []
+  await withTemporaryMolstarPlugin(async plugin => {
+    const loaded = [
+      await loadCaOnly(plugin, [gene]),
+      await loadCaOnly(plugin, [gene]),
+      await loadCaOnly(plugin, [gene]),
+    ]
+    const mappings = [
+      mapped('1', 40),
+      mapped('1', 40, { translation: other, code: 'W' }),
+      mapped('1', 40, { translation: other, code: 'W' }),
+    ]
+    result = await superposeStructures(
+      plugin,
+      loaded.map(({ structures }, i) =>
+        load(`structure ${i + 1}`, structures, mappings[i]),
+      ),
+    )
+  })
+  expect(result[1]).toMatchObject({
+    method: 'tm-align',
+    pivot: { label: 'structure 1' },
+    transcriptsAligned: true,
+    pairs: undefined,
+  })
+  expect(result[2]).toMatchObject({
+    method: 'residue-core',
+    pivot: { label: 'structure 2' },
+    pairs: { count: 40, identity: 1 },
+  })
+  expect(result[2]?.transcriptsAligned).toBeUndefined()
 })

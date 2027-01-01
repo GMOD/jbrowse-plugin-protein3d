@@ -18,6 +18,7 @@ import type {
 import type { SuperposeOn } from './superposeOn'
 import type { SuperpositionOutcome } from './superpositionOutcome'
 import type { Structure } from 'molstar/lib/mol-model/structure'
+import type { PairwiseAlignment } from 'p2s_mapper'
 
 vi.mock('./superposeStructures', () => ({ superposeStructures: vi.fn() }))
 const mockSuperpose = vi.mocked(superposeStructures)
@@ -25,6 +26,16 @@ const mockSuperpose = vi.mocked(superposeStructures)
 const LOADED = await parseStructure([
   { asym: 'A', entity: '1', residues: ['MET'] },
 ])
+
+// a new object each time, as a landed alignment is; only its transcript row is
+// read
+const alignment = (): PairwiseAlignment => ({
+  consensus: '',
+  alns: [
+    { id: 'a', seq: 'AAAAAAAAAAM--AV' },
+    { id: 'b', seq: '----------MKV--' },
+  ],
+})
 
 // Minimal stand-ins matching only the surface makeStructureSuperposer touches.
 const TestStructure = types
@@ -35,7 +46,7 @@ const TestStructure = types
     error: undefined as unknown,
     alignmentPending: false,
     alignmentAwaitingSifts: false,
-    alignment: undefined as object | undefined,
+    alignment: undefined as PairwiseAlignment | undefined,
     mappedEntity: undefined as
       | { entityId: string; seq: string; seqIds: number[] }
       | undefined,
@@ -75,11 +86,11 @@ const TestStructure = types
     ) {
       self.mappedEntity = { entityId, seq: 'MKV', seqIds }
       self.coordinateMapper = { maps: { structureSeqToTranscriptSeqPosition } }
-      self.alignment = {}
+      self.alignment = alignment()
     },
     answerSifts(structureSeqToTranscriptSeqPosition: Record<number, number>) {
       self.coordinateMapper = { maps: { structureSeqToTranscriptSeqPosition } }
-      self.alignment = {}
+      self.alignment = alignment()
       self.alignmentAwaitingSifts = false
     },
     setFilter(filter: StructureFilter) {
@@ -335,12 +346,13 @@ test('an aligned PDB entry is superposed on the pairs SIFTS leaves', async () =>
   dispose()
 })
 
-test('hands over the mapped chain, its residues by label_seq_id', () => {
+test('hands over the mapped chain, its residues by label_seq_id, and the translation they count along', () => {
   const { host, run } = setup({}, 2)
   host.structures[1]!.setMapping('2', [5, 6, 7], { 0: 10, 2: 12 })
   run()
   expect(mockSuperpose.mock.calls[0]?.[1][1]?.mapping).toEqual({
     entityId: '2',
+    translation: 'AAAAAAAAAAMAV',
     residues: new Map([
       [5, { transcript: 10, code: 'M' }],
       [7, { transcript: 12, code: 'V' }],

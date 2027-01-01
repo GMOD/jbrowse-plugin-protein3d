@@ -589,6 +589,7 @@ test('the label of a superposed structure points at its residue where the superp
     }
     const mapping = {
       entityId: '1',
+      translation: 'A'.repeat(30),
       residues: new Map(
         Array.from(
           { length: 30 },

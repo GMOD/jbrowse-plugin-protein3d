@@ -146,10 +146,11 @@ Measured thresholds:
 - **The same protein's chains lie on the rigid core of their transcript pairs,
   not on TM-align.** With 30 or more pairs at 50% identity, `coreFit` searches
   as TM-score does (windows of consecutive pairs, Kabsch, keep pairs within the
-  search cutoff, refit, best TM-score over all pairs, then tighten at 4, 3 and 2
+  search cutoff, refit, best score over all pairs, then tighten at 4, 3 and 2
   Å). Measured 2026-12-18 on CA traces mapped to UniProt through the plugin's
-  own parse and alignment; TM is the TM-score over the transcript pairs as
-  placed, core the pairs within 3 Å and their RMSD:
+  own parse and alignment, when the score was still TM-score (the next point
+  replaced it); TM is the TM-score over the transcript pairs as placed, core the
+  pairs within 3 Å and their RMSD:
 
   | pivot / mobile (pairs)             | before: method, TM, core                         | plain pair fit | core fit         |
   | ---------------------------------- | ------------------------------------------------ | -------------- | ---------------- |
@@ -174,6 +175,52 @@ Measured thresholds:
   transcript and a homolog under 50% identity; a peptide under 30 pairs (7OW4,
   1YCR) keeps the plain fit on all its pairs.
 
+- **The core fit's score is TM-score's with its distance scale capped and its
+  tail cut.** TM-score counts a pair half at d0, which grows with the chain (7.4
+  Å at 422 pairs) and never stops counting, so on two domains joined by a
+  flexible linker a placement between the two beat one on either: PAX6's
+  isoforms (P26367 on P26367-2) lay with 52 residues within 3 Å at 2.21 Å, where
+  a fit on the paired domain alone lays 155 at 0.70. `coreFit` now weighs a pair
+  by Tukey's biweight, half at d0 or 3.25 Å, whichever is less, and nothing past
+  1.85 times that (6 Å). Measured 2026-12-31 on CA traces paired by a
+  Smith-Waterman alignment of their sequences, as residues within 3 Å @ RMSD:
+
+  | pair (pairs)                        | TM-score, before | TM-score, d0 ≤ 4 Å | most within 3 Å | biweight, now |
+  | ----------------------------------- | ---------------- | ------------------ | --------------- | ------------- |
+  | PAX6 isoforms (422)                 | 52 @ 2.21        | 156 @ 0.77         | 160 @ 1.66      | 155 @ 0.71    |
+  | PAX6 human / zebrafish P26630 (418) | 137 @ 2.00       | 155 @ 0.69         |                 | 156 @ 0.71    |
+  | PABPC1 human / mouse (636)          | 144 @ 2.05       | 215 @ 0.94         |                 | 213 @ 0.86    |
+  | TP53 human / mouse P02340 (387)     | 235 @ 0.66       | 235 @ 0.42         | 237 @ 0.90      | 235 @ 0.41    |
+  | TP53 human / zebrafish P79734 (347) | 222 @ 1.01       | 219 @ 0.94         | 227 @ 1.35      | 222 @ 1.01    |
+  | 4AKE / 1AKE (214)                   | 130 @ 1.43       | 128 @ 1.36         | 131 @ 1.55      | 129 @ 1.39    |
+  | 4AKE / 1AKE, NMP alone (38)         | 32 @ 1.29        | 32 @ 1.29          |                 | 32 @ 1.28     |
+  | 1CLL / 1CFD (144)                   | 35 @ 1.93        | 36 @ 1.99          | 41 @ 1.80       | 37 @ 1.69     |
+  | 1OMP / 1ANF (370)                   | 174 @ 2.06       | 225 @ 1.16         | 238 @ 1.73      | 223 @ 1.03    |
+  | 1RKM / 2RKM (517)                   | 341 @ 2.04       | 349 @ 1.30         | 370 @ 1.82      | 352 @ 1.37    |
+
+  Counting the pairs within 3 Å, or GDT's four cutoffs, was no better: the count
+  trades RMSD for residues at the edge, and GDT-HA drops TP53 zebrafish to 202.
+  A capped TM-score loses three residues on TP53 zebrafish and leaves PABPC1
+  between its domains once the cap passes 4 Å; the biweight lays both PAX6 and
+  PABPC1 on a domain anywhere from 5 to 7 Å of reach. A fixed 6 Å reach was
+  looser on short regions (NMP 38 @ 1.60), hence d0 below about 80 pairs. Over
+  120 stretches of 30 pairs from these structures one lost more than two
+  residues, Src's from pair 201 (26 @ 1.37 to 18 @ 0.99).
+
+- **Two structures on different transcripts pair through an alignment of the
+  translations** (`transcriptLift.ts`). Paired by position number, PAX6's
+  isoforms read 18% identical, as isoform b's 14 extra residues put the two
+  numberings 14 apart from residue 48 on, and human TP53 beside mouse, each on
+  its own gene, 9%; both fell to TM-align, PAX6 at TM-score 0.52 and 15.2 Å.
+  "The same transcript" means the same translation, read off the alignment's
+  transcript row, since that row is what the positions count along: two features
+  with one translation share a numbering. Otherwise p2s_mapper's Smith-Waterman
+  aligns the two, `isoformAlignment` drops the chance columns between two
+  isoforms, and a pair `isLowSimilarity` calls chance pairs nothing. It runs in
+  place, not in the RPC worker: 40 ms for 1000 residues against 1000, 135 ms for
+  2000, 0.6 s for 4000, once per pair of translations in a run. `superposeOn`
+  counts along the first mapped structure loaded, and the outcome's
+  `transcriptOf` names it.
 - **`superposeOn` restricts the pairs, not the method.** The core fit runs on
   the pairs inside the region; under 30 there, or under 50% identity, the
   structure is placed as with no region and its superposition line names the
@@ -182,13 +229,13 @@ Measured thresholds:
   whole-chain core leaves them at 15.2; NMP (30–67) 32 of 38 within 3 Å against
   3; CORE alone differs from the whole-chain core by under 0.1 Å, since that
   core is CORE. The region joins every superposition key by value.
-- **The header chip shows a core under half the pairs.** Calmodulin's 35 of 144
-  earns "fit on 35 of 144 residues"; adenylate kinase's 130 of 214 does not.
+- **The header chip shows a core under half the pairs.** Calmodulin's 37 of 144
+  earns "fit on 37 of 144 residues"; adenylate kinase's 129 of 214 does not.
   `view.report` carries `pairs.core` for every fit.
-- **Each structure lies on the placed one it shares most transcript positions
-  with.** Fit to the first only, 1YCR's p53 peptide (17–29) shared nothing with
-  1TUP's core (94–312) and stayed where its file put it; it now lies on the
-  AlphaFold model loaded after it (13 pairs, 1.74 Å) and moves with it.
+- **Each structure lies on the placed one it pairs the most residues with.** Fit
+  to the first only, 1YCR's p53 peptide (17–29) shared nothing with 1TUP's core
+  (94–312) and stayed where its file put it; it now lies on the AlphaFold model
+  loaded after it (13 pairs, 1.74 Å) and moves with it.
 - **A pair fit is gated on identity over the pairs (50%), not on RMSD.** 9BTM
   re-mapped to SHOC2 paired 48 chance residues at 27% identity and put a
   leucine-rich repeat on a GTPase at 10.9 Å; it now stays unmoved. An RMSD

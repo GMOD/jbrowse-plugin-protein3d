@@ -62,7 +62,7 @@ test('a TM-align placement reads its numbers and earns no chip', () => {
     },
   } as const
   expect(describeSuperposition(outcome)).toBe(
-    'Superposed 9BTM chain A on AF-P01111-F1 chain A by TM-align: TM-score 0.94, RMSD 0.79 Å over 168 aligned residues; 168 residues aligned to the same transcript position sit 0.80 Å apart.',
+    'Superposed 9BTM chain A on AF-P01111-F1 chain A by TM-align: TM-score 0.94, RMSD 0.79 Å over 168 aligned residues; 168 residues aligned to the same transcript positions sit 0.80 Å apart.',
   )
   expect(superpositionChip(outcome)).toBeUndefined()
 })
@@ -164,4 +164,77 @@ test('a region too unlike to fit on says why after the placement made instead', 
     "Superposed 1AKE chain A on 4AKE chain A by TM-align: TM-score 0.70, RMSD 2.00 Å over 200 aligned residues. superposeOn's transcript residues 118–160 hold 43 residues aligned to the same transcript positions as 4AKE chain A's, 20% identical, under the 50% that says they are the same protein's, so 1AKE chain A was placed as with no region.",
   )
   expect(superpositionChip(outcome)).toBeUndefined()
+})
+
+// mouse p53 on human p53, each mapped to its own species' transcript
+const ortholog = {
+  structure: { label: 'AF-P02340-F1', chain: 'A' },
+  pivot: { label: 'AF-P04637-F1', chain: 'A' },
+  transcriptsAligned: true,
+} as const
+const orthologPairs = {
+  count: 387,
+  identity: 0.79,
+  rmsd: 13.9,
+  core: { count: 235, rmsd: 0.41 },
+}
+
+test('residues of two transcripts read as paired by aligning them', () => {
+  expect(
+    describeSuperposition({
+      ...ortholog,
+      method: 'residue-core',
+      pairs: orthologPairs,
+    }),
+  ).toBe(
+    'Superposed AF-P02340-F1 chain A on AF-P04637-F1 chain A by the rigid core of the 387 residues paired by aligning their two transcripts: 235 lie within 3 Å (RMSD 0.41 Å), all 387 at RMSD 13.90 Å.',
+  )
+  const unmoved = (count: number, identity: number) =>
+    describeSuperposition({
+      ...ortholog,
+      method: 'unmoved',
+      reason: { kind: 'dissimilar', tmScore: 0.29 },
+      pairs: { count, identity },
+    })
+  expect(unmoved(0, 0)).toMatch(
+    /, and only 0 residues pair with AF-P04637-F1 chain A's when their two transcripts are aligned, so /,
+  )
+  expect(unmoved(90, 0.4)).toMatch(
+    /, and the 90 residues paired with AF-P04637-F1 chain A's by aligning their two transcripts are 40% identical, /,
+  )
+})
+
+test('a region names the structure whose transcript it counts along', () => {
+  const region = {
+    transcriptResidues: { start: 94, end: 292 },
+    transcriptOf: 'AF-P04637-F1',
+  }
+  expect(
+    describeSuperposition({
+      ...ortholog,
+      method: 'residue-core',
+      pairs: orthologPairs,
+      superposeOn: {
+        ...region,
+        use: 'fit',
+        pairs: { ...orthologPairs, count: 199, rmsd: 0.5 },
+      },
+    }),
+  ).toMatch(
+    /by the rigid core of the 199 residues paired by aligning their two transcripts in superposeOn's transcript residues 94–292 of AF-P04637-F1's transcript: /,
+  )
+  expect(
+    describeSuperposition({
+      ...ortholog,
+      method: 'residue-core',
+      pairs: orthologPairs,
+      superposeOn: {
+        ...region,
+        use: 'unused',
+        pairs: { count: 12, identity: 0.8 },
+      },
+    }),
+  ).toMatch(
+    /superposeOn's transcript residues 94–292 of AF-P04637-F1's transcript hold only 12 residues paired with AF-P04637-F1 chain A's by aligning their two transcripts, under the 30 /,
+  )
 })

@@ -242,24 +242,32 @@ https://jbrowse.org/code/jb2/main/?config=/ucsc/hg38/config.json&session=spec-{"
 Each structure is superposed by one copy of the chain its transcript maps to:
 the first copy drawn, the one its highlight labels sit on. A binding partner,
 the second copy of a homodimer and a DNA strand take no part in the fit, so the
-gene's own chain lands on the gene's own chain. The first structure stays put,
-and each other lies on the structure already placed that shares the most
-transcript positions with it, so a peptide outside the first structure's span
-lies on a full-length model loaded after it. Two chains with at least 30
-residues aligned to the same transcript positions, half of them the same amino
-acid, lie on the rigid core of those residues: the largest part that keeps its
-shape, found the way TM-score finds it, so a hinge-moving protein lays one
-domain residue on residue and a disordered tail does not drag the fit. Its row
-in the header carries a chip, **fit on 36 of 144 residues**, when under half of
-them lie within 3 Å. Any other chain is placed by TM-align, unless the shorter
-of the two chains has fewer than 30 traced residues or TM-align scores the pair
-under 0.5 (normalised by the shorter chain). Then the structure is fit on all
-the residues the two chains align to the same transcript positions, or left
-where its file puts it when there are fewer than five of those or under half of
-them are the same amino acid, and its row carries a chip saying which, with the
-numbers in its tooltip. Mol\*'s log has one line per structure either way. A
-structure with no transcript is aligned whole, and picking another chain in a
-row's chain picker superposes that structure again by the new chain.
+gene's own chain lands on the gene's own chain.
+
+The fit runs on pairs of residues. Two structures mapped to the same transcript
+pair the residues aligned to the same transcript position. Two mapped to
+different transcripts, as two isoforms or a gene in two species are when each
+entry carries its own `feature` and `userProvidedTranscriptSequence`, pair the
+residues an alignment of the two translations pairs, and pair none when the
+translations are too unlike to be homologs. The first structure stays put, and
+each other lies on the structure already placed that it pairs the most residues
+with, so a peptide outside the first structure's span lies on a full-length
+model loaded after it.
+
+Two chains with at least 30 pairs, half of them the same amino acid, lie on the
+rigid core of those pairs: the largest part that keeps its shape. A hinge-moving
+protein lays one domain residue on residue, two domains on a flexible linker lie
+on one of them rather than between the two, and a disordered tail does not drag
+the fit. The structure's row in the header carries a chip, **fit on 37 of 144
+residues**, when under half of the pairs lie within 3 Å. Any other chain is
+placed by TM-align, unless the shorter of the two chains has fewer than 30
+traced residues or TM-align scores the pair under 0.5 (normalised by the shorter
+chain). Then the structure is fit on all its pairs, or left where its file puts
+it when there are fewer than five of those or under half of them are the same
+amino acid, and its row carries a chip saying which, with the numbers in its
+tooltip. Mol\*'s log has one line per structure either way. A structure with no
+transcript is aligned whole, and picking another chain in a row's chain picker
+superposes that structure again by the new chain.
 
 `superposeOn` fits the same protein's chains on chosen transcript residues
 instead of the core the view finds, such as one domain of a protein whose
@@ -269,8 +277,9 @@ domains move; here p53's DNA-binding domain, 94–292:
 https://jbrowse.org/code/jb2/main/?config=/ucsc/hg38/config.json&session=spec-{"views":[{"type":"ProteinView","structures":[{"uniprotId":"P04637"},{"pdbId":"1TUP"}],"superposeOn":{"transcriptResidues":{"start":94,"end":292}},"transcriptId":"NM_000546.6","connectedView":{"assembly":"hg38","loc":"chr17:7,668,421-7,687,550"}}]}
 ```
 
-A structure with fewer than 30 residues aligned to the same transcript positions
-inside it is placed as without it, its superposition line naming the region, and
+Where the structures map to different transcripts, the residues are counted
+along the first structure's. A structure with fewer than 30 pairs inside the
+region is placed as without it, its superposition line naming the region, and
 one no transcript maps is placed by TM-align either way
 ([figures](sessions.md#view-properties) has the rest).
 
@@ -603,7 +612,7 @@ spec entry or from code.
 | `distances`                      | No       | Dashed distances between two sites, with `encoding` color and strokeWidth (a unitless multiple of the default line; the host's strokeWidth is px), such as `[{ "a": "A:46", "b": "A:80" }]`                                                                   |
 | `silhouettes`                    | No       | Outlines around every object, `{ show }`                                                                                                                                                                                                                      |
 | `occlusion`                      | No       | Ambient occlusion, `{ show }`                                                                                                                                                                                                                                 |
-| `superposeOn`                    | No       | `{ "transcriptResidues": { start, end } }` or a list of ranges: 1-based transcript residues every same-protein superposition is fit on, such as one domain; see [figures](sessions.md#view-properties)                                                        |
+| `superposeOn`                    | No       | `{ "transcriptResidues": { start, end } }` or a list of ranges: 1-based residues of the transcript, the first structure's where they differ, that every same-protein superposition is fit on, such as one domain; see [figures](sessions.md#view-properties)  |
 
 \* Provide `gene` alone, a structure (`url`, `data`, `uniprotId`,
 `alphaFoldComplexId`, `pdbId`, `datasetId` or `structures`), or both. `gene`
@@ -1253,15 +1262,19 @@ return view.report
   structure's it lay on; `tmScore`, `rmsd` and `alignedLength` are TM-align's
   over those chains, and `pairs` counts the residues aligned to the same
   transcript position, with their `identity` and, once placed, their `rmsd` and
-  their `core`: the `count` within 3 Å of each other and its `rmsd`. With the
+  their `core`: the `count` within 3 Å of each other and its `rmsd`.
+  `transcriptsAligned: true` says the two map to different transcripts, so
+  `pairs` are the residues an alignment of the two translations pairs. With the
   view's `superposeOn`, a structure mapped to the transcript carries
   `superposeOn`: its `transcriptResidues`, `use` (`fit` when the placement was
   made on the region's residues, `unused` when they were too few or too unlike
-  and it was placed as without one) and the region's `pairs`, placed when `fit`;
-  `pairs` beside it still covers every residue, so the two show how far the rest
-  of the chain lies from the region. `description` is the header chip's tooltip
-  and the line in Mol\*'s log, and names the region. Absent for the first
-  structure and a lone one.
+  and it was placed as without one), `transcriptOf` (the structure whose
+  transcript the region counts along, given when the two do not both map to that
+  transcript) and the region's `pairs`, placed when `fit`; `pairs` beside it
+  still covers every residue, so the two show how far the rest of the chain lies
+  from the region. `description` is the header chip's tooltip and the line in
+  Mol\*'s log, and names the region. Absent for the first structure and a lone
+  one.
 
 ### `view.launchSpec()`
 

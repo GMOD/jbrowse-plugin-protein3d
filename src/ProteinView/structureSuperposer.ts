@@ -1,4 +1,5 @@
 import { isAlive } from '@jbrowse/mobx-state-tree'
+import { transcriptAlignedSeq } from 'p2s_mapper'
 
 import { reportPluginFailure } from './reportPluginFailure'
 import { drawsChain } from './residueFilter'
@@ -13,6 +14,7 @@ import type { SuperpositionOutcome } from './superpositionOutcome'
 import type { IAnyStateTreeNode } from '@jbrowse/mobx-state-tree'
 import type { Structure } from 'molstar/lib/mol-model/structure'
 import type { PluginContext } from 'molstar/lib/mol-plugin/context'
+import type { PairwiseAlignment } from 'p2s_mapper'
 
 export type SuperposedStructure = IAnyStateTreeNode & {
   readonly label: string
@@ -21,7 +23,7 @@ export type SuperposedStructure = IAnyStateTreeNode & {
   readonly error: unknown
   readonly alignmentPending: boolean
   readonly alignmentAwaitingSifts: boolean
-  readonly alignment: unknown
+  readonly alignment: PairwiseAlignment | undefined
   readonly mappedEntity:
     | {
         readonly entityId: string
@@ -74,15 +76,20 @@ export type StructureSuperposerHost = IAnyStateTreeNode &
   }
 
 function superposedLoad(s: SuperposedStructure): SuperposedLoad {
-  const entity = s.mappedEntity
+  const { mappedEntity: entity, alignment } = s
   const map = s.coordinateMapper?.maps.structureSeqToTranscriptSeqPosition
   return {
     label: s.label,
     structures: s.molstarStructures,
     mapping:
-      entity && map
+      entity && alignment && map
         ? {
             entityId: entity.entityId,
+            // the row the map counts along, which an imported alignment has
+            // without a transcript
+            translation: transcriptAlignedSeq(alignment)
+              .replaceAll('-', '')
+              .toUpperCase(),
             residues: new Map(
               Object.entries(map).flatMap(([pos, transcript]) => {
                 const i = Number(pos)

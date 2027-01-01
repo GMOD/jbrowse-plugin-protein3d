@@ -438,7 +438,8 @@ A structure's `filter`: the residues it draws are those every predicate passes.
 The residues every fit of the same protein's chains is made on, in place of the
 rigid core of all their pairs: 1-based inclusive residues of the transcript's
 own translation, as `initialTranscriptResidues` names them, so one domain lies
-residue on residue in every structure whatever its numbering.
+residue on residue in every structure whatever its numbering. Where the
+structures map to different transcripts, the residues are the first structure's.
 
 - `transcriptResidues` (required): `ResidueRanges`
 

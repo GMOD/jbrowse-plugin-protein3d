@@ -3,6 +3,7 @@ import { MinimizeRmsd } from 'molstar/lib/mol-math/linear-algebra/3d/minimize-rm
 import { expect, test } from 'vitest'
 
 import { ADK_CLOSED_1AKE, ADK_OPEN_4AKE } from '../test_data/adenylateKinase'
+import { PAX6_CANONICAL, PAX6_ISOFORM_B } from '../test_data/pax6'
 import { CORE_CUTOFF, coreFit, placedPairs } from './coreFit'
 import { inSuperposeOn } from './superposeOn'
 
@@ -48,6 +49,23 @@ test('a hinge-moving protein lies on its rigid core', () => {
   expect(core.rmsd).toBeGreaterThan(7)
   const plain = placedPairs(deps, pairs, plainFit(pairs))
   expect(plain.core.count).toBeLessThan(70)
+})
+
+// PAX6's two isoforms, whose paired domain and homeodomain a disordered linker
+// puts in different places: scored by TM-score, whose distance scale is 7.4 Å
+// for 422 pairs, a placement between the two domains won, with 52 residues
+// within 3 Å at 2.21 Å
+test('a protein of two loosely linked domains lies on one of them', () => {
+  const isoformB = PAX6_ISOFORM_B.ca.filter((_, i) => i < 47 || i >= 61)
+  const pairs = pairsOf(isoformB, PAX6_CANONICAL.ca)
+  expect(pairs).toHaveLength(422)
+  const { transform } = coreFit(deps, pairs)
+  const { core } = placedPairs(deps, pairs, transform)
+  expect(core.count).toBeGreaterThan(150)
+  expect(core.rmsd).toBeLessThan(0.8)
+  // the paired domain, canonical residues 4-130
+  const paired = placedPairs(deps, pairs.slice(3, 130), transform)
+  expect(paired.core.count).toBeGreaterThan(120)
 })
 
 // a copy of the open structure moved rigidly, but with its last 20 residues

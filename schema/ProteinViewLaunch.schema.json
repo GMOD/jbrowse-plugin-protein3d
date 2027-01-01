@@ -1142,7 +1142,7 @@
       }
     },
     "SuperposeOn": {
-      "description": "The residues every fit of the same protein's chains is made on, in place of\nthe rigid core of all their pairs: 1-based inclusive residues of the\ntranscript's own translation, as `initialTranscriptResidues` names them, so\none domain lies residue on residue in every structure whatever its\nnumbering.",
+      "description": "The residues every fit of the same protein's chains is made on, in place of\nthe rigid core of all their pairs: 1-based inclusive residues of the\ntranscript's own translation, as `initialTranscriptResidues` names them, so\none domain lies residue on residue in every structure whatever its\nnumbering. Where the structures map to different transcripts, the residues\nare the first structure's.",
       "type": "object",
       "properties": {
         "transcriptResidues": {

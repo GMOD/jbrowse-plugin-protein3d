@@ -12,7 +12,7 @@ export const MIN_TM_ALIGN_RESIDUES = 30
  * penalised for the residues it never had. */
 export const MIN_TM_SCORE = 0.5
 
-/** The fewest residue pairs a fit by transcript position is trusted on. */
+/** The fewest residue pairs a fit through the transcript is trusted on. */
 export const MIN_RESIDUE_PAIRS = 5
 
 /** The fewest corresponding pairs a fit on their rigid core is made from;
@@ -53,8 +53,11 @@ export interface ResiduePairFit extends ResiduePairs {
  * region's pairs, `unused` found them too few or too unlike to place by
  * (`coreCorresponds`) and placed the structure as with no region.
  */
-export type SuperposedOn = SuperposeOn &
-  (
+export type SuperposedOn = SuperposeOn & {
+  /** the structure whose transcript the region counts along, set when the two
+   * chains do not both map to that one */
+  transcriptOf?: string
+} & (
     | { use: 'fit'; pairs: ResiduePairFit }
     | { use: 'unused'; pairs: ResiduePairs }
   )
@@ -92,6 +95,9 @@ export type SuperpositionOutcome = (
 ) & {
   /** absent with no region, and for a chain no transcript maps */
   superposeOn?: SuperposedOn
+  /** set when the two chains map to different transcripts, so their residues
+   * are paired by aligning the two translations rather than by position */
+  transcriptsAligned?: true
 }
 
 /**
@@ -137,6 +143,24 @@ function reasonText(reason: FallbackReason) {
     : `TM-align found no shared fold (TM-score ${reason.tmScore.toFixed(2)}, under ${MIN_TM_SCORE})`
 }
 
+// how the residues of `pairs` were paired, after a count of them
+function pairedText({ transcriptsAligned }: SuperpositionOutcome) {
+  return transcriptsAligned
+    ? 'residues paired by aligning their two transcripts'
+    : 'residues aligned to the same transcript positions'
+}
+
+function pairedWithText(outcome: SuperpositionOutcome) {
+  const pivot = `${chainName(outcome.pivot)}'s`
+  return outcome.transcriptsAligned
+    ? `residues paired with ${pivot} by aligning their two transcripts`
+    : `residues aligned to the same transcript positions as ${pivot}`
+}
+
+function regionText(on: SuperposedOn) {
+  return `superposeOn's ${superposeOnText(on)}${on.transcriptOf ? ` of ${on.transcriptOf}'s transcript` : ''}`
+}
+
 /**
  * Why the region was not fit on, for a placement that left it unused, in a
  * sentence naming the region.
@@ -149,9 +173,9 @@ export function superposeOnUnused(outcome: SuperpositionOutcome) {
   const { count, identity } = on.pairs
   const why =
     count < MIN_CORE_PAIRS
-      ? `only ${count} residues aligned to the same transcript positions as ${chainName(outcome.pivot)}'s, under the ${MIN_CORE_PAIRS} a fit is made from`
-      : `${count} residues aligned to the same transcript positions as ${chainName(outcome.pivot)}'s, ${Math.round(identity * 100)}% identical, under the ${MIN_PAIR_IDENTITY * 100}% that says they are the same protein's`
-  return `superposeOn's ${superposeOnText(on)} hold ${why}, so ${chainName(outcome.structure)} was placed as with no region.`
+      ? `only ${count} ${pairedWithText(outcome)}, under the ${MIN_CORE_PAIRS} a fit is made from`
+      : `${count} ${pairedWithText(outcome)}, ${Math.round(identity * 100)}% identical, under the ${MIN_PAIR_IDENTITY * 100}% that says they are the same protein's`
+  return `${regionText(on)} hold ${why}, so ${chainName(outcome.structure)} was placed as with no region.`
 }
 
 /**
@@ -166,11 +190,12 @@ export function describeSuperposition(outcome: SuperpositionOutcome) {
 function placementLine(outcome: SuperpositionOutcome) {
   const mobile = chainName(outcome.structure)
   const pivot = chainName(outcome.pivot)
+  const paired = pairedText(outcome)
   if (outcome.method === 'tm-align') {
     const { tmScore, rmsd, alignedLength, pairs } = outcome
     return `Superposed ${mobile} on ${pivot} by TM-align: TM-score ${tmScore.toFixed(2)}, RMSD ${rmsd.toFixed(2)} Å over ${alignedLength} aligned residues${
       pairs
-        ? `; ${pairs.count} residues aligned to the same transcript position sit ${pairs.rmsd.toFixed(2)} Å apart`
+        ? `; ${pairs.count} ${paired} sit ${pairs.rmsd.toFixed(2)} Å apart`
         : ''
     }.`
   }
@@ -178,21 +203,23 @@ function placementLine(outcome: SuperpositionOutcome) {
   if (outcome.method === 'residue-core' && on?.use === 'fit') {
     const { count, rmsd, core } = on.pairs
     const all = outcome.pairs
-    return `Superposed ${mobile} on ${pivot} by the rigid core of the ${count} residues aligned to the same transcript positions in superposeOn's ${superposeOnText(on)}: ${core.count} lie within ${CORE_CUTOFF} Å (RMSD ${core.rmsd.toFixed(2)} Å), all ${count} at RMSD ${rmsd.toFixed(2)} Å; all ${all.count} residues aligned to the same transcript positions sit at RMSD ${all.rmsd.toFixed(2)} Å, ${all.core.count} within ${CORE_CUTOFF} Å.`
+    return `Superposed ${mobile} on ${pivot} by the rigid core of the ${count} ${paired} in ${regionText(on)}: ${core.count} lie within ${CORE_CUTOFF} Å (RMSD ${core.rmsd.toFixed(2)} Å), all ${count} at RMSD ${rmsd.toFixed(2)} Å; all ${all.count} ${paired} sit at RMSD ${all.rmsd.toFixed(2)} Å, ${all.core.count} within ${CORE_CUTOFF} Å.`
   }
   if (outcome.method === 'residue-core') {
     const { count, rmsd, core } = outcome.pairs
-    return `Superposed ${mobile} on ${pivot} by the rigid core of the ${count} residues aligned to the same transcript positions: ${core.count} lie within ${CORE_CUTOFF} Å (RMSD ${core.rmsd.toFixed(2)} Å), all ${count} at RMSD ${rmsd.toFixed(2)} Å.`
+    return `Superposed ${mobile} on ${pivot} by the rigid core of the ${count} ${paired}: ${core.count} lie within ${CORE_CUTOFF} Å (RMSD ${core.rmsd.toFixed(2)} Å), all ${count} at RMSD ${rmsd.toFixed(2)} Å.`
   }
   if (outcome.method === 'residue-pairs') {
     const { reason, pairs } = outcome
-    return `${reasonText(reason)}, so ${mobile} was superposed on ${pivot} by the ${pairs.count} residues aligned to the same transcript positions (RMSD ${pairs.rmsd.toFixed(2)} Å).`
+    return `${reasonText(reason)}, so ${mobile} was superposed on ${pivot} by the ${pairs.count} ${paired} (RMSD ${pairs.rmsd.toFixed(2)} Å).`
   }
   const { count, identity } = outcome.pairs
   const why =
     count < MIN_RESIDUE_PAIRS
-      ? `only ${count} residues align to the same transcript positions as ${pivot}'s`
-      : `the ${count} residues aligned to the same transcript positions as ${pivot}'s are ${Math.round(identity * 100)}% identical, under the ${MIN_PAIR_IDENTITY * 100}% that says they are the same protein's`
+      ? outcome.transcriptsAligned
+        ? `only ${count} residues pair with ${pivot}'s when their two transcripts are aligned`
+        : `only ${count} residues align to the same transcript positions as ${pivot}'s`
+      : `the ${count} ${pairedWithText(outcome)} are ${Math.round(identity * 100)}% identical, under the ${MIN_PAIR_IDENTITY * 100}% that says they are the same protein's`
   return `${reasonText(outcome.reason)}, and ${why}, so ${mobile} was left where its file places it.`
 }
 

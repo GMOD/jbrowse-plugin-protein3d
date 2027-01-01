@@ -8,8 +8,8 @@ export interface Position {
   z: number
 }
 
-/** a residue of the pivot and the mobile residue aligned to the same
- * transcript position; a run of pairs is a run of the transcript */
+/** a residue of the pivot and the mobile residue it corresponds to; a run of
+ * pairs is a run of the transcript */
 export interface PositionPair {
   a: Position
   b: Position
@@ -22,6 +22,18 @@ export interface CoreFitDeps {
 
 /** Pairs this close once placed are the core a report counts. */
 export const CORE_CUTOFF = 3
+
+/**
+ * The distance, in Å, at which a pair counts half toward a placement: TM-score's
+ * own for so many pairs, and at most this. TM-score's widens with the chain, to
+ * 7.4 Å for 422 residues, which makes scores of two lengths comparable and lets
+ * a placement between two loosely linked domains, several Å off both, outscore
+ * one that lies on either.
+ */
+const MAX_HALF_WEIGHT = 3.25
+
+/** the cutoff, in Å, of the pairs each step of the search refits on */
+const SEARCH_CUTOFF = 4.5
 
 const MAX_ITERATIONS = 20
 const MIN_SEED = 4
@@ -113,6 +125,14 @@ function hash(indices: Int32Array) {
   return h >>> 0
 }
 
+// what a pair `d` apart counts, by Tukey's biweight: 1 residue on residue, half
+// at `half`, nothing from 1.85 times that, where TM-score's weight tails off
+// and lets the many pairs of a domain left behind pull at the fit
+function weight(d: number, half: number) {
+  const w = 1 - (1 - Math.SQRT1_2) * (d / half) ** 2
+  return w > 0 ? w * w : 0
+}
+
 function rmsd(ds: readonly number[]) {
   return ds.length
     ? Math.sqrt(ds.reduce((sum, d) => sum + d * d, 0) / ds.length)
@@ -136,22 +156,22 @@ export function placedPairs(
 }
 
 /**
- * Where `b` goes to lie on `a`: on the rigid core of their pairs, found the
- * way TM-score finds it. From windows of consecutive pairs, each length half
- * the last down to four, it fits, keeps the pairs within a search cutoff,
- * refits on them until the set settles, and keeps the placement whose
- * TM-score over all the pairs is highest; then it tightens that placement
- * with smaller cutoffs. A plain fit on every pair splits the difference
- * between the domains of a hinge-moving protein, and a disordered tail drags
- * it; this one lays the largest rigid part residue on residue and lets the
- * rest fall where it does.
+ * Where `b` goes to lie on `a`: on the rigid core of their pairs, searched for
+ * the way TM-score searches. From windows of consecutive pairs, each length
+ * half the last down to four, it fits, keeps the pairs within a cutoff, refits
+ * on them until the set settles, and keeps the placement that lays the most
+ * pairs close together (`weight`); then it tightens that placement with smaller
+ * cutoffs. A plain fit on every pair splits the difference between the domains
+ * of a hinge-moving protein, and a disordered tail drags it; this one lays the
+ * largest rigid part residue on residue and lets the rest fall where it does.
+ * `tmScore` is the placement's over all the pairs, to read beside TM-align's.
  *
  * Needs at least three pairs.
  */
 export function coreFit(deps: CoreFitDeps, pairs: readonly PositionPair[]) {
   const n = pairs.length
   const d0 = tmD0(n)
-  const search = Math.min(Math.max(d0, 4.5), 8)
+  const half = Math.min(d0, MAX_HALF_WEIGHT)
   const all = sides(pairs)
   const buffer = sides(pairs)
   const ds = new Float64Array(n)
@@ -161,17 +181,17 @@ export function coreFit(deps: CoreFitDeps, pairs: readonly PositionPair[]) {
   // a fit on a set of pairs leads wherever it led the last time, so a climb
   // that reaches a set already fitted stops there
   const fitted = new Set<string>()
-  let best = { transform: fit(within.map((_, i) => i)), tmScore: -1 }
+  let best = { transform: fit(within.map((_, i) => i)), score: -1 }
   const climb = (from: Mat4, cutoff: number) => {
     let transform = from
     for (let i = 0; i < MAX_ITERATIONS; i++) {
       distances(deps, all, transform, ds)
-      let tmScore = 0
+      let score = 0
       for (const d of ds) {
-        tmScore += 1 / (1 + (d / d0) ** 2) / n
+        score += weight(d, half)
       }
-      if (tmScore > best.tmScore) {
-        best = { transform, tmScore }
+      if (score > best.score) {
+        best = { transform, score }
       }
       // the cutoff widens until three pairs are within it, enough to fit,
       // and gives up on a placement no pair is near
@@ -205,11 +225,16 @@ export function coreFit(deps: CoreFitDeps, pairs: readonly PositionPair[]) {
       for (let i = 0; i < w; i++) {
         seed[i] = start + i
       }
-      climb(fit(seed.subarray(0, w)), search)
+      climb(fit(seed.subarray(0, w)), SEARCH_CUTOFF)
     }
   }
   for (const cutoff of TIGHTEN) {
     climb(best.transform, cutoff)
   }
-  return best
+  const { transform } = best
+  const tmScore = distances(deps, all, transform, ds).reduce(
+    (sum, d) => sum + 1 / (1 + (d / d0) ** 2) / n,
+    0,
+  )
+  return { transform, tmScore }
 }
