@@ -1,3 +1,9 @@
+## [5.12.1](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.12.0...v5.12.1) (2027-01-01)
+
+### Bug Fixes
+
+- Two structures on different transcripts superpose by the residues their translations align, and two loosely linked domains lie on one of them ([5e4d01d](https://github.com/GMOD/jbrowse-plugin-protein3d/commit/5e4d01d0133055fe0e39c4d148778cecf18a3957))
+
 ## [5.12.0](https://github.com/GMOD/jbrowse-plugin-protein3d/compare/v5.11.1...v5.12.0) (2026-12-31)
 
 ### Chores
